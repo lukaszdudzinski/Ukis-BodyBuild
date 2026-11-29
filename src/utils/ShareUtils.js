@@ -1,3 +1,12 @@
+// Obrazek do udostępniania rysuje się na canvasie, który nie rozumie var(): kolor akcentu bierzemy z tokenu motywu.
+function kolorMotywu() {
+    try {
+        return getComputedStyle(document.documentElement).getPropertyValue('--ukis-color-accent').trim() || '#ffffff';
+    } catch (e) {
+        return '#ffffff';
+    }
+}
+
 export const ShareUtils = {
     generateAndShareImage: async (title, statsList, avatarBase64, nickname, customMessage, backgroundBase64 = null) => {
         return new Promise(async (resolve, reject) => {
@@ -46,7 +55,7 @@ export const ShareUtils = {
                 const logoImg = await loadImage('./img/logo.png');
                 ctx.drawImage(logoImg, canvas.width / 2 - 80, 20, 160, 160);
             } catch (e) {
-                ctx.fillStyle = '#00BFFF';
+                ctx.fillStyle = kolorMotywu();
                 ctx.font = 'bold 60px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText("Uki's BodyBuild", canvas.width / 2, 100);
@@ -173,7 +182,7 @@ export const ShareUtils = {
                 const logoImg = await loadImage('./img/logo.png');
                 ctx.drawImage(logoImg, canvas.width / 2 - 80, 20, 160, 160);
             } catch (e) {
-                ctx.fillStyle = '#00BFFF';
+                ctx.fillStyle = kolorMotywu();
                 ctx.font = 'bold 60px Arial';
                 ctx.textAlign = 'center';
                 ctx.fillText("Uki's BodyBuild", canvas.width / 2, 100);
@@ -184,7 +193,7 @@ export const ShareUtils = {
             ctx.textAlign = 'center';
             ctx.fillText(training.name || 'Mój Trening', canvas.width / 2, 240);
 
-            ctx.fillStyle = '#00BFFF';
+            ctx.fillStyle = kolorMotywu();
             ctx.font = 'bold 40px Arial';
             ctx.fillText(training.date, canvas.width / 2, 300);
 

@@ -497,7 +497,7 @@ export const DatabaseManager = {
         
         let aiAnalyses = [];
         try {
-            const resp = await sendMessage('exec', { sql: "SELECT * FROM ai_analyses ORDER BY created_at DESC", rowMode: 'object' });
+            const resp = await sendMessage('exec', { sql: "SELECT * FROM ai_analyses ORDER BY created_at DESC, id DESC", rowMode: 'object' });
             aiAnalyses = resp.result;
         } catch(e) {}
 
@@ -686,7 +686,7 @@ export const DatabaseManager = {
     getAiAnalyses: async () => {
         await DatabaseManager.init();
         const response = await sendMessage('exec', {
-            sql: `SELECT * FROM ai_analyses ORDER BY created_at DESC`,
+            sql: `SELECT * FROM ai_analyses ORDER BY created_at DESC, id DESC`,
             rowMode: 'object'
         });
         return response.result;

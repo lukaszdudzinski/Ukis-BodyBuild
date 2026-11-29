@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.11.28.07",
+    "date": "2026-11-28",
+    "changes": [
+      "🎨 Baner instalacji i obrazek treningu do udostępniania mają teraz kolory „Czerwonego żaru”, bez starego błękitu.",
+      "📊 Historia analiz AI zawsze pokazuje najnowszą analizę na górze, także gdy dwie powstały w tej samej sekundzie."
+    ]
+  },
+  {
     "version": "v2026.11.28.06",
     "date": "2026-11-28",
     "changes": [
