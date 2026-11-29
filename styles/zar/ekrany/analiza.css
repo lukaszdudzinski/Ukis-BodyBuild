@@ -83,6 +83,20 @@
     outline-offset: 2px;
 }
 
+/* Filtr okresu tonażu: żetony zawijane do kolejnych wierszy. */
+#analytics-content .an-okres {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#analytics-content .an-okres-opis {
+    width: 100%;
+    font-size: 13px;
+}
+
 #analytics-content .an-miesiac {
     margin-bottom: 20px;
 }
@@ -562,4 +576,66 @@
     width: 10px;
     height: 10px;
     border-radius: 50%;
+}
+
+/* ---------- Piramida BF%: warstwy rosnące ku dołowi, opis pod każdą warstwą ---------- */
+.an-okno .an-pir-naglowek {
+    font-size: 13px;
+}
+
+.an-okno .an-piramida {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.an-okno .an-pir-war {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 4px;
+    border: 2px solid transparent;
+    border-radius: 8px;
+}
+
+.an-okno .an-pir-tu {
+    border-color: var(--ukis-color-accent);
+}
+
+.an-okno .an-pir-pas {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    color: var(--ukis-pas-tekst);
+    font-size: 13px;
+    line-height: 1.25;
+    text-align: center;
+}
+
+.an-okno .an-pir-opis {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.4;
+    text-align: center;
+    color: var(--ukis-text-secondary);
+}
+
+.an-okno .an-pir-wynik {
+    display: block;
+    color: var(--ukis-text);
+}
+
+/* Okno z piramidą bywa wyższe niż ekran telefonu: przewija się w środku, a „Zamknij” zostaje osiągalne. */
+.an-okno {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
 }

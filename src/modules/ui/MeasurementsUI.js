@@ -4,7 +4,7 @@ import { MediaManager } from '../db/MediaManager.js';
 import { MeasurementsComponent } from '../../components/MeasurementsComponent.js';
 import { normalizeHeightCm } from '../diet/kcalGoal.js';
 import { currentSex, saveSex } from '../body/sexConfirm.js';
-import { navyBodyFat } from '../body/bodyMetrics.js';
+import { navyBodyFat, normalizeBfPercent } from '../body/bodyMetrics.js';
 import { ikona } from '../wyglad/ikony.js';
 
 // Encje HTML dla danych w innerHTML (daty i liczby z bazy, także z importu kopii).
@@ -117,6 +117,7 @@ export const MeasurementsUI = {
             thigh: parseFloat(document.getElementById('measureThigh').value) || null,
             biceps: parseFloat(document.getElementById('measureBiceps').value) || null,
             neck: parseFloat(document.getElementById('measureNeck').value) || null,
+            bf_measured: normalizeBfPercent(document.getElementById('measureBfMeasured').value),
             photo: preview && preview.dataset.mediaId ? preview.dataset.mediaId : null
         };
 
@@ -124,10 +125,10 @@ export const MeasurementsUI = {
 
         try {
             if (window.currentEditMeasurementId) {
-                const q = `UPDATE measurements SET date=?, weight=?, height=?, chest=?, waist=?, hips=?, thigh=?, biceps=?, neck=?, photo=? WHERE id=?`;
+                const q = `UPDATE measurements SET date=?, weight=?, height=?, chest=?, waist=?, hips=?, thigh=?, biceps=?, neck=?, bf_measured=?, photo=? WHERE id=?`;
                 await DatabaseManager.sendMessage('exec', {
                     sql: q,
-                    bind: [data.date, data.weight, data.height, data.chest, data.waist, data.hips, data.thigh, data.biceps, data.neck, data.photo, window.currentEditMeasurementId]
+                    bind: [data.date, data.weight, data.height, data.chest, data.waist, data.hips, data.thigh, data.biceps, data.neck, data.bf_measured, data.photo, window.currentEditMeasurementId]
                 });
                 alert("Pomiary zaktualizowane pomyślnie!");
                 window.currentEditMeasurementId = null;
@@ -194,7 +195,7 @@ export const MeasurementsUI = {
     rowHtml: (rec, sex) => {
         const id = jsArg(String(rec.id));
         const wzrost = normalizeHeightCm(rec.height) ?? rec.height;
-        const bf = navyBodyFat({ sex, height: wzrost, waist: rec.waist, neck: rec.neck, hips: rec.hips });
+        const bf = normalizeBfPercent(rec.bf_measured) ?? navyBodyFat({ sex, height: wzrost, waist: rec.waist, neck: rec.neck, hips: rec.hips });
         const obwody = [['Wzrost', wzrost], ['Klatka', rec.chest], ['Talia', rec.waist], ['Biodra', rec.hips],
             ['Udo', rec.thigh], ['Biceps', rec.biceps], ['Szyja', rec.neck]]
             .filter(([, v]) => v)
@@ -261,6 +262,7 @@ window.populateMeasurementForm = async (rawId, isEdit) => {
     if (rec.thigh) document.getElementById('measureThigh').value = rec.thigh;
     if (rec.biceps) document.getElementById('measureBiceps').value = rec.biceps;
     if (rec.neck) document.getElementById('measureNeck').value = rec.neck;
+    if (rec.bf_measured) document.getElementById('measureBfMeasured').value = rec.bf_measured;
 
     const preview = document.getElementById('measurePhotoPreview');
     if (rec.photo && preview) {

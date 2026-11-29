@@ -3,7 +3,7 @@ import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { TrainingComponent } from '../../components/TrainingComponent.js';
 import { ExerciseCatalog, ExerciseCategories, isCatalogExercise, canonicalExerciseName, exerciseSearchTexts } from '../../data/ExerciseCatalog.js';
-import { recordCheck } from '../../data/exerciseTraits.js';
+import { recordCheck, estimateOneRm } from '../../data/exerciseTraits.js';
 import { PlanImportUI } from './PlanImportUI.js';
 import { addDays, parseDate, toIso } from '../trainer/trainerPlan.js';
 import { weekIndexFor, applyPlanWeek } from '../trainer/trainerPlanImport.js';
@@ -1417,14 +1417,14 @@ export const TrainingUI = {
         if (btn) btn.setAttribute('aria-expanded', String(!pola.hidden));
     },
 
-    // Najlepszy szacowany 1RM ćwiczenia (ten sam wzór co rekord w addSet): historia + bieżąca sesja.
+    // Najlepszy szacowany 1RM ćwiczenia (wzór Epleya, serie do 10 powtórzeń): historia + bieżąca sesja.
     rekord1RM: (ex) => {
         const nazwa = (ex && ex.name ? ex.name : '').toLowerCase().trim();
         if (!nazwa) return 0;
         let max = 0;
         const zSerii = (sets) => (Array.isArray(sets) ? sets : []).forEach((s) => {
-            const v = (parseFloat(s.weight) || 0) * (1 + ((parseFloat(s.reps) || 0) / 30));
-            if (v > max) max = v;
+            const v = estimateOneRm(s.weight, s.reps); // tylko serie do 10 powtórzeń
+            if (v !== null && v > max) max = v;
         });
         const sprawdz = (e) => {
             if (e && e.name && e.name.toLowerCase().trim() === nazwa) zSerii(e.sets);
@@ -1468,7 +1468,8 @@ export const TrainingUI = {
             }
 
             try {
-                if ('speechSynthesis' in window) {
+                // Automat testowy (navigator.webdriver) nie może mówić przez głośniki komputera
+                if ('speechSynthesis' in window && navigator.webdriver !== true) {
                     const msg = new SpeechSynthesisUtterance(msgText);
                     msg.lang = 'pl-PL';
                     const voices = window.speechSynthesis.getVoices();

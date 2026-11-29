@@ -16,7 +16,7 @@ const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 const SAVE_DELAY_MS = 800;
 // Przerwa między tyknięciami stopera dłuższa niż to oznacza uśpioną kartę: tego czasu nie liczymy (decyzja 9).
 const MAX_TICK_GAP_MS = 5000;
-const RPE_CHIPS = [6, 7, 8, 9, 10];
+const RPE_CHIPS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 const fullName = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
 const daysText = (days) => DAYS.filter((d) => (days || []).includes(d.id)).map((d) => d.label).join(', ');
@@ -474,7 +474,8 @@ function renderSession(root, params, ctx) {
             h('label', { class: 'tz-field' }, h('span', { class: 'sub' }, 'Notatka (samopoczucie, ból)'), note),
             h('div', { class: 'tz-field' },
                 h('span', { class: 'sub', id: 'tz-sess-rpe' }, 'RPE sesji (opcjonalnie)'),
-                h('div', { class: 'tz-row', role: 'group', 'aria-labelledby': 'tz-sess-rpe' }, rpeChips))),
+                h('div', { class: 'tz-row', role: 'group', 'aria-labelledby': 'tz-sess-rpe' }, rpeChips),
+                h('p', { class: 'sub mut' }, '1 – bardzo lekko … 10 – maksymalny wysiłek'))),
         h('div', { class: 'tz-row' }, finishBtn, discardBtn)));
 }
 

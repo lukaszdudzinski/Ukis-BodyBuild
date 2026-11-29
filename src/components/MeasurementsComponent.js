@@ -45,6 +45,12 @@ export const MeasurementsComponent = {
                         ${pole('measureNeck', 'Szyja', 'step="0.5"')}
                     </div>
 
+                    <h2 class="z-pomiary-tyt">Tkanka tłuszczowa z badania <span class="z-mut">· opcjonalne</span></h2>
+                    <p class="z-mut z-pomiary-wskazowka">Masz wynik z kalipera, wagi z analizą składu ciała albo badania? Wpisz go tutaj: ma pierwszeństwo przed liczeniem z obwodów.</p>
+                    <div class="z-siatka-3">
+                        ${pole('measureBfMeasured', 'BF z badania (%)', 'step="0.1" min="2" max="60"')}
+                    </div>
+
                     <div class="z-pomiary-akcje">
                         <input type="file" id="measurePhoto" class="z-sr" accept="image/*">
                         <label for="measurePhoto" class="z-ghost z-pomiary-foto">

@@ -10,15 +10,22 @@ const positive = (v) => {
 // Od najnowszego: wspólna z celem kcal (kcalGoal.js), eksportowana dalej dla dotychczasowych odbiorców.
 export { sortNewestFirst };
 
+// Własny wynik BF% z badania (kaliper, bioimpedancja): liczba od 2 do 60 albo null.
+export function normalizeBfPercent(v) {
+    const n = positive(v);
+    return n !== null && n >= 2 && n <= 60 ? n : null;
+}
+
 // Najnowsza wartość każdego pola osobno: wpis z samą wagą nie ukrywa wzrostu, talii, szyi ani bioder.
 export function latestBodyFields(measurements) {
-    const out = { weight: null, height: null, waist: null, neck: null, hips: null };
+    const out = { weight: null, height: null, waist: null, neck: null, hips: null, bfMeasured: null };
     for (const m of sortNewestFirst(measurements)) {
         if (out.weight === null) out.weight = normalizeWeightKg(m.weight); // 25–350 kg, jak przy celu kalorycznym
         if (out.height === null) out.height = normalizeHeightCm(m.height);
         for (const k of ['waist', 'neck', 'hips']) {
             if (out[k] === null) out[k] = positive(m[k]);
         }
+        if (out.bfMeasured === null) out.bfMeasured = normalizeBfPercent(m.bf_measured);
     }
     return out;
 }
@@ -38,18 +45,36 @@ export function navyBodyFat({ sex, height, waist, neck, hips }) {
 }
 
 // Normy BF% według ACE (American Council on Exercise), progi „poniżej”:
-//   kobiety: niezbędny <14, sportowcy 14–20, fitness 21–24, przeciętnie 25–31, otyłość ≥32;
+//   kobiety: niezbędny <14, atletyczna 14–20, fitness 21–24, podwyższony 25–31, wysoki ≥32;
 //   mężczyźni: <6, 6–13, 14–17, 18–24, ≥25.
 const BF_THRESHOLDS = { female: [14, 21, 25, 32], male: [6, 14, 18, 25] };
 const BF_SCALE_MAX = { female: 45, male: 40 };
 export const BF_CATEGORIES = [
-    { key: 'essential', text: 'Tłuszcz niezbędny (ekstremalnie niski)', short: 'Niezbędny' },
-    { key: 'athletes', text: 'Wysportowana sylwetka (Atletyczna)', short: 'Atletyczna' },
-    { key: 'fitness', text: 'Dobra kondycja (Fitness)', short: 'Fitness' },
-    { key: 'average', text: 'Przeciętna sylwetka', short: 'Przeciętna' },
-    { key: 'obese', text: 'Podwyższony poziom tkanki tłuszczowej', short: 'Wysoka' }
+    { key: 'essential', text: 'Niezbędny (minimum do życia)', short: 'Niezbędny',
+      desc: 'Najmniej tłuszczu, jaki organizm potrzebuje do życia. Dłuższe utrzymywanie tak niskiego poziomu może szkodzić zdrowiu.' },
+    { key: 'athletes', text: 'Atletyczna', short: 'Atletyczna',
+      desc: 'Poziom typowy dla osób bardzo aktywnych i sportowców. Sylwetka jest wyraźnie zarysowana.' },
+    { key: 'fitness', text: 'Fitness (umiarkowany)', short: 'Fitness',
+      desc: 'Dobra kondycja i zdrowy poziom tłuszczu przy regularnym ruchu.' },
+    { key: 'elevated', text: 'Podwyższony', short: 'Podwyższony',
+      desc: 'Tkanki tłuszczowej jest więcej, niż zalecają normy. Warto zadbać o ruch i dietę.' },
+    { key: 'high', text: 'Wysoki', short: 'Wysoki',
+      desc: 'Wysoki poziom zwiększa ryzyko zdrowotne. Warto porozmawiać ze specjalistą.' }
 ];
 const BF_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22'];
+
+// Piramida BF%: pięć warstw od najmniejszej ilości tłuszczu (góra), z zakresem zapisanym słowami
+// z tych samych progów ACE co kategoria (osobno dla kobiet i mężczyzn). Bez znanej płci: null.
+export function bfPyramid(sex) {
+    const t = BF_THRESHOLDS[sex];
+    if (!t) return null;
+    return BF_CATEGORIES.map((c, i) => ({
+        key: c.key,
+        name: c.short,
+        desc: c.desc,
+        range: i === 0 ? `poniżej ${t[0]}%` : i === t.length ? `od ${t[i - 1]}%` : `${t[i - 1]}–${t[i] - 1}%`
+    }));
+}
 
 // WHR według WHO (Waist circumference and waist-hip ratio, 2008): jeden próg „znacznie zwiększonego
 // ryzyka powikłań metabolicznych” — mężczyźni ≥0.90, kobiety ≥0.85. WHO nie definiuje pasma pośredniego,
@@ -90,19 +115,25 @@ export function bodySummary(measurements, sex) {
     const fields = latestBodyFields(measurements);
     const missing = [];
     if (sex !== 'male' && sex !== 'female') missing.push('Płeć');
-    if (!fields.height) missing.push('Wzrost');
-    if (!fields.waist) missing.push('Talia');
-    if (!fields.neck) missing.push('Szyja');
-    if (sex === 'female' && !fields.hips) missing.push('Biodra');
-    if (!missing.length && fields.waist <= fields.neck) missing.push('Talia (musi być większa niż szyja)');
+    // Własny wynik z badania wygrywa z liczeniem z obwodów: wtedy obwodów (poza WHR) nie wymagamy.
+    const measured = fields.bfMeasured;
+    if (measured === null) {
+        if (!fields.height) missing.push('Wzrost');
+        if (!fields.waist) missing.push('Talia');
+        if (!fields.neck) missing.push('Szyja');
+        if (sex === 'female' && !fields.hips) missing.push('Biodra');
+        if (!missing.length && fields.waist <= fields.neck) missing.push('Talia (musi być większa niż szyja)');
+    }
 
-    const bf = missing.length ? null : navyBodyFat({ sex, ...fields });
+    const bf = missing.length ? null : (measured !== null ? measured : navyBodyFat({ sex, ...fields }));
+    const bfSource = bf === null ? null : (measured !== null ? 'measured' : 'navy');
     // WHR zaokrąglony do 2 miejsc, tak jak go widać, żeby ocena zgadzała się z liczbą na karcie.
     const whr = fields.waist && fields.hips ? Math.round((fields.waist / fields.hips) * 100) / 100 : null;
     return {
         fields,
         missing,
         bf,
+        bfSource,
         bfCategory: bfCategory(sex, bf),
         ffmi: ffmi(fields.weight, fields.height, bf),
         whr,

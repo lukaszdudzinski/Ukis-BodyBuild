@@ -271,7 +271,7 @@ function renderInterview(root, params, ctx) {
             const ids = [...(state.goal ? [state.goal] : []), ...extraGoals(state.goal, state.goalExtra)];
             const rows = ids.map((id) => [id, continuumForGoal(id)]).filter(([, c]) => c).map(([id, c]) => h('div', { class: 'tz-cont-row' },
                 h('h4', { class: 'tz-cont-goal' }, goalLabel(id)),
-                h('div', { class: 'tz-cont-grid' }, cell('Powtórzenia', c.reps), cell('% CM', c.pct), cell('Przerwa', c.rest))));
+                h('div', { class: 'tz-cont-grid' }, cell('Powtórzenia', c.reps), cell('% CM', c.pct), ...(c.tut ? [cell('TUT', c.tut)] : []), cell('Przerwa', c.rest))));
             card.hidden = !rows.length;
             card.replaceChildren(...(rows.length ? [h('h3', { class: 'sub' }, 'Podpowiedź do planu'), ...rows] : []));
         };

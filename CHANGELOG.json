@@ -1,5 +1,18 @@
 [
   {
+    "version": "v2026.11.29.01",
+    "date": "2026-11-29",
+    "changes": [
+      "🎯 Ocena wysiłku sesji (RPE) ma pełną skalę 1–10 z opisem krańców, więc łatwiej ocenić zarówno lekki, jak i maksymalny trening.",
+      "📊 BF% pokazuje piramidę z pięcioma poziomami (od Niezbędnego do Wysokiego) i zakresami osobno dla kobiet i mężczyzn. Własny wynik z badania wpiszesz w Pomiarach ciała i będzie miał pierwszeństwo przed liczeniem z obwodów.",
+      "🏋️ Szacunek 1RM liczy się tylko z serii do 10 powtórzeń, a opis wyjaśnia, dlaczego to tylko szacunek.",
+      "📈 Tonaż żelastwa ma dymek z objaśnieniem oraz filtr okresu: dziś, tydzień, miesiąc, 3 miesiące, rok albo wszystko.",
+      "🫀 Opis WHR jest prostszy i podaje progi WHO, bez porównań do jabłka i gruszki.",
+      "📓 Zeszyt ma większe pismo: rozmiary Mała, Średnia i Duża są o stopień większe niż dotychczasowe.",
+      "⏱️ Podpowiedź do planu pokazuje czas pod napięciem (TUT) oraz nowe przerwy dla hipertrofii i wytrzymałości."
+    ]
+  },
+  {
     "version": "v2026.11.28.07",
     "date": "2026-11-28",
     "changes": [

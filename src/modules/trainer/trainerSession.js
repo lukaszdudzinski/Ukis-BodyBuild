@@ -122,11 +122,11 @@ export function setSessionNote(session, note) {
     return { ...session, note: String(note ?? '') };
 }
 
-// RPE całej sesji: 6–10 co 0,5 albo null (bez oceny). Błędna wartość zostawia sesję bez zmian.
+// RPE całej sesji: 1–10 co 0,5 albo null (bez oceny). Błędna wartość zostawia sesję bez zmian.
 export function setSessionRpe(session, rpe) {
     if (rpe === null || rpe === undefined || rpe === '') return { ...session, sessionRpe: null };
     const n = typeof rpe === 'number' ? rpe : NaN;
-    if (!(n >= 6 && n <= 10 && Number.isInteger(n * 2))) return session;
+    if (!(n >= 1 && n <= 10 && Number.isInteger(n * 2))) return session;
     return { ...session, sessionRpe: n };
 }
 

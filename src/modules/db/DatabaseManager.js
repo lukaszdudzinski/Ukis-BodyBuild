@@ -214,6 +214,7 @@ export const DatabaseManager = {
             `ALTER TABLE trainings ADD COLUMN smartwatch_json TEXT;`,
             `ALTER TABLE measurements ADD COLUMN height REAL;`,
             `ALTER TABLE measurements ADD COLUMN neck REAL;`,
+            `ALTER TABLE measurements ADD COLUMN bf_measured REAL;`,
             `ALTER TABLE diet_logs ADD COLUMN thumbnail TEXT;`
         ];
 
@@ -239,8 +240,8 @@ export const DatabaseManager = {
     addMeasurement: async (data) => {
         await DatabaseManager.init();
         const response = await sendMessage('exec', {
-            sql: `INSERT INTO measurements (date, weight, chest, waist, hips, thigh, biceps, photo, height, neck) 
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            sql: `INSERT INTO measurements (date, weight, chest, waist, hips, thigh, biceps, photo, height, neck, bf_measured) 
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             bind: [
                 data.date, 
                 data.weight, 
@@ -251,7 +252,8 @@ export const DatabaseManager = {
                 data.biceps || null, 
                 data.photo || null,
                 data.height || null,
-                data.neck || null
+                data.neck || null,
+                data.bf_measured || null
             ],
             needLastInsertId: true
         });
@@ -563,9 +565,9 @@ export const DatabaseManager = {
 
             (data.measurements || []).forEach(m => {
                 queries.push({
-                    sql: `INSERT INTO measurements (id, date, weight, chest, waist, hips, thigh, biceps, photo, created_at, height, neck) 
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    bind: [m.id, m.date, m.weight, m.chest, m.waist, m.hips, m.thigh, m.biceps, m.photo, m.created_at, m.height, m.neck].map(v => v === undefined ? null : v)
+                    sql: `INSERT INTO measurements (id, date, weight, chest, waist, hips, thigh, biceps, photo, created_at, height, neck, bf_measured) 
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                    bind: [m.id, m.date, m.weight, m.chest, m.waist, m.hips, m.thigh, m.biceps, m.photo, m.created_at, m.height, m.neck, m.bf_measured].map(v => v === undefined ? null : v)
                 });
             });
 

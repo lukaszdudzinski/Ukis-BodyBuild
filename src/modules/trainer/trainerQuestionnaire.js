@@ -121,11 +121,12 @@ export const STEPS = [
     },
 ];
 
+// tut = czas pod napięciem (TUT); brak pola = właściciel jeszcze nie podał wartości dla tego wiersza.
 export const CONTINUUM = {
     sila: { reps: '1–5', pct: '85–100%', rest: '3–5 min' },
     hipertrofia_funkcjonalna: { reps: '5–8', pct: '75–85%', rest: '2–3 min' },
-    hipertrofia: { reps: '8–12', pct: '75%', rest: '1,5–2 min' },
-    wytrzymalosc: { reps: '15+', pct: '< 60%', rest: '30–60 s' },
+    hipertrofia: { reps: '8–12', pct: '75%', tut: '40–60 s', rest: '90–180 s' },
+    wytrzymalosc: { reps: '15+', pct: '< 60%', tut: '45–60+ s', rest: '20–60 s' },
     moc: { reps: '1–5 (ruch dynamiczny)', pct: '75–90%', rest: '2–5 min' },
 };
 

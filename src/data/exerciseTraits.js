@@ -52,6 +52,15 @@ export function atlasMuscles(name) {
 
 const oneRm = (s) => (s.weight || 0) * (1 + ((s.reps || 0) / 30));
 
+// Szacowane 1RM (wzór Epleya: ciężar × (1 + powtórzenia / 30)) tylko z serii do 10 powtórzeń:
+// przy dłuższych seriach wzór mocno zawyża wynik. Zwraca null, gdy serii nie da się użyć.
+export const MAX_REPS_FOR_1RM = 10;
+export function estimateOneRm(weight, reps) {
+    const w = Number(weight), r = Number(reps);
+    if (!(w > 0) || !(r >= 1) || r > MAX_REPS_FOR_1RM) return null;
+    return r === 1 ? w : Math.round(w * (1 + (r / 30)) * 10) / 10;
+}
+
 // Rekord PR nowej serii w sesji. null: rekordu nie liczymy (ciężar ciała, brak ciężaru albo powtórzeń).
 // isPR: seria jest rekordem; beaten: pobija wcześniejszy rekord (wtedy gratulacje), a nie jest pierwszą serią w historii.
 // Historia obejmuje treningi pod dawną i nową nazwą ćwiczenia (także w superseriach) oraz serie z bieżącej sesji.

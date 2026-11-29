@@ -86,9 +86,9 @@ export const NotebookComponent = {
                         <hr class="z-sep">
                         <div class="nb-panel-title" id="nb-font-title">Wielkość pisma</div>
                         <div class="z-tabs nb-font-choice" role="group" aria-labelledby="nb-font-title">
-                            <button type="button" class="z-tab nb-font-btn z-on" data-testid="nb-font-normal" data-font-size="normal" aria-pressed="true">Normalna</button>
-                            <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-large" data-font-size="large" aria-pressed="false">Duża</button>
-                            <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-xlarge" data-font-size="xlarge" aria-pressed="false">Bardzo duża</button>
+                            <button type="button" class="z-tab nb-font-btn z-on" data-testid="nb-font-normal" data-font-size="normal" aria-pressed="true">Mała</button>
+                            <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-large" data-font-size="large" aria-pressed="false">Średnia</button>
+                            <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-xlarge" data-font-size="xlarge" aria-pressed="false">Duża</button>
                         </div>
                         <div class="z-card nb-preview" data-testid="nb-font-preview" data-font="normal"><span class="z-hi nb-preview-no">1</span> 12 × 80 kg <span class="z-mut">— podgląd</span></div>
                     </div>

@@ -2,10 +2,22 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
 import { readBodyProfile } from '../diet/kcalGoal.js';
-import { bodySummary, bfRanges, whrRanges } from '../body/bodyMetrics.js';
+import { bodySummary, bfCategory, bfPyramid, whrRanges } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
-import { atlasMuscles, bodyweightFactor } from '../../data/exerciseTraits.js';
+import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
+
+// Okresy filtra tonażu: liczba ostatnich dni wraz z dzisiejszym (null = cała historia).
+const TONAZ_OKRESY = [
+    { klucz: 'dzien', etykieta: 'Dziś', dni: 1 },
+    { klucz: 'tydzien', etykieta: 'Tydzień', dni: 7 },
+    { klucz: 'miesiac', etykieta: 'Miesiąc', dni: 30 },
+    { klucz: 'kwartal', etykieta: '3 mies.', dni: 90 },
+    { klucz: 'rok', etykieta: 'Rok', dni: 365 },
+    { klucz: 'wszystko', etykieta: 'Wszystko', dni: null },
+];
+
+const ONE_RM_HINT = 'To szacunek (wzór Epleya), liczony tylko z serii do 10 powtórzeń. Przy dłuższych seriach wzór zawyża wynik, więc takich serii nie liczymy. Dotknij „Czym jest 1RM?”, żeby przeczytać więcej.';
 
 // Encje HTML dla nazw treningów i ćwiczeń wstawianych do szablonów (mogą pochodzić z importu).
 const esc = (s) => String(s ?? '')
@@ -156,7 +168,7 @@ export const AnalyticsUI = {
             const type = t.type || (vol > 0 ? "strength" : (calories > 0 ? "classes" : "strength"));
             const durationMinutes = t.duration_seconds ? Math.round(t.duration_seconds / 60) : null;
 
-            return { id: t.id, name: t.name || "", date: new Date(t.date), volume: vol, volBody, volMachine, type, calories, hr, durationMinutes, duration_seconds: t.duration_seconds || 0 };
+            return { id: t.id, name: t.name || "", date: new Date(t.date), iso: String(t.date || '').slice(0, 10), volume: vol, volBody, volMachine, type, calories, hr, durationMinutes, duration_seconds: t.duration_seconds || 0 };
         });
 
         workoutsWithVolume.sort((a, b) => b.date - a.date);
@@ -171,6 +183,8 @@ export const AnalyticsUI = {
         const thisYear = new Date().getFullYear();
         thisMonthWorkouts = workoutsWithVolume.filter(w => w.date.getMonth() === thisMonth && w.date.getFullYear() === thisYear);
         thisMonthWorkouts.forEach(w => thisMonthVolume += w.volume);
+        // Tonaż w wybranym okresie (filtr pod kafelkami): dane trzymamy w pamięci, bez ponownego rysowania karty.
+        AnalyticsUI.tonazTreningi = workoutsWithVolume.map(w => ({ iso: w.iso, volBody: w.volBody, volMachine: w.volMachine }));
         // Dane do przycisku „Udostępnij progres” w zakładce Sylwetka.
         AnalyticsUI.cachedProgress = { monthWorkouts: thisMonthWorkouts.length, monthVolume: Math.round(thisMonthVolume), totalVolume: Math.round(totalVolume) };
 
@@ -213,14 +227,19 @@ export const AnalyticsUI = {
                     <div class="z-mut">Spalone</div>
                 </div>
                 <div class="z-card z-stat an-stat">
-                    <div class="z-big z-hi">${Math.round(totalVolMachine)} <span class="an-jedn">kg</span></div>
+                    <div class="z-big z-hi"><span id="an-tonaz-zelastwo">${Math.round(totalVolMachine)}</span> <span class="an-jedn">kg</span></div>
                     <div class="z-mut">Tonaż żelastwa</div>
+                    <button type="button" class="an-info" aria-label="Informacja o tonażu żelastwa" onclick="window.AnalyticsUI.showMachineVolumeInfoModal(this)">${ikona('info', 16)}</button>
                 </div>
                 <div class="z-card z-stat an-stat">
-                    <div class="z-big">${Math.round(totalVolBody)} <span class="an-jedn">kg</span></div>
+                    <div class="z-big"><span id="an-tonaz-ciala">${Math.round(totalVolBody)}</span> <span class="an-jedn">kg</span></div>
                     <div class="z-mut">Tonaż ciała</div>
                     <button type="button" class="an-info" aria-label="Informacja o tonażu ciała" onclick="window.AnalyticsUI.showBodyweightInfoModal(this)">${ikona('info', 16)}</button>
                 </div>
+            </div>
+            <div class="an-okres" role="group" aria-label="Okres tonażu">
+                <span class="z-mut an-okres-opis">Tonaż za okres:</span>
+                ${TONAZ_OKRESY.map(o => `<button type="button" class="z-chip${o.klucz === 'wszystko' ? ' z-on' : ''}" data-okres="${o.klucz}" aria-pressed="${o.klucz === 'wszystko'}" onclick="window.AnalyticsUI.setTonazOkres('${o.klucz}')">${o.etykieta}</button>`).join('')}
             </div>
 
             <div class="z-card an-miesiac">
@@ -268,8 +287,8 @@ export const AnalyticsUI = {
                 if (!cleanName) return;
                 (ex.sets || []).forEach(s => {
                     const weight = Number(s.weight), reps = Number(s.reps);
-                    if (!isNaN(weight) && weight > 0 && !isNaN(reps) && reps >= 1) {
-                        const estimated1Rm = reps === 1 ? weight : Math.round(weight * (1 + (reps / 30)) * 10) / 10;
+                    const estimated1Rm = estimateOneRm(weight, reps); // tylko serie do 10 powtórzeń
+                    if (estimated1Rm !== null) {
                         if (!exerciseMaxMap[cleanName] || weight > exerciseMaxMap[cleanName].actualWeight || (weight === exerciseMaxMap[cleanName].actualWeight && reps > exerciseMaxMap[cleanName].reps)) {
                             exerciseMaxMap[cleanName] = { name: cleanName, actualWeight: weight, max1Rm: estimated1Rm, reps: reps, date: t.date };
                         }
@@ -293,7 +312,7 @@ export const AnalyticsUI = {
                                 <div class="an-rek-nazwa" title="${esc(r.name)}">${esc(r.name)}</div>
                                 <div class="z-mut">${r.actualWeight} kg × ${r.reps} · ${new Date(r.date).toLocaleDateString("pl-PL", {day:"numeric", month:"short"})}</div>
                             </div>
-                            <div class="an-rm"><span class="z-mut">1RM:</span> <span class="an-rm-val">~${r.max1Rm.toFixed(1)} kg</span></div>
+                            <div class="an-rm" title="${ONE_RM_HINT}"><span class="z-mut">Szacunek 1RM:</span> <span class="an-rm-val">~${r.max1Rm.toFixed(1)} kg</span></div>
                         </div>
                     `).join("")}
                 </div>
@@ -445,7 +464,7 @@ export const AnalyticsUI = {
         if (missingForBF.length === 0) {
             bf = body.bf;
             wskazniki += AnalyticsUI._wskaznik({
-                klucz: 'bf', etykieta: 'Szacunkowy BF%', wartosc: bf.toFixed(1), jednostka: '%',
+                klucz: 'bf', etykieta: body.bfSource === 'measured' ? 'BF% z badania' : 'Szacunkowy BF%', wartosc: bf.toFixed(1), jednostka: '%',
                 kategoria: body.bfCategory.text, zmiana: AnalyticsUI._zmiana(seria('bf'), 1, ' %', true), infoArg: bf
             });
 
@@ -691,8 +710,8 @@ export const AnalyticsUI = {
                         const weight = Number(s.weight);
                         const reps = Number(s.reps);
 
-                        if (!isNaN(weight) && weight > 0 && !isNaN(reps) && reps >= 1) {
-                            const estimated1Rm = reps === 1 ? weight : Math.round(weight * (1 + (reps / 30)) * 10) / 10;
+                        const estimated1Rm = estimateOneRm(weight, reps); // tylko serie do 10 powtórzeń
+                        if (estimated1Rm !== null) {
                             if (!exerciseMaxMap[cleanName] || weight > exerciseMaxMap[cleanName].actualWeight || (weight === exerciseMaxMap[cleanName].actualWeight && reps > exerciseMaxMap[cleanName].reps)) {
                                 exerciseMaxMap[cleanName] = {
                                     name: cleanName,
@@ -832,12 +851,57 @@ export const AnalyticsUI = {
                 <strong>Dlaczego to szacujemy, a nie sprawdzamy na żywo?</strong><br>
                 Próby podnoszenia 100% maksa na 1 powtórzenie niosą ze sobą ogromne ryzyko kontuzji stawów, ścięgien i kręgosłupa. Aplikacja bezpiecznie oblicza Twój teoretyczny rekord ze zwykłych serii roboczych (np. seria 80 kg × 8 powtórzeń daje szacowany max ok. 101 kg).
             </p>
+            <p class="an-okno-nota">
+                <strong>To tylko szacunek.</strong><br>
+                Używamy wzoru Epleya: ciężar × (1 + powtórzenia ÷ 30). Wzór sprawdza się przy seriach do <strong>10 powtórzeń</strong>. Przy dłuższych seriach (np. 15 czy 20 powtórzeń) mocno zawyża wynik, więc takich serii do 1RM nie liczymy. Prawdziwy maks zależy też od techniki, formy dnia i ćwiczenia.
+            </p>
             <p>
                 <strong>Jak to wykorzystać w treningu?</strong><br>
                 • <strong>Budowanie masy mięśniowej:</strong> trenuj na <strong>70–80%</strong> swojego 1RM (8–12 powtórzeń).<br>
                 • <strong>Budowanie czystej siły:</strong> trenuj na <strong>80–90%</strong> swojego 1RM (3–5 powtórzeń).
             </p>
         `, 'Wszystko jasne!', opener);
+    },
+
+    // Filtr okresu pod kafelkami tonażu: przelicza oba kafelki z danych w pamięci (dzień = dziś, tydzień = 7 dni itd.).
+    setTonazOkres: (klucz) => {
+        const okres = TONAZ_OKRESY.find(o => o.klucz === klucz);
+        if (!okres) return;
+        const dane = AnalyticsUI.tonazTreningi || [];
+        let od = '';
+        if (okres.dni) {
+            const d = new Date();
+            d.setDate(d.getDate() - (okres.dni - 1));
+            od = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+        let zelastwo = 0, cialo = 0;
+        dane.forEach(w => {
+            if (od && w.iso < od) return;
+            zelastwo += w.volMachine;
+            cialo += w.volBody;
+        });
+        const z = document.getElementById('an-tonaz-zelastwo'), c = document.getElementById('an-tonaz-ciala');
+        if (z) z.textContent = String(Math.round(zelastwo));
+        if (c) c.textContent = String(Math.round(cialo));
+        document.querySelectorAll('#analytics-content .an-okres [data-okres]').forEach(b => {
+            const on = b.dataset.okres === klucz;
+            b.classList.toggle('z-on', on);
+            b.setAttribute('aria-pressed', String(on));
+        });
+    },
+
+    showMachineVolumeInfoModal: (opener) => {
+        AnalyticsUI._pokazOkno('Co to jest tonaż żelastwa?', `
+            <p>
+                To <strong>objętość treningowa</strong>: suma <strong>ciężar × powtórzenia</strong> ze wszystkich serii w Twoich treningach.
+            </p>
+            <p>
+                Przykład: 3 serie po 10 powtórzeń z 50 kg to 3 × 10 × 50 = <strong>1 500 kg</strong>.
+            </p>
+            <p>
+                Do tonażu żelastwa nie liczą się ćwiczenia z ciężarem własnego ciała (np. pompki, podciąganie): mają osobny kafelek. Okres tonażu zmienisz przyciskami pod kafelkami.
+            </p>
+        `, 'Rozumiem', opener);
     },
 
     showBodyweightInfoModal: (opener) => {
@@ -856,6 +920,26 @@ export const AnalyticsUI = {
         `, 'Rozumiem', opener);
     },
 
+    // Piramida BF%: pięć warstw, od góry najmniej tłuszczu. Warstwa z wynikiem jest zaznaczona (tekstem, nie samym kolorem).
+    _piramidaBf: (sex, value) => {
+        const warstwy = bfPyramid(sex);
+        const tu = bfCategory(sex, value);
+        const szer = [34, 50, 66, 83, 100];
+        const plec = sex === 'female' ? 'kobiet' : 'mężczyzn';
+        return `
+            <p class="z-mut an-pir-naglowek">Zakresy dla ${plec}. Od góry: od najmniej do najwięcej tkanki tłuszczowej.</p>
+            <ol class="an-piramida" aria-label="Piramida BF% dla ${plec}">
+                ${warstwy.map((w, i) => `
+                    <li class="an-pir-war${tu && tu.key === w.key ? ' an-pir-tu' : ''}"${tu && tu.key === w.key ? ' aria-current="true"' : ''}>
+                        <div class="an-pir-pas an-pas-${i}" style="width: ${szer[i]}%">
+                            <strong>${esc(w.name)}</strong>
+                            <span>${esc(w.range)}</span>
+                        </div>
+                        <p class="an-pir-opis">${esc(w.desc)}${tu && tu.key === w.key ? ` <strong class="an-pir-wynik">Twój wynik: ${Number(value).toFixed(1).replace('.', ',')}%</strong>` : ''}</p>
+                    </li>`).join('')}
+            </ol>`;
+    },
+
     // Okno objaśnienia wskaźnika (BF%, FFMI, WHR): skala z zaznaczoną wartością. Pasy mają kolory z tokenów (klasy an-pas-N).
     showInfoModal: (type, value, opener) => {
         const sex = readBodyProfile().sex;
@@ -863,11 +947,13 @@ export const AnalyticsUI = {
         let title, desc, ranges, minVal, maxVal, pasy;
 
         if (type === 'bf') {
-            title = 'Szacunkowy BF% (Tkanka Tłuszczowa)';
+            title = 'BF% (tkanka tłuszczowa)';
             desc = 'BF% obrazuje jak dużą część Twojej masy stanowi tłuszcz. Utrzymanie go w ryzach zmniejsza ryzyko chorób układu krążenia i cukrzycy typu 2. Zbyt niski poziom również jest niezdrowy i może zaburzać gospodarkę hormonalną!';
-            ranges = bfRanges(gender); // te same progi ACE co na karcie
-            minVal = 2; maxVal = ranges[ranges.length-1].max;
-            pasy = [0, 1, 2, 3, 4];
+            AnalyticsUI._pokazOkno(title, `
+                <p>${esc(desc)}</p>
+                ${AnalyticsUI._piramidaBf(gender, value)}
+            `, 'Zamknij', opener);
+            return;
         } else if (type === 'ffmi') {
             title = 'FFMI (Index Beztłuszczowy)';
             desc = 'FFMI to miernik czystej masy mięśniowej niezależny od wzrostu. Im wyższy, tym jesteś bardziej muskularny. Dobrze rozwinięta tkanka mięśniowa to pancerz ochronny stawów, lepszy metabolizm i wyższa wrażliwość insulinowa!';
@@ -892,7 +978,7 @@ export const AnalyticsUI = {
             pasy = [0, 1, 2, 3, 4];
         } else if (type === 'whr') {
             title = 'WHR (Talia do Bioder)';
-            desc = 'WHR określa typ sylwetki (jabłko vs gruszka). Typ "jabłka" oznacza gromadzenie tłuszczu wokół narządów wewnętrznych (tłuszcz wisceralny), co drastycznie podnosi ryzyko zawałów, zatorów oraz zespołu metabolicznego!';
+            desc = 'WHR to stosunek obwodu talii do obwodu bioder. Im wyższy wynik, tym więcej tłuszczu gromadzi się w okolicy brzucha, a to zwiększa ryzyko chorób serca i cukrzycy typu 2. Według WHO podwyższone ryzyko zaczyna się od 0,90 u mężczyzn i od 0,85 u kobiet.';
             ranges = whrRanges(sex); // te same progi WHO co na karcie; bez płci: null
             minVal = 0.6; maxVal = ranges ? ranges[ranges.length-1].max : 1;
             pasy = [2, 4];
