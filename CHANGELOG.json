@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.3.05",
+    "date": "2026-12-03",
+    "changes": [
+      "🔓 Strefa trenera: autoblokadę można wyłączyć („Nigdy”, po ostrzeżeniu)"
+    ]
+  },
+  {
     "version": "v2026.12.3.04",
     "date": "2026-12-03",
     "changes": [

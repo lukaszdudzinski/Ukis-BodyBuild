@@ -25,9 +25,10 @@ export function createAutoLock({
     timer = null;
   }
 
+  // idle === null: autoblokada „Nigdy” (ustawienie trenera) — bez blokady za bezczynność i w tle.
   function arm() {
     disarm();
-    if (!started || sessionActive || locked || locking) return;
+    if (!started || sessionActive || locked || locking || idle === null) return;
     timer = setTimer(() => { timer = null; lockNow(); }, idle);
   }
 
@@ -62,7 +63,7 @@ export function createAutoLock({
     if (hiddenAt === null) return;
     const away = now() - hiddenAt;
     hiddenAt = null;
-    if (away > (sessionActive ? sessionBackgroundMs : backgroundMs)) lockNow();
+    if (idle !== null && away > (sessionActive ? sessionBackgroundMs : backgroundMs)) lockNow();
     else arm();
   }
 
@@ -111,10 +112,14 @@ export function createAutoLock({
 }
 
 // Autoblokada za brak dotyku do wyboru w ustawieniach Strefy (rekord trainer_settings.autolockMin).
+// AUTOLOCK_NEVER (0) = „Nigdy” na życzenie trenera, po ostrzeżeniu; po przeładowaniu Strefa i tak jest zablokowana.
 export const AUTOLOCK_MINUTES = [1, 5, 15];
+export const AUTOLOCK_NEVER = 0;
 const DEFAULT_AUTOLOCK_MIN = 5;
 
+// Milisekundy bezczynności do blokady albo null dla „Nigdy”.
 export function autolockMs(settings) {
   const min = settings && settings.autolockMin;
+  if (min === AUTOLOCK_NEVER) return null;
   return (AUTOLOCK_MINUTES.includes(min) ? min : DEFAULT_AUTOLOCK_MIN) * 60000;
 }
