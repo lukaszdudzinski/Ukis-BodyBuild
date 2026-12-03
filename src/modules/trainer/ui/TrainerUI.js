@@ -15,6 +15,7 @@ import { registerPlanEditScreen } from './planEditScreen.js';
 import { registerPlanExportScreen } from './planExportScreen.js';
 import { registerSessionScreens } from './sessionScreen.js';
 import { registerProgressScreen } from './progressScreen.js';
+import { registerWorkoutScreens } from './workoutScreens.js';
 import { loadSections, effectiveSections, isTrainerOnly, applySections } from '../trainerSections.js';
 import { createVault } from '../trainerVault.js';
 import { createAutoLock } from '../trainerLock.js';
@@ -34,6 +35,7 @@ const TAB_ID = 'trainer-zone';
 // Pasek wydania 1. Terminy i Finanse dojdą w wydaniu 3.
 const NAV = [
     { route: 'clients', label: 'Klienci', icon: 'users', match: (r) => r === 'clients' || r === 'client' || r.startsWith('client-') },
+    { route: 'workout', label: 'Kreator', icon: 'timer', match: (r) => r === 'workout' || r.startsWith('workout-') },
     { route: 'settings', label: 'Ustawienia', icon: 'settings', match: (r) => r === 'settings' || r.startsWith('settings-') },
 ];
 
@@ -197,7 +199,7 @@ function render() {
     els.main.scrollTop = 0;
     updateChrome(route);
     // Tryb sesji autoblokady (decyzja 10): włączony dokładnie wtedy, gdy otwarty jest ekran sesji.
-    ctx.lock?.setSessionActive?.(route === 'session');
+    ctx.lock?.setSessionActive?.(route === 'session' || route === 'workout-run');
     const fn = routes.get(route) || renderPlaceholder;
     try {
         Promise.resolve(fn(view, params, ctx)).catch((e) => reportError(route, e));
@@ -558,6 +560,7 @@ export function init() {
     registerPlanExportScreen(register);
     registerSessionScreens(register);
     registerProgressScreen(register);
+    registerWorkoutScreens(register);
     if (access.isTestMode() && new URLSearchParams(location.search).has('tz-probka')) {
         register('__probka', renderProbe);
     }
@@ -568,7 +571,7 @@ export function init() {
         document.body.classList.toggle('tz-on', onZone);
         // Poza kartą Strefy ekran sesji nie jest otwarty: wracają zwykłe progi autoblokady (decyzja 10).
         const top = stack[stack.length - 1];
-        ctx.lock?.setSessionActive?.(onZone && !!top && top.route === 'session');
+        ctx.lock?.setSessionActive?.(onZone && !!top && (top.route === 'session' || top.route === 'workout-run'));
         queueMicrotask(applyAppSections);
     });
     document.body.append(h('button', { type: 'button', id: 'tz-return', class: 'tz-return', onclick: () => returnToZone() },

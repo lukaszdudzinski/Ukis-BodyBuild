@@ -206,3 +206,9 @@
 .z-import-btn {
     width: 100%;
 }
+
+.z-import-advice-text {
+    white-space: pre-wrap;
+    font-size: 14px;
+    color: var(--ukis-text);
+}

@@ -105,6 +105,19 @@ export const ICONS = {
     camera: [['path', { d: 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z' }], ['circle', { cx: 12, cy: 13, r: 3 }]],
     columns: [['rect', { width: 18, height: 18, x: 3, y: 3, rx: 2 }], ['path', { d: 'M12 3v18' }]],
     'trending-up': [['polyline', { points: '22 7 13.5 15.5 8.5 10.5 2 17' }], ['polyline', { points: '16 7 22 7 22 13' }]],
+    timer: [['line', { x1: 10, x2: 14, y1: 2, y2: 2 }], ['line', { x1: 12, x2: 15, y1: 14, y2: 11 }], ['circle', { cx: 12, cy: 14, r: 8 }]],
+    shuffle: [
+        ['path', { d: 'm18 14 4 4-4 4' }],
+        ['path', { d: 'm18 2 4 4-4 4' }],
+        ['path', { d: 'M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22' }],
+        ['path', { d: 'M2 6h1.972a4 4 0 0 1 3.6 2.2' }],
+        ['path', { d: 'M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45' }],
+    ],
+    pause: [['rect', { x: 14, y: 4, width: 4, height: 16, rx: 1 }], ['rect', { x: 6, y: 4, width: 4, height: 16, rx: 1 }]],
+    minus: [['path', { d: 'M5 12h14' }]],
+    skip: [['polygon', { points: '5 4 15 12 5 20 5 4' }], ['line', { x1: 19, x2: 19, y1: 5, y2: 19 }]],
+    x: [['path', { d: 'M18 6 6 18' }], ['path', { d: 'm6 6 12 12' }]],
+    kettlebell: [['path', { d: 'M8.5 8.5a3.5 3.5 0 0 1 7 0' }], ['circle', { cx: 12, cy: 15, r: 6 }]],
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';

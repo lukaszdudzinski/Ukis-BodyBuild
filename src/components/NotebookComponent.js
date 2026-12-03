@@ -19,37 +19,56 @@ export const NotebookIcons = {
     plus: ikona('plus', 16),
     settings: ikona('settings', 22),
     close: ikona('x', 22),
+    link: ikona('link', 14),
+    linkMenu: ikona('link', 18),
+    plusMenu: ikona('plus', 18),
+    trashMenu: ikona('trash', 18),
 };
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+const badge = (k) => `<span class="nb-ab${k === 0 ? '' : ' nb-ab-o'}" data-testid="nb-letter" aria-hidden="true">${LETTERS[k] || k + 1}</span>`;
 
 // Ciężar po polsku: przecinek dziesiętny (parsowanie przyjmuje i przecinek, i kropkę).
 const weightText = (w) => (w === null || w === undefined ? '' : String(w).replace('.', ','));
 
 // Kosz serii: pierwsze stuknięcie go uzbraja (napis „Usunąć?”), drugie usuwa.
-const setBin = (armed) => armed
-    ? `<button type="button" class="nb-del nb-armed" data-testid="nb-delete-set" aria-label="Na pewno usunąć?">${NotebookIcons.trash}<span>Usunąć?</span></button>`
-    : `<button type="button" class="nb-del" data-testid="nb-delete-set" aria-label="Usuń serię">${NotebookIcons.trash}</button>`;
+// round: kosz całej rundy superserii (usuwa serię o tym numerze u wszystkich ćwiczeń bloku).
+const setBin = (armed, round = false) => {
+    const id = round ? 'nb-delete-round' : 'nb-delete-set';
+    return armed
+        ? `<button type="button" class="nb-del nb-armed" data-testid="${id}" aria-label="Na pewno usunąć?">${NotebookIcons.trash}<span>Usunąć?</span></button>`
+        : `<button type="button" class="nb-del" data-testid="${id}" aria-label="${round ? 'Usuń rundę' : 'Usuń serię'}">${NotebookIcons.trash}</button>`;
+};
 
-const setRow = (ex, set, i, armed) => `
-    <div class="nb-row nb-set" data-testid="nb-set" data-exercise-id="${escapeHtml(ex.id)}" data-set-index="${i}">
-        <span class="nb-margin" data-testid="nb-set-no">${i + 1}</span>
+// ss (tylko w superserii): { letter, first, last } — wiersz rundy: numer rundy tylko w pierwszym wierszu, kosz rundy w ostatnim.
+const setRow = (ex, set, i, armed, ss = null) => `
+    <div class="nb-row nb-set${ss ? ' nb-round-row' : ''}" data-testid="nb-set" data-exercise-id="${escapeHtml(ex.id)}" data-set-index="${i}">
+        ${ss && !ss.first ? '<span class="nb-margin"></span>' : `<span class="nb-margin" data-testid="nb-set-no">${i + 1}</span>`}
         <div class="nb-body">
+            ${ss ? badge(ss.letter) : ''}
             <input class="nb-num z-in" data-testid="nb-reps" data-field="reps" type="text" inputmode="numeric" autocomplete="off" aria-label="Powtórzenia" value="${escapeHtml(set.reps ?? '')}">
             <span class="nb-x">×</span>
             <input class="nb-num z-in" data-testid="nb-weight" data-field="weight" type="text" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${escapeHtml(weightText(set.weight))}">
             <span class="nb-unit">kg</span>
-            ${setBin(armed)}
+            ${!ss ? setBin(armed) : ss.last ? setBin(armed, true) : ''}
         </div>
     </div>`;
 
 // Margines wiersza nazwy ćwiczenia: napis „seria” (akcent motywu) nad numerami serii.
 const seriesMargin = '<span class="nb-margin nb-margin-head"><span class="nb-series-label" data-testid="nb-series-label">seria</span></span>';
 
+// Margines nazwy ćwiczenia w superserii: „SS” (zamiast „seria”) w pierwszym wierszu bloku.
+const ssMargin = (first) => first
+    ? '<span class="nb-margin nb-margin-head"><span class="nb-series-label" data-testid="nb-series-label">SS</span></span>'
+    : '<span class="nb-margin"></span>';
+
 // Pole nazwy (nowe ćwiczenie albo zmiana nazwy) z miejscem na podpowiedzi.
-const nameEditor = (value, exerciseId, confirmDelete) => `
+// member: { letter, first } dla ćwiczenia w superserii (margines „SS” w pierwszym, litera przed polem).
+const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
     <div class="nb-row nb-name-row">
-        ${exerciseId !== null ? seriesMargin : '<span class="nb-margin"></span>'}
+        ${member ? ssMargin(member.first) : exerciseId !== null ? seriesMargin : '<span class="nb-margin"></span>'}
         <div class="nb-body">
-            <input class="nb-name z-in" data-testid="nb-name-input" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="Nazwa ćwiczenia" aria-label="Nazwa ćwiczenia" value="${escapeHtml(value)}">
+            ${member ? badge(member.letter) : ''}
+            <input class="nb-name z-in" data-testid="nb-name-input" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="${member ? `Wybierz ćwiczenie ${LETTERS[member.letter] || ''}…` : 'Nazwa ćwiczenia'}" aria-label="Nazwa ćwiczenia" value="${escapeHtml(value)}">
             ${exerciseId !== null ? `<button type="button" class="nb-del-ex z-ghost z-danger" data-testid="nb-delete-exercise" data-exercise-id="${escapeHtml(exerciseId)}">${confirmDelete ? 'Na pewno usunąć?' : `${NotebookIcons.trash}<span>Usuń</span>`}</button>` : ''}
             <div class="nb-suggestions"></div>
         </div>
@@ -97,6 +116,7 @@ export const NotebookComponent = {
                 <div class="nb-row"><span class="nb-margin"></span><div class="nb-body nb-actions">
                     <button type="button" class="nb-btn nb-btn-set z-btn" data-testid="nb-add-set" hidden>${NotebookIcons.plus}seria</button>
                     <button type="button" class="nb-btn nb-btn-ex z-ghost" data-testid="nb-add-exercise">${NotebookIcons.plus}ćwiczenie</button>
+                    <button type="button" class="nb-btn nb-btn-ss z-ghost" data-testid="nb-add-ss" aria-label="Dodaj superserię">${NotebookIcons.plus}SS</button>
                 </div></div>
             </div>
         </section>`,
@@ -105,10 +125,42 @@ export const NotebookComponent = {
     // w render(), żeby ponowne rysowanie listy przy opuszczeniu pola nazwy nie zjadało stuknięcia w nie).
     // view: { page, editing: null | { id: string|null, value }, confirmDeleteId }
     // confirmSet: { exerciseId, setIndex } uzbrojonego kosza serii; isToday: czy kartka jest dzisiejsza.
-    renderSheet: ({ page, editing, confirmDeleteId, confirmSet, isToday }) => {
+    renderSheet: ({ page, editing, confirmDeleteId, confirmSet, isToday, menu, hints }) => {
         if (!page) return '';
         const parts = [];
+        const armedAt = (id, i) => !!confirmSet && confirmSet.exerciseId === id && confirmSet.setIndex === i;
         for (const ex of page.exercises) {
+            if (ex.type === 'superset') {
+                const rounds = ex.exercises.reduce((n, m) => Math.max(n, m.sets.length), 0);
+                const hint = hints && hints[ex.id];
+                parts.push(`<div class="nb-row nb-ss-head"><span class="nb-margin"></span><div class="nb-body"><span class="nb-ss-chip" data-testid="nb-ss-chip">${NotebookIcons.link}Superseria</span></div></div>`);
+                ex.exercises.forEach((m, k) => {
+                    if (editing && editing.id === m.id) {
+                        parts.push(nameEditor(editing.value, m.id, confirmDeleteId === m.id, { letter: k, first: k === 0 }));
+                    } else {
+                        parts.push(`
+    <div class="nb-row nb-ss-name">${ssMargin(k === 0)}<div class="nb-body">${badge(k)}
+        <button type="button" class="nb-ex-name${m.name ? '' : ' nb-ex-empty'}" data-testid="nb-exercise" data-exercise-id="${escapeHtml(m.id)}">${m.name ? escapeHtml(m.name) : `Wybierz ćwiczenie ${LETTERS[k] || ''}…`}</button>
+    </div></div>`);
+                    }
+                });
+                if (hint) {
+                    parts.push(`<div class="nb-row nb-pair"><span class="nb-margin"></span><div class="nb-body">
+        <button type="button" class="nb-pair-btn z-ghost" data-testid="nb-pair-hint" data-ss-id="${escapeHtml(ex.id)}" data-name="${escapeHtml(hint.name)}">Ostatnio w parze: ${escapeHtml(hint.name)}</button>${hint.antagonist ? '<span class="nb-ss-chip" data-testid="nb-antagonist">antagonistyczna</span>' : ''}
+    </div></div>`);
+                }
+                for (let r = 0; r < rounds; r++) {
+                    ex.exercises.forEach((m, k) => {
+                        const set = m.sets[r] || { reps: null, weight: null };
+                        parts.push(setRow(m, set, r, armedAt(m.id, r), { letter: k, first: k === 0, last: k === ex.exercises.length - 1 }));
+                    });
+                }
+                parts.push(`<div class="nb-row"><span class="nb-margin"></span><div class="nb-body nb-actions nb-ss-actions">
+        <button type="button" class="nb-btn z-ghost" data-testid="nb-add-round" data-ss-id="${escapeHtml(ex.id)}">${NotebookIcons.plus}runda</button>
+        <button type="button" class="nb-btn z-ghost" data-testid="nb-add-member" data-ss-id="${escapeHtml(ex.id)}">${NotebookIcons.plus}ćwiczenie do SS</button>
+    </div></div>`);
+                continue;
+            }
             if (editing && editing.id === ex.id) {
                 parts.push(nameEditor(editing.value, ex.id, confirmDeleteId === ex.id));
             } else {
@@ -116,9 +168,15 @@ export const NotebookComponent = {
     <div class="nb-row">${seriesMargin}<div class="nb-body">
         <button type="button" class="nb-ex-name" data-testid="nb-exercise" data-exercise-id="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}</button>
     </div></div>`);
+                if (menu && menu.exerciseId === ex.id) {
+                    parts.push(`<div class="nb-row"><span class="nb-margin"></span><div class="nb-body"><div class="nb-menu" role="menu" data-testid="nb-menu">
+        ${menu.canJoin ? `<button type="button" role="menuitem" class="nb-mi" data-testid="nb-menu-join" data-exercise-id="${escapeHtml(ex.id)}">${NotebookIcons.linkMenu}<span>Połącz z następnym w superserię</span></button>` : ''}
+        <button type="button" role="menuitem" class="nb-mi" data-testid="nb-menu-change" data-exercise-id="${escapeHtml(ex.id)}">${NotebookIcons.plusMenu}<span>Zmień ćwiczenie</span></button>
+        <button type="button" role="menuitem" class="nb-mi nb-mi-danger" data-testid="nb-menu-delete" data-exercise-id="${escapeHtml(ex.id)}">${NotebookIcons.trashMenu}<span>Usuń ćwiczenie</span></button>
+    </div></div></div>`);
+                }
             }
-            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i,
-                !!confirmSet && confirmSet.exerciseId === ex.id && confirmSet.setIndex === i)));
+            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i))));
         }
         if (editing && editing.id === null) parts.push(nameEditor(editing.value, null, false));
         if (!page.exercises.length && !editing) {

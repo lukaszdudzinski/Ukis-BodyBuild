@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.11.29.01'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.3.01'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 const CORE_ASSETS = [
@@ -69,6 +69,9 @@ const CORE_ASSETS = [
     './src/modules/trainer/trainerPlanImport.js',
     './src/modules/trainer/trainerAudio.js',
     './src/modules/trainer/trainerPhotos.js',
+    './src/modules/trainer/trainerWorkout.js',
+    './src/modules/trainer/trainerWorkoutRun.js',
+    './src/modules/trainer/trainerWorkoutStore.js',
     './src/modules/trainer/ui/dom.js',
     './src/modules/trainer/ui/gateScreens.js',
     './src/modules/trainer/ui/vaultScreens.js',
@@ -87,6 +90,7 @@ const CORE_ASSETS = [
     './src/modules/trainer/ui/sessionScreen.js',
     './src/modules/trainer/ui/chart.js',
     './src/modules/trainer/ui/progressScreen.js',
+    './src/modules/trainer/ui/workoutScreens.js',
     './src/modules/trainer/ui/TrainerUI.js',
     './styles/trainer.css',
     './styles/zar/tokens.css',

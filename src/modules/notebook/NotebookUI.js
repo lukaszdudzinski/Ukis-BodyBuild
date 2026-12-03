@@ -5,14 +5,17 @@ import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
     emptyPage, sameName, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
+    isSuperset, locate, addSuperset, addRound, addMember, removeRound, joinWithNext,
     parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
-import { buildSuggestionSource, suggest } from './exerciseSuggest.js';
+import { buildSuggestionSource, suggest, lastPartner } from './exerciseSuggest.js';
+import { areAntagonists } from '../../data/exerciseTraits.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './notebookSettings.js';
 
 const TAB = 'notebook-dashboard';
 const SAVE_DELAY = 400;
 const CONFIRM_MS = 3000;
+const LONG_PRESS_MS = 500; // przytrzymanie nazwy ćwiczenia otwiera menu („Połącz z następnym w superserię”)
 // Kopia niepotwierdzonych zapisów na czas przeładowania strony (sessionStorage, nie localStorage):
 // przy zamykaniu strony przeglądarka zatrzymuje wątek bazy, zanim ten dopisze plik, więc zapis
 // wysłany z `pagehide` mógłby przepaść. Kopię zapisujemy synchronicznie i wgrywamy przy starcie.
@@ -26,6 +29,9 @@ const state = {
     ids: new Map(),        // dzień -> id treningu Zeszytu albo null
     editing: null,         // { id: null (nowe ćwiczenie) | id, value }
     confirmDeleteId: null,
+    menu: null,            // { exerciseId, canJoin }: menu po przytrzymaniu nazwy ćwiczenia
+    longPressAt: 0,        // kiedy menu otwarto przytrzymaniem (puszczenie palca nie jest stuknięciem)
+    trainings: [],         // historia: podpowiedź pary do superserii
     confirmTimer: null,
     confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
     confirmSetTimer: null,
@@ -48,7 +54,31 @@ const state = {
 const root = () => document.getElementById(TAB);
 const q = (sel) => root().querySelector(sel);
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const exIdFrom = (str) => (state.page ? state.page.exercises.find((e) => String(e.id) === str) : null)?.id;
+const exIdFrom = (str) => {
+    if (!state.page) return undefined;
+    for (const e of state.page.exercises) {
+        if (isSuperset(e)) {
+            const m = e.exercises.find((x) => String(x.id) === str);
+            if (m) return m.id;
+        } else if (String(e.id) === str) return e.id;
+    }
+    return undefined;
+};
+const ensureIds = (page) => page.exercises.forEach((e) => {
+    if (e.id === undefined || e.id === null) e.id = newId();
+    if (isSuperset(e)) e.exercises.forEach((m) => { if (m.id === undefined || m.id === null) m.id = newId(); });
+});
+
+// Podpowiedź pary: gdy A bloku jest wpisane, a B puste, szukamy w historii, z czym A było w superserii.
+function pairHints() {
+    const hints = {};
+    for (const e of state.page ? state.page.exercises : []) {
+        if (!isSuperset(e) || e.exercises.length < 2 || !e.exercises[0].name || e.exercises[1].name) continue;
+        const name = lastPartner(e.exercises[0].name, state.trainings);
+        if (name) hints[e.id] = { name, antagonist: areAntagonists(e.exercises[0].name, name) };
+    }
+    return hints;
+}
 
 function setStatus(kind) {
     const el = q('[data-testid="nb-status"]');
@@ -71,12 +101,13 @@ function renderHeader() {
 function setBusy(busy) {
     q('[data-testid="nb-add-exercise"]').disabled = busy;
     q('[data-testid="nb-add-set"]').disabled = busy;
+    q('[data-testid="nb-add-ss"]').disabled = busy;
 }
 
 function renderList(focus = null) {
     clearTimeout(state.confirmSetTimer);
     state.confirmSet = null; // po każdej zmianie listy indeksy serii mogą się przesunąć
-    q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: state.loadedDate === localDateStr() });
+    q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: state.loadedDate === localDateStr(), hints: pairHints() });
     q('[data-testid="nb-add-set"]').hidden = !(state.page && state.page.exercises.length);
     setBusy(!state.page);
     if (state.editing) {
@@ -334,6 +365,7 @@ async function load(date) {
     state.page = null;
     state.loadedDate = null;
     state.editing = null;
+    state.menu = null;
     state.confirmDeleteId = null;
     state.date = date;
     state.seenOn = localDateStr(); // dzień, w którym zdecydowano, którą kartkę pokazać
@@ -365,7 +397,7 @@ async function load(date) {
             page = unsaved;
         } else {
             page = training ? fromExercisesJson(saved) : emptyPage();
-            page.exercises.forEach((e) => { if (e.id === undefined || e.id === null) e.id = newId(); });
+            ensureIds(page);
         }
     } catch (e) {
         // Błąd odczytu albo nieczytelna kartka: nic nie nadpisujemy, stuknięcie w komunikat ponawia.
@@ -381,7 +413,8 @@ async function load(date) {
 
 async function refreshSource() {
     try {
-        state.source = buildSuggestionSource(await DatabaseManager.getTrainings(), ExerciseCatalog);
+        state.trainings = await DatabaseManager.getTrainings();
+        state.source = buildSuggestionSource(state.trainings, ExerciseCatalog);
     } catch (e) {
         state.source = buildSuggestionSource([], ExerciseCatalog);
     }
@@ -420,9 +453,17 @@ function commitName(raw) {
         state.lastExerciseId = r.exerciseId;
         const ex = r.page.exercises.find((e) => e.id === r.exerciseId);
         if (r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
+    } else if (name && (locate(state.page, ed.id) || {}).parent) {
+        // Ćwiczenie w superserii: sama zmiana nazwy (nazw w bloku się nie scala).
+        state.page = renameExercise(state.page, ed.id, name);
+        state.lastExerciseId = ed.id;
+        const ss = locate(state.page, ed.id).parent;
+        if (ss.exercises.every((m) => m.name) && ss.exercises[0].sets[0] && ss.exercises[0].sets[0].reps === null) {
+            focus = { exerciseId: ss.exercises[0].id, setIndex: 0, field: 'reps' };
+        }
     } else if (name) {
         state.page = renameExercise(state.page, ed.id, name);
-        state.lastExerciseId = (state.page.exercises.find((e) => sameName(e.name, name)) || {}).id ?? null;
+        state.lastExerciseId = (state.page.exercises.find((e) => !isSuperset(e) && sameName(e.name, name)) || {}).id ?? null;
     }
     renderList(focus);
     if (name) scheduleSave();
@@ -445,8 +486,13 @@ function onNumberInput(input) {
 
 function onAddSet() {
     if (!state.page || !state.page.exercises.length) return;
-    const ids = state.page.exercises.map((e) => e.id);
-    const exId = ids.includes(state.lastExerciseId) ? state.lastExerciseId : ids[ids.length - 1];
+    const last = state.page.exercises[state.page.exercises.length - 1];
+    const loc = locate(state.page, state.lastExerciseId);
+    // „+ seria” w superserii dodaje rundę (serię u wszystkich ćwiczeń bloku), nie pojedynczą serię.
+    const target = loc ? loc.ex : (isSuperset(last) ? last.exercises[0] : last);
+    const exId = target.id;
+    const parent = loc ? loc.parent : (isSuperset(last) ? last : null);
+    if (parent) return onAddRound(parent.id);
     const r = addSet(state.page, exId, state.settings);
     if (r.setIndex < 0) return;
     state.page = r.page;
@@ -456,24 +502,56 @@ function onAddSet() {
     scheduleSave();
 }
 
+function onAddRound(ssId) {
+    if (!state.page) return;
+    const r = addRound(state.page, ssId, state.settings);
+    if (r.roundIndex < 0) return;
+    state.page = r.page;
+    const ss = state.page.exercises.find((e) => e.id === ssId);
+    const first = ss.exercises[0];
+    state.lastExerciseId = first.id;
+    renderList({ exerciseId: first.id, setIndex: r.roundIndex, field: first.sets[r.roundIndex].reps === null ? 'reps' : 'weight' });
+    scheduleSave();
+}
+
+function onAddMember(ssId) {
+    if (!state.page) return;
+    const id = newId();
+    const r = addMember(state.page, ssId, id);
+    if (!r.memberId) return;
+    state.page = r.page;
+    state.confirmDeleteId = null;
+    state.editing = { id, value: '' }; // od razu wybór ćwiczenia
+    renderList();
+    scheduleSave();
+}
+
 function onDeleteSet(btn) {
+    const isRound = btn.dataset.testid === 'nb-delete-round';
     const row = btn.closest('[data-testid="nb-set"]');
     const exId = exIdFrom(row.dataset.exerciseId);
     const idx = Number(row.dataset.setIndex);
     if (exId === undefined) return;
     clearTimeout(state.confirmSetTimer);
     const c = state.confirmSet;
+    const resetBins = () => root().querySelectorAll('.nb-del.nb-armed').forEach((b) => { b.outerHTML = NotebookComponent.setBin(false, b.dataset.testid === 'nb-delete-round'); });
     if (!c || c.exerciseId !== exId || c.setIndex !== idx) {
-        root().querySelectorAll('[data-testid="nb-delete-set"].nb-armed').forEach((b) => { b.outerHTML = NotebookComponent.setBin(false); });
+        resetBins();
         state.confirmSet = { exerciseId: exId, setIndex: idx };
-        btn.outerHTML = NotebookComponent.setBin(true);
+        btn.outerHTML = NotebookComponent.setBin(true, isRound);
         state.confirmSetTimer = setTimeout(() => {
             state.confirmSet = null;
-            root().querySelectorAll('[data-testid="nb-delete-set"].nb-armed').forEach((b) => { b.outerHTML = NotebookComponent.setBin(false); });
+            resetBins();
         }, CONFIRM_MS);
         return;
     }
-    state.page = removeSet(state.page, exId, idx);
+    if (isRound) {
+        const parent = (locate(state.page, exId) || {}).parent;
+        if (!parent) return;
+        state.page = removeRound(state.page, parent.id, idx);
+    } else {
+        state.page = removeSet(state.page, exId, idx);
+    }
     renderList();
     scheduleSave();
     flush();
@@ -515,6 +593,13 @@ function onClick(e) {
     const t = e.target.closest('[data-testid]');
     if (!t || !(root().contains(t) || (scrimEl && scrimEl.contains(t)))) return;
     const id = t.dataset.testid;
+    if (state.menu) {
+        // Menu po przytrzymaniu: stuknięcie poza nim tylko je zamyka.
+        if (!id.startsWith('nb-menu')) {
+            state.menu = null;
+            if (id !== 'nb-exercise' || Date.now() - state.longPressAt > 700) { renderList(); return; }
+        }
+    }
     if (id === 'nb-settings') {
         setSettingsOpen(!settingsOpen());
     } else if (id === 'nb-settings-close') {
@@ -544,11 +629,47 @@ function onClick(e) {
         renderList();
     } else if (id === 'nb-add-set') {
         onAddSet();
+    } else if (id === 'nb-add-ss') {
+        const r = addSuperset(state.page, newId(), [newId(), newId()]);
+        state.page = r.page;
+        state.confirmDeleteId = null;
+        state.editing = { id: r.page.exercises[r.page.exercises.length - 1].exercises[0].id, value: '' }; // od razu wybór ćwiczenia A
+        renderList();
+        scheduleSave();
+    } else if (id === 'nb-add-round') {
+        onAddRound(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
+    } else if (id === 'nb-add-member') {
+        onAddMember(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
+    } else if (id === 'nb-pair-hint') {
+        const ss = state.page.exercises.find((e) => String(e.id) === t.dataset.ssId);
+        if (!ss || !isSuperset(ss)) return;
+        state.page = renameExercise(state.page, ss.exercises[1].id, t.dataset.name);
+        state.lastExerciseId = ss.exercises[0].id;
+        renderList(ss.exercises[0].sets[0] && ss.exercises[0].sets[0].reps === null ? { exerciseId: ss.exercises[0].id, setIndex: 0, field: 'reps' } : null);
+        scheduleSave();
+    } else if (id === 'nb-menu-join') {
+        const exId = exIdFrom(t.dataset.exerciseId);
+        state.menu = null;
+        const r = joinWithNext(state.page, exId, newId());
+        state.page = r.page;
+        renderList();
+        if (r.supersetId) scheduleSave();
+    } else if (id === 'nb-menu-change' || id === 'nb-menu-delete') {
+        const exId = exIdFrom(t.dataset.exerciseId);
+        const ex = (locate(state.page, exId) || {}).ex;
+        state.menu = null;
+        if (!ex) return;
+        state.editing = { id: exId, value: ex.name };
+        state.confirmDeleteId = id === 'nb-menu-delete' ? exId : null; // „Usuń”: pole z już uzbrojonym „Na pewno usunąć?”
+        renderList();
+    } else if (id === 'nb-delete-round') {
+        onDeleteSet(t);
     } else if (id === 'nb-delete-set') {
         onDeleteSet(t);
     } else if (id === 'nb-exercise') {
+        if (Date.now() - state.longPressAt < 700) return; // puszczenie palca po przytrzymaniu
         const exId = exIdFrom(t.dataset.exerciseId);
-        const ex = state.page.exercises.find((x) => x.id === exId);
+        const ex = (locate(state.page, exId) || {}).ex;
         if (!ex) return;
         state.editing = { id: exId, value: ex.name };
         state.confirmDeleteId = null;
@@ -565,6 +686,9 @@ function onKeyDown(e) {
     if (e.key === 'Enter' && id === 'nb-name-input') {
         e.preventDefault();
         commitName(e.target.value);
+    } else if (e.key === 'Escape' && state.menu) {
+        state.menu = null;
+        renderList();
     } else if (e.key === 'Escape' && id === 'nb-name-input') {
         state.editing = null;
         renderList();
@@ -592,6 +716,28 @@ export const NotebookUI = {
 
         el.addEventListener('click', onClick);
         el.addEventListener('keydown', onKeyDown);
+        // Przytrzymanie nazwy zwykłego ćwiczenia (nie bloku) otwiera menu z „Połącz z następnym w superserię”.
+        let press = null;
+        const cancelPress = () => { if (press) { clearTimeout(press.timer); press = null; } };
+        el.addEventListener('pointerdown', (e) => {
+            const b = e.target.closest('[data-testid="nb-exercise"]');
+            cancelPress();
+            if (!b || !state.page || state.editing) return;
+            const exId = exIdFrom(b.dataset.exerciseId);
+            const loc = locate(state.page, exId);
+            if (!loc || loc.parent) return;
+            press = { x: e.clientX, y: e.clientY, timer: setTimeout(() => {
+                press = null;
+                const i = state.page.exercises.findIndex((x) => x.id === exId);
+                const nextEx = state.page.exercises[i + 1];
+                state.menu = { exerciseId: exId, canJoin: !!nextEx && !isSuperset(nextEx) };
+                state.longPressAt = Date.now();
+                renderList();
+            }, LONG_PRESS_MS) };
+        });
+        el.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => el.addEventListener(n, cancelPress));
+        el.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-testid="nb-exercise"]')) e.preventDefault(); });
         // Stuknięcie w podpowiedź lub „Usuń” nie zabiera fokusu polu nazwy (inaczej blur zatwierdziłby wpisany fragment).
         el.addEventListener('mousedown', (e) => {
             if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"]')) e.preventDefault();

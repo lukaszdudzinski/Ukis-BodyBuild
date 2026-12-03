@@ -44,7 +44,9 @@ const ZESTAW = ['chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', '
     // C1: rodzaje wpisów Historii (cardio = „activity” ze Strefy trenera, szablon = „star”).
     'star', 'activity',
     // C11: Serwis.
-    'database', 'rotate-ccw', 'alert'];
+    'database', 'rotate-ccw', 'alert',
+    // Zeszyt: superseria (ikona „link” ze Strefy trenera).
+    'link'];
 
 const KSZTALTY = Object.fromEntries(ZESTAW.map((n) => [n, WLASNE[n] || STREFA[n]]));
 

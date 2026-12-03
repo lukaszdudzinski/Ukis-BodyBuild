@@ -82,6 +82,10 @@ async function renderPlanExport(root, params, ctx) {
         switchRow('Treningi i ćwiczenia', true, { disabled: true }),
         switchRow('Tempo, RIR/RPE i przerwy', include.params, { onChange: (v) => { include.params = v; } }),
         switchRow('Rozgrzewka', include.warmup, { onChange: (v) => { include.warmup = v; } }),
+        switchRow('Zalecenia i uwagi dla klienta', include.advice, {
+            disabled: !String(plan.advice || '').trim(),
+            hint: String(plan.advice || '').trim() ? '' : 'najpierw wpisz zalecenia w planie',
+            onChange: (v) => { include.advice = v; } }),
         switchRow('Dni tygodnia', include.days, { onChange: (v) => { include.days = v; } }),
         switchRow('Uwagi trenera do ćwiczeń', include.notes, { onChange: (v) => { include.notes = v; } }));
 

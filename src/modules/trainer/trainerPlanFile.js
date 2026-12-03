@@ -11,7 +11,7 @@ export const PLAN_FILE_FORMAT = 'ukis-bodybuild-plan';
 export const PLAN_FILE_VERSION = 1;
 export const PLAN_FILE_MAX_CHARS = 1000000;
 
-export const DEFAULT_INCLUDE = Object.freeze({ params: true, warmup: true, days: true, notes: false });
+export const DEFAULT_INCLUDE = Object.freeze({ params: true, warmup: true, days: true, notes: false, advice: true });
 
 export const PLAN_FILE_MESSAGES = Object.freeze({
     FORMAT: 'To nie jest plik planu BodyBuild.',
@@ -23,7 +23,7 @@ const EX = 'plan.workouts[].exercises[]';
 export const ALLOWED_PATHS = Object.freeze([
     'format', 'version', 'createdAt',
     'trainer', 'trainer.name',
-    'plan', 'plan.name', 'plan.goal', 'plan.weeks', 'plan.startDate', 'plan.intensity', 'plan.warmup',
+    'plan', 'plan.name', 'plan.goal', 'plan.weeks', 'plan.startDate', 'plan.intensity', 'plan.warmup', 'plan.advice',
     'plan.workouts', 'plan.workouts[].name', 'plan.workouts[].days', 'plan.workouts[].exercises',
     `${EX}.name`, `${EX}.tempo`, `${EX}.restSec`, `${EX}.note`, `${EX}.supersetWithNext`, `${EX}.weeks`,
     `${EX}.weeks[].sets`, `${EX}.weeks[].reps`, `${EX}.weeks[].kg`, `${EX}.weeks[].rir`, `${EX}.weeks[].rpe`,
@@ -37,7 +37,7 @@ export const ALLOWED_PATHS = Object.freeze([
 // zmieniłaby znaczenie (np. „8–100” → „8–10”). Przycinamy tylko teksty opisowe.
 // Edytor nie ma limitu ćwiczeń w treningu. MAX_EXERCISES = 100 leży powyżej tego, na co i tak pozwala
 // limit 1 000 000 znaków przy realnym planie, i tylko domyka rozmiar danych z obcego pliku.
-const LEN = { name: 120, note: 500, warmup: 15000, tempo: 4, reps: 9 };
+const LEN = { name: 120, note: 500, warmup: 15000, advice: 3000, tempo: 4, reps: 9 };
 const MAX_WEEKS = 16;
 const MAX_WORKOUTS = 7;
 const MAX_EXERCISES = 100;
@@ -119,6 +119,8 @@ export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, no
     };
     if (inc.params) out.intensity = intensity;
     if (inc.warmup) out.warmup = combinedWarmup(workouts);
+    // Zalecenia pisze trener ręcznie; pole opcjonalne i dopisujące (stara aplikacja klienta je pomija).
+    if (inc.advice && text(plan.advice)) out.advice = text(plan.advice);
     out.workouts = workouts.map((w) => {
         const wo = {
             name: text(w.name),
@@ -277,6 +279,12 @@ function parsePlan(raw) {
         const w = p.warmup;
         if (w !== null && typeof w !== 'string') fail();
         out.warmup = sanitizeText(w ?? '', LEN.warmup).trim();
+    }
+    if (has(p, 'advice')) {
+        const a = p.advice;
+        if (a !== null && typeof a !== 'string') fail();
+        const t = sanitizeText(a ?? '', LEN.advice).trim();
+        if (t) out.advice = t;
     }
     const used = new Set();
     out.workouts = reqArray(get(p, 'workouts'), 1, MAX_WORKOUTS).map((rawW) => {

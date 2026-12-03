@@ -99,3 +99,13 @@ export function suggestCatalogName(unknown) {
     if (lw.includes('brzuch') || lw.includes('brzus') || lw.includes('spi')) return 'Brzuch - Ławka skośna';
     return '';
 }
+
+// Czy dwa ćwiczenia pracują na przeciwne partie (klatka – plecy, biceps – triceps): dobra para do superserii.
+// Ćwiczenia z katalogu rozstrzyga grupa z katalogu, własne: partie atlasu (klatka – plecy).
+const ANTAGONIST_GROUPS = [['klatka', 'plecy'], ['biceps', 'triceps']];
+export function areAntagonists(a, b) {
+    const ga = exerciseMuscleGroup(a), gb = exerciseMuscleGroup(b);
+    if (ga && gb) return ANTAGONIST_GROUPS.some(([x, y]) => (ga === x && gb === y) || (ga === y && gb === x));
+    const ma = atlasMuscles(a), mb = atlasMuscles(b);
+    return (ma.length === 1 && mb.length === 1) && ((ma[0] === 'chest' && mb[0] === 'back') || (ma[0] === 'back' && mb[0] === 'chest'));
+}

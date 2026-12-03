@@ -74,3 +74,22 @@ export function suggest(query, source, limit = 6) {
   }
   return out;
 }
+
+// Z którym ćwiczeniem ostatnio łączyłeś to w superserii (najnowszy trening z blokiem, w którym było `name`).
+// Zwraca nazwę partnera albo null. Czysta logika.
+export function lastPartner(name, trainings) {
+    const key = normalize(canonicalExerciseName(name));
+    if (!key) return null;
+    const sorted = (trainings || []).filter(Boolean).slice().sort((a, b) =>
+        String(b.date).localeCompare(String(a.date)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+    for (const t of sorted) {
+        for (const ex of Array.isArray(t.exercises) ? t.exercises : []) {
+            if (!ex || ex.type !== 'superset' || !Array.isArray(ex.exercises)) continue;
+            const names = ex.exercises.filter((m) => m && typeof m.name === 'string' && m.name.trim()).map((m) => m.name.trim());
+            if (!names.some((n) => normalize(canonicalExerciseName(n)) === key)) continue;
+            const other = names.find((n) => normalize(canonicalExerciseName(n)) !== key);
+            if (other) return canonicalExerciseName(other);
+        }
+    }
+    return null;
+}

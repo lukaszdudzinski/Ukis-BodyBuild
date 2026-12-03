@@ -290,13 +290,13 @@
 
 /* ---------- „+ seria” (z-btn) i „+ ćwiczenie” (z-ghost) ---------- */
 #notebook-dashboard .nb-actions {
-    gap: 10px;
+    gap: 8px; /* „+ seria”, „+ ćwiczenie” i „+ SS” w jednym rzędzie na telefonie */
     padding-top: 12px;
 }
 
 #notebook-dashboard .nb-btn {
     gap: 4px;
-    padding: 9px 14px;
+    padding: 9px 10px;
     font-size: calc(15px * var(--nb-scale));
     font-weight: 600;
 }
@@ -413,4 +413,125 @@
         flex: 1 0 auto;
         padding-bottom: calc(90px + var(--nb-kb, 0px));
     }
+}
+
+/* ---------- Superseria: znacznik bloku, litery A/B/C, rundy, menu po przytrzymaniu (bez klamry i ramki) ---------- */
+#notebook-dashboard .nb-ss-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 10px;
+    border: 1px solid var(--ukis-danger-line);
+    border-radius: 999px;
+    color: var(--ukis-color-accent);
+    font-size: calc(11px * var(--nb-scale));
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+#notebook-dashboard .nb-ss-head {
+    min-height: 32px;
+    padding-top: 6px;
+}
+
+#notebook-dashboard .nb-ab {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+    background: var(--ukis-color-primary);
+    color: var(--ukis-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+#notebook-dashboard .nb-ab-o {
+    background: var(--ukis-ghost-bg);
+    border: 1px solid var(--ukis-ghost-border);
+}
+
+#notebook-dashboard .nb-ss-name .nb-body,
+#notebook-dashboard .nb-name-row .nb-body {
+    flex-wrap: nowrap;
+    gap: 8px;
+}
+
+#notebook-dashboard .nb-ss-name .nb-ex-name {
+    min-height: 36px;
+    padding: 2px 0;
+}
+
+#notebook-dashboard .nb-ex-empty {
+    color: var(--ukis-text-muted);
+    font-family: var(--ukis-font);
+    font-style: normal;
+    font-weight: 400;
+    font-size: calc(15px * var(--nb-scale));
+}
+
+#notebook-dashboard .nb-round-row {
+    min-height: 36px;
+}
+
+#notebook-dashboard .nb-pair .nb-body {
+    gap: 8px;
+}
+
+#notebook-dashboard .nb-pair-btn {
+    min-height: 32px;
+    padding: 0 12px;
+    font-size: calc(12px * var(--nb-scale));
+}
+
+#notebook-dashboard .nb-ss-actions {
+    padding-top: 8px;
+}
+
+#notebook-dashboard .nb-btn-ss {
+    font-weight: 700;
+}
+
+/* Menu po przytrzymaniu nazwy ćwiczenia */
+#notebook-dashboard .nb-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 100%;
+    padding: 6px;
+    border: 1px solid var(--ukis-ghost-border);
+    border-radius: var(--ukis-radius-sm);
+    background: var(--ukis-sheet-bg);
+}
+
+#notebook-dashboard .nb-mi {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--ukis-touch);
+    padding: 0 12px;
+    border: 1px solid transparent;
+    border-radius: var(--ukis-radius-sm);
+    background: none;
+    color: var(--ukis-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+#notebook-dashboard .nb-mi:focus-visible,
+#notebook-dashboard .nb-mi:hover {
+    border-color: var(--ukis-color-accent);
+}
+
+#notebook-dashboard .nb-mi-danger {
+    color: var(--ukis-color-danger);
+}
+
+#notebook-dashboard .nb-ex-name {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
 }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.3.01",
+    "date": "2026-12-03",
+    "changes": [
+      "🏋️ Nowa zakładka „Kreator” w Strefie trenera: ułóż trening Cross, Tabata albo Kettlebell jednym dotknięciem i prowadź go stoperem z sygnałem zmiany.",
+      "💪 Zeszyt: superserie. Przycisk „+ SS” dodaje blok ćwiczeń łączonych w rundach (A, B, C…), a przytrzymanie nazwy ćwiczenia pozwala połączyć je z następnym. Aplikacja podpowiada parę z historii.",
+      "📝 Plan treningowy ma nowe pole „Zalecenia i uwagi dla klienta”. Wpisujesz je w planie, a klient widzi je przy wczytaniu pliku od Ciebie (włączasz to przełącznikiem w „Co trafi do pliku”)."
+    ]
+  },
+  {
     "version": "v2026.11.29.01",
     "date": "2026-11-29",
     "changes": [

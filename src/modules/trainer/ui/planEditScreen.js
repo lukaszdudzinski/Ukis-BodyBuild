@@ -200,6 +200,9 @@ function renderPlanEdit(root, params, ctx) {
             words.textContent = formatDateWords(plan.startDate, { weekday: true });
         });
 
+        const advice = h('textarea', { class: 'in', rows: 5, maxlength: 3000, value: plan.advice || '', placeholder: 'Np. nawodnienie, sen, rozciąganie, na co uważać' });
+        advice.addEventListener('input', () => { plan.advice = advice.value; });
+
         paintWeekChips();
         return h('section', { class: 'card tz-stack' },
             h('h2', { class: 'hd' }, existing ? 'Edytuj plan' : 'Nowy plan'),
@@ -211,7 +214,9 @@ function renderPlanEdit(root, params, ctx) {
             h('p', { class: 'sub tz-iconline' }, icon('calendar'), words),
             h('p', { class: 'sub' }, 'Intensywność: ', h('strong', {}, plan.intensity === 'rpe' ? 'RPE' : 'RIR')),
             errorFor('intensity'),
-            h('div', { class: 'tz-field' }, h('span', { class: 'sub' }, 'Tydzień'), weekChips, weekHint));
+            h('div', { class: 'tz-field' }, h('span', { class: 'sub' }, 'Tydzień'), weekChips, weekHint),
+            field('Zalecenia i uwagi dla klienta', advice, null),
+            h('p', { class: 'mut' }, 'Pisze trener. Nie wpisuj tu danych zdrowotnych klienta. Trafi do pliku tylko, gdy włączysz to w „Co trafi do pliku”.'));
     }
 
     // ---------- Treningi ----------
@@ -389,6 +394,7 @@ function renderPlanEdit(root, params, ctx) {
         rec.kind = 'plan';
         rec.clientId = client.id;
         rec.name = String(rec.name || '').trim();
+        if (String(rec.advice || '').trim()) rec.advice = String(rec.advice).trim(); else delete rec.advice;
         for (const w of rec.workouts) {
             w.name = String(w.name || '').trim();
             w.exercises = (w.exercises || []).map((ex, i, all) => ({
