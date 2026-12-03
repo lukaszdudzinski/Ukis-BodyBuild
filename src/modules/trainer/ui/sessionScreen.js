@@ -3,6 +3,7 @@
 // Sesja żyje wyłącznie w sejfie: nie woła DatabaseManager ani TrainingUI i nie pisze do localStorage.
 // Dane do DOM tylko przez h() jako węzły tekstowe.
 import { h, icon } from './dom.js';
+import { plural } from '../trainerModel.js';
 import { pickExercise } from './exercisePicker.js';
 import { formatNumber } from '../trainerMeasurements.js';
 import { DAYS, activePlan, workoutForDate, weekIndexFor, planSettings, formatWeekLine, parseDate, toIso } from '../trainerPlan.js';
@@ -144,14 +145,16 @@ function renderStart(root, params, ctx) {
                 h('h3', { class: 'hd tz-set-hd' }, plan.name),
                 h('p', { class: 'mut' }, `Tydzień ${week} z ${plan.weeks}`)),
             weekChips(plan.weeks, week, (k) => { week = k; paintPlan(); }),
+            // Każdy trening to wyraźny przycisk startu (zgłoszenie 2026-12-03: kafelek „Trening A · Pn” nie wyglądał na start).
             workouts.length
-                ? h('div', { class: 'tz-list' }, workouts.map((w) => h('button', {
-                    type: 'button', class: 'tz-client', onclick: () => start({ planId: plan.id, workoutId: w.id, week }),
-                },
-                h('span', { class: 'tz-avatar', 'aria-hidden': 'true' }, icon('dumbbell')),
-                h('span', { class: 'tz-client-main' },
-                    h('span', { class: 'tz-client-name' }, `${w.name} · ${daysText(w.days) || 'bez stałych dni'}`),
-                    today && today.workout.id === w.id ? h('span', { class: 'mut' }, 'na dziś') : null))))
+                ? h('div', { class: 'tz-stack' }, workouts.map((w) => h('div', { class: 'tz-stack tz-tight' },
+                    h('button', { type: 'button', class: 'btn', onclick: () => start({ planId: plan.id, workoutId: w.id, week }) },
+                        icon('play'), startLabel(w.name)),
+                    h('p', { class: 'mut' }, [
+                        daysText(w.days) || 'bez stałych dni',
+                        plural((w.exercises || []).length, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń'),
+                        today && today.workout.id === w.id ? 'na dziś' : null,
+                    ].filter(Boolean).join(' · ')))))
                 : h('p', { class: 'mut' }, 'Plan nie ma jeszcze treningów.'));
         if (focused) [...planBox.querySelectorAll('.chip')].find((b) => b.textContent === focused)?.focus();
     };

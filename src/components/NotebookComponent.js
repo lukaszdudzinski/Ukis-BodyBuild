@@ -68,7 +68,7 @@ const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
         ${member ? ssMargin(member.first) : exerciseId !== null ? seriesMargin : '<span class="nb-margin"></span>'}
         <div class="nb-body">
             ${member ? badge(member.letter) : ''}
-            <input class="nb-name z-in" data-testid="nb-name-input" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="${member ? `Wybierz ćwiczenie ${LETTERS[member.letter] || ''}…` : 'Nazwa ćwiczenia'}" aria-label="Nazwa ćwiczenia" value="${escapeHtml(value)}">
+            <input class="nb-name z-in" data-testid="nb-name-input" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="${member ? `Ćwiczenie ${LETTERS[member.letter] || ''}` : 'Nazwa ćwiczenia'}" aria-label="Nazwa ćwiczenia" value="${escapeHtml(value)}">
             ${exerciseId !== null ? `<button type="button" class="nb-del-ex z-ghost z-danger" data-testid="nb-delete-exercise" data-exercise-id="${escapeHtml(exerciseId)}">${confirmDelete ? 'Na pewno usunąć?' : `${NotebookIcons.trash}<span>Usuń</span>`}</button>` : ''}
             <div class="nb-suggestions"></div>
         </div>

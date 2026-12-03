@@ -129,9 +129,10 @@ function exerciseCard(b, kind, redraw, title) {
         h('p', { class: 'mut' }, 'Zmieniasz powtórzenia, a „Dolosuj” podmienia ćwiczenie na inne z wybranego nacisku.'));
 }
 
-// Rysuje ekran z funkcji build(redraw) → tablica węzłów.
+// Rysuje ekran z funkcji build(redraw) → tablica węzłów. Puste miejsca (null, undefined, false) pomijamy:
+// replaceChildren zamieniłoby je na tekst „null” na ekranie.
 function mount(root, build) {
-    const draw = () => root.replaceChildren(...build(draw));
+    const draw = () => root.replaceChildren(...build(draw).flat().filter((n) => n !== null && n !== undefined && n !== false));
     draw();
 }
 

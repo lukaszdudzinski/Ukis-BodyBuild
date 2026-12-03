@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.3.06",
+    "date": "2026-12-03",
+    "changes": [
+      "📝 Zeszyt: pole ćwiczenia w superserii na całą szerokość, podpowiedzi pod polem",
+      "▶️ Sesja z klientem: przy każdym treningu planu wyraźny przycisk „Rozpocznij trening”",
+      "🏋️ Kreator: Turkish get-up tylko w treningu Kettlebell; usunięty zbędny napis „null”"
+    ]
+  },
+  {
     "version": "v2026.12.3.05",
     "date": "2026-12-03",
     "changes": [

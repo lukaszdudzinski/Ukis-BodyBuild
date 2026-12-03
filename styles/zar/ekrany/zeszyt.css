@@ -265,6 +265,35 @@
     font-size: calc(14px * var(--nb-scale));
 }
 
+/* Wiersz edycji nazwy: pole zabiera całą szerokość, „Usuń” to sam kosz (napis tylko dla czytnika ekranu),
+   a podpowiedzi schodzą do nowego wiersza pod polem. Zgłoszenie 2026-12-03: przy dużym piśmie podpowiedzi
+   stały obok pola i ściskały je do kreski. */
+#notebook-dashboard .nb-name-row .nb-body {
+    flex-wrap: wrap;
+    row-gap: 6px;
+}
+
+#notebook-dashboard .nb-name-row .nb-name {
+    flex: 1 1 0;
+}
+
+#notebook-dashboard .nb-name-row .nb-del-ex {
+    flex: 0 0 auto;
+    min-width: var(--ukis-touch);
+    min-height: var(--ukis-touch);
+    padding: 0 8px;
+    justify-content: center;
+}
+
+#notebook-dashboard .nb-name-row .nb-del-ex span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
 #notebook-dashboard .nb-suggestions {
     flex-basis: 100%;
     display: flex;
@@ -462,9 +491,12 @@
     border: 1px solid var(--ukis-ghost-border);
 }
 
-#notebook-dashboard .nb-ss-name .nb-body,
-#notebook-dashboard .nb-name-row .nb-body {
+#notebook-dashboard .nb-ss-name .nb-body {
     flex-wrap: nowrap;
+    gap: 8px;
+}
+
+#notebook-dashboard .nb-name-row .nb-body {
     gap: 8px;
 }
 
