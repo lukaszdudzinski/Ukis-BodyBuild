@@ -116,6 +116,9 @@ export const TrainingComponent = {
                     </select>
                 </div>
 
+                <!-- Zalecenia od trenera dla sesji z szablonu planu (TrainingUI.pokazZaleceniaSesji). -->
+                <div id="session-advice" class="z-sesja-zalecenia" hidden></div>
+
                 <div id="exercises-container-section" class="z-sesja-cwiczenia">
                     <div id="current-exercises-list" class="z-sesja-lista">
                         <!-- TrainingUI.renderCurrentExercises -->

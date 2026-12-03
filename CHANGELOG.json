@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.3.03",
+    "date": "2026-12-03",
+    "changes": [
+      "📝 Zalecenia od trenera zostają z Tobą na stałe: widać je przy szablonach planu i w trakcie treningu, a trener widzi je w przeglądzie planu."
+    ]
+  },
+  {
     "version": "v2026.12.3.02",
     "date": "2026-12-03",
     "changes": [

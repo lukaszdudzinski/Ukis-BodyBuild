@@ -6,7 +6,7 @@ import { ExerciseCatalog, ExerciseCategories, isCatalogExercise, canonicalExerci
 import { recordCheck, estimateOneRm } from '../../data/exerciseTraits.js';
 import { PlanImportUI } from './PlanImportUI.js';
 import { addDays, parseDate, toIso } from '../trainer/trainerPlan.js';
-import { weekIndexFor, applyPlanWeek } from '../trainer/trainerPlanImport.js';
+import { weekIndexFor, applyPlanWeek, adviceGroups, templateAdvice } from '../trainer/trainerPlanImport.js';
 import { ikona } from '../wyglad/ikony.js';
 import { dataMenu, cwiczenia } from '../wyglad/menuTrening.js';
 import { planyDnia, stanDnia, pominDzien, konfliktJutra, przelozNaJutro, przywrocDzien, zapiszWyjatek, komunikatPrzelozenia, bezSzablonow } from '../wyglad/harmonogram.js';
@@ -23,6 +23,31 @@ const esc = (s) => String(s ?? '')
 // bo przeglądarka najpierw dekoduje encje atrybutu, a dopiero potem czyta kod JS.
 // Typ wartości zostaje (liczba zostaje liczbą), więc porównania === w harmonogramie działają.
 const jsArg = (v) => esc(JSON.stringify(v ?? null));
+
+// Karta „Zalecenia od trenera” (decyzja właściciela 2026-12-03: zalecenia z planu widoczne zawsze, nie tylko
+// w podglądzie importu). Tekst pochodzi z obcego pliku, więc trafia do DOM wyłącznie przez textContent;
+// łamanie wierszy zostaje dzięki white-space w trening-szablony.css. Zwijana (details) w sesji treningu.
+function kartaZalecen({ advice, podpis = '', zwijana = false }) {
+    const karta = document.createElement(zwijana ? 'details' : 'section');
+    karta.className = 'z-card z-zalecenia';
+    const tytul = document.createElement(zwijana ? 'summary' : 'h3');
+    tytul.className = 'z-zalecenia-tytul';
+    tytul.textContent = 'Zalecenia od trenera';
+    // Ikona to stały znacznik z ikony.js (bez danych z pliku).
+    if (zwijana) tytul.insertAdjacentHTML('beforeend', ikona('chevron-down', 18));
+    karta.append(tytul);
+    if (podpis) {
+        const p = document.createElement('p');
+        p.className = 'z-mut z-zalecenia-plan';
+        p.textContent = podpis;
+        karta.append(p);
+    }
+    const tekst = document.createElement('p');
+    tekst.className = 'z-zalecenia-tekst';
+    tekst.textContent = advice;
+    karta.append(tekst);
+    return karta;
+}
 
 // Harmonogram i wyjątki z localStorage (zawsze tablica).
 const WYJATKI = 'uki_schedule_exceptions';
@@ -587,7 +612,12 @@ export const TrainingUI = {
         // Ponowne narysowanie (import, usunięcie) zostawia pierwotny punkt powrotu fokusu.
         if (!istniejace) szablonyPowrot = document.activeElement;
 
+        // Zalecenia trenera: jedna karta na wczytany plan, tuż nad pierwszym jego szablonem (miejsce w HTML
+        // to pusty znacznik, kartę z tekstem wstawia kartaZalecen po narysowaniu okna).
+        const zalecenia = adviceGroups(templates);
         const karty = templates.map((t) => {
+            const nrZalecen = zalecenia.findIndex((z) => String(z.templateId) === String(t.id));
+            const zaleceniaHtml = nrZalecen > -1 ? `<div data-zalecenia="${nrZalecen}"></div>` : '';
             const mySchedule = schedules.find(s => s && String(s.templateId) === String(t.id)) || { daysOfWeek: [] };
             const src = t.source && t.source.kind === 'trainer-plan' ? t.source : null;
             // Wiersz źródła (R12c): przed startem „od DD.MM”, po końcu „zakończony”, w trakcie tydzień dla dziś.
@@ -608,7 +638,7 @@ export const TrainingUI = {
                 const on = Array.isArray(mySchedule.daysOfWeek) && mySchedule.daysOfWeek.includes(d.num);
                 return `<button type="button" class="z-szablon-dzien${on ? ' z-on' : ''}" data-dzien="${d.num}" aria-pressed="${on}" onclick="window.TrainingUI.toggleScheduleDay(${jsArg(t.id)}, ${d.num})">${d.name}</button>`;
             }).join('');
-            return `
+            return `${zaleceniaHtml}
                 <div class="z-card template-card" data-szablon="${esc(String(t.id))}">
                     <div class="z-szablon-gora">
                         <div class="z-szablon-txt">
@@ -652,6 +682,11 @@ export const TrainingUI = {
         if (istniejace) istniejace.remove();
         document.body.insertAdjacentHTML('beforeend', html);
         const okno = document.getElementById('templates-modal-overlay');
+        okno.querySelectorAll('[data-zalecenia]').forEach((miejsce) => {
+            const z = zalecenia[Number(miejsce.dataset.zalecenia)];
+            if (!z) { miejsce.remove(); return; }
+            miejsce.replaceWith(kartaZalecen({ advice: z.advice, podpis: [z.planName, z.trainer].filter(Boolean).join(' · ') }));
+        });
         okno.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') { e.preventDefault(); TrainingUI.zamknijSzablony(); }
         });
@@ -1993,6 +2028,7 @@ export const TrainingUI = {
     },
 
     renderCurrentExercises: () => {
+        TrainingUI.pokazZaleceniaSesji();
         const list = document.getElementById('current-exercises-list');
         if (currentTraining.exercises.length === 0) {
             list.innerHTML = '';
@@ -2114,6 +2150,21 @@ export const TrainingUI = {
 
         list.innerHTML = html;
         TrainingUI.dopasujNazwy();
+    },
+
+    // Sesja z szablonu planu od trenera: zwijana karta „Zalecenia od trenera” nad ćwiczeniami (#session-advice).
+    // Rysujemy ją tylko przy zmianie szablonu sesji, więc otwarta karta nie zwija się przy każdej zmianie serii.
+    pokazZaleceniaSesji: () => {
+        const miejsce = document.getElementById('session-advice');
+        if (!miejsce) return;
+        const id = currentTraining ? currentTraining.templateId : null;
+        const klucz = id === undefined || id === null ? '' : String(id);
+        if (miejsce.dataset.szablon === klucz) return;
+        miejsce.dataset.szablon = klucz;
+        const template = klucz ? TrainingUI.getTemplates().find((t) => t && String(t.id) === klucz) : null;
+        const advice = templateAdvice(template);
+        miejsce.replaceChildren(...(advice ? [kartaZalecen({ advice, zwijana: true })] : []));
+        miejsce.hidden = !advice;
     },
 
     // Wysokość pola nazwy ćwiczenia według treści. field-sizing: content (CSS) nie działa w Safari na iOS,

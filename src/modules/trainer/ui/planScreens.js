@@ -305,6 +305,12 @@ function renderPlan(root, params, ctx) {
                 icon('share'), `Wyślij plan: ${String(client.firstName || '').trim() || 'klient'} (plik)`)),
         h('div', { class: 'tz-row' }, actions));
 
+    // Zalecenia dla klienta (decyzja właściciela 2026-12-03): widoczne w przeglądzie planu, nie tylko w edytorze.
+    const advice = String(plan.advice || '').trim();
+    const adviceCard = advice ? h('section', { class: 'card tz-stack tz-plan-advice' },
+        h('h3', { class: 'hd tz-set-hd' }, 'Zalecenia i uwagi dla klienta'),
+        h('p', { class: 'tz-note' }, advice)) : null;
+
     const weekBox = h('div', { class: 'tz-stack' });
     const paintWeek = () => {
         const focused = root.contains(document.activeElement) ? document.activeElement.dataset.week : undefined;
@@ -334,7 +340,7 @@ function renderPlan(root, params, ctx) {
     };
     paintWeek();
 
-    root.append(h('div', { class: 'tz-stack' }, header, weekBox));
+    root.append(h('div', { class: 'tz-stack' }, header, adviceCard, weekBox));
 }
 
 export function registerPlanScreens(register) {

@@ -101,6 +101,10 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
         goal: plan.goal ?? null, startDate: start, endDate: end, weeks: plan.weeks, intensity,
         importedAt: now.toISOString(),
     };
+    // Zalecenia trenera dla klienta (decyzja właściciela 2026-12-03): zostają przy planie, nie tylko w podglądzie.
+    // Plan bez zaleceń nie dostaje pola, jak szablony wczytane przed tą zmianą.
+    const advice = String(plan.advice ?? '').trim();
+    if (advice) source.advice = advice;
 
     const templates = [];
     const schedules = [];
@@ -167,4 +171,27 @@ export function mergeImport({ templates = [], schedules = [] } = {}, imported, h
         templates: [...keptTemplates, ...added],
         schedules: [...keptSchedules, ...imported.schedules.map((s) => ({ ...s, daysOfWeek: [...s.daysOfWeek] }))],
     };
+}
+
+// Zalecenia trenera szablonu planu ('' gdy ich nie ma: zwykły szablon, plan bez zaleceń, stary import).
+export function templateAdvice(template) {
+    const src = template?.source;
+    if (!src || src.kind !== 'trainer-plan') return '';
+    return typeof src.advice === 'string' ? src.advice.trim() : '';
+}
+
+// Jedna pozycja na wczytany plan z zaleceniami (szablony A, B… jednego importu mają ten sam planKey i importedAt),
+// z id pierwszego szablonu planu na liście: tam stoi karta „Zalecenia od trenera”.
+export function adviceGroups(templates) {
+    const seen = new Set();
+    const out = [];
+    for (const t of templates || []) {
+        const advice = templateAdvice(t);
+        if (!advice) continue;
+        const key = `${t.source.planKey ?? ''}|${t.source.importedAt ?? ''}|${advice}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        out.push({ templateId: t.id, planName: String(t.source.planName ?? ''), trainer: String(t.source.trainer ?? ''), advice });
+    }
+    return out;
 }
