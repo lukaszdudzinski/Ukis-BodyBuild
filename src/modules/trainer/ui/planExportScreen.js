@@ -6,6 +6,7 @@ import { isTestMode } from '../trainerAccess.js';
 import {
     buildPlanFile, serializePlanFile, planFileName, DEFAULT_INCLUDE,
 } from '../trainerPlanFile.js';
+import { lastMapFromSessions } from '../trainerLastResults.js';
 
 const TYPE = 'application/json';
 
@@ -49,7 +50,9 @@ async function renderPlanExport(root, params, ctx) {
     const include = { ...DEFAULT_INCLUDE };
 
     const makeFile = () => {
-        const text = serializePlanFile(buildPlanFile(plan, { trainerName, include }));
+        const text = serializePlanFile(buildPlanFile(plan, {
+            trainerName, include, lastResults: lastMapFromSessions(ctx.vault.list('session', client.id)),
+        }));
         return { name, text, file: new File([text], name, { type: TYPE }) };
     };
     // Hak testowy (wzór __tzMailtoSink): zamiast arkusza udostępniania plik trafia do tablicy.
@@ -86,6 +89,7 @@ async function renderPlanExport(root, params, ctx) {
             disabled: !String(plan.advice || '').trim(),
             hint: String(plan.advice || '').trim() ? '' : 'najpierw wpisz zalecenia w planie',
             onChange: (v) => { include.advice = v; } }),
+        switchRow('Ostatnie wyniki klienta', include.last, { onChange: (v) => { include.last = v; } }),
         switchRow('Dni tygodnia', include.days, { onChange: (v) => { include.days = v; } }),
         switchRow('Uwagi trenera do ćwiczeń', include.notes, { onChange: (v) => { include.notes = v; } }));
 

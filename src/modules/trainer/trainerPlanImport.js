@@ -8,6 +8,7 @@ import {
     DAYS, addDays, mondayOf, parseDate, planEndDate, repsLowerBound, formatWeekLine,
     weekIndexFor as planWeekIndexFor,
 } from './trainerPlan.js';
+import { lastFromTrainings, newerLast, prefillKg, formatLast } from './trainerLastResults.js';
 
 const norm = (s) => String(s ?? '').normalize('NFC').trim().toLowerCase();
 
@@ -119,6 +120,7 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
                 restSec: ex.restSec ?? null,
                 note: ex.note ?? null,
                 supersetWith: ex.supersetWithNext && next ? next.name : null,
+                last: ex.last ?? null,
             };
             return {
                 id: `${id}-${i + 1}`,
@@ -137,14 +139,23 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
 }
 
 // Kopia ćwiczeń szablonu z seriami i planInfo dla tygodnia mezocyklu wybranego dnia (decyzja 15).
-export function applyPlanWeek(template, dateIso) {
+// `history`: treningi klienta; nowszy z wyniku w pliku i z historii wpisuje ciężary i „Ostatnio: …”.
+export function applyPlanWeek(template, dateIso, { history = [] } = {}) {
     const src = template?.source || {};
     const idx = weekIndexFor(src.startDate, src.weeks, dateIso);
+    // Historia tylko do dnia rozpoczęcia treningu włącznie: późniejsze treningi nie są „ostatnim” wynikiem.
+    const past = (history || []).filter((t) => t && t.date <= dateIso);
     return (template?.exercises || []).map((ex) => {
         if (!ex.plan) return structuredClone(ex);
         const copy = structuredClone(ex);
         copy.sets = setsFor(weekAt(ex.plan, idx));
         copy.planInfo = planInfoText(ex.plan, idx);
+        const last = newerLast(lastFromTrainings(past, ex.name), ex.plan.last ?? null);
+        if (last) {
+            const kg = prefillKg(last, copy.sets.length);
+            copy.sets.forEach((set, i) => { if (kg[i] != null) set.weight = kg[i]; });
+            copy.lastInfo = `Ostatnio: ${formatLast(last)}`;
+        }
         return copy;
     });
 }

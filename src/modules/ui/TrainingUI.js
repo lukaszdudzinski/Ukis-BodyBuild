@@ -191,6 +191,9 @@ const serieSlowo = (n) => {
     return d >= 2 && d <= 4 && (s < 12 || s > 14) ? 'serie' : 'serii';
 };
 
+// Trwa start sesji z szablonu (czeka na historię): blokuje drugie dotknięcie.
+let startingFromTemplate = false;
+
 let currentTraining = {
     date: null,
     startTime: null,
@@ -838,6 +841,7 @@ export const TrainingUI = {
             delete copy.fromTemplateIndex;
             delete copy.plan;
             delete copy.planInfo;
+            delete copy.lastInfo;
             next.push(copy);
         });
         const added = sessionExercises.some(ex => !Number.isInteger(ex.fromTemplateIndex));
@@ -870,7 +874,13 @@ export const TrainingUI = {
         }
     },
 
-    startFromTemplate: (templateId) => {
+    startFromTemplate: async (templateId) => {
+        // Drugie dotknięcie w czasie odczytu historii nie startuje drugiej sesji (ani drugiego zegara).
+        if (startingFromTemplate) return;
+        startingFromTemplate = true;
+        try {
+        // Dzień czytamy przed oczekiwaniem: zmiana dnia w kalendarzu w trakcie nie zmieni daty sesji.
+        const startDate = selectedDate;
         const modal = document.getElementById('templates-modal-overlay');
         if (modal) modal.remove();
 
@@ -881,13 +891,18 @@ export const TrainingUI = {
         // Szablon planu od trenera: serie i wiersz planInfo z tygodnia mezocyklu wybranego dnia (decyzja 15).
         // selectedDate to data lokalna RRRR-MM-DD (rozstrzygnięcie C13). Zwykły szablon bez zmian.
         const isTrainerPlan = template.source && template.source.kind === 'trainer-plan';
-        const sourceExercises = isTrainerPlan ? applyPlanWeek(template, selectedDate) : (template.exercises || []);
+        // Historia klienta (tylko dla planu trenera) podpowiada ciężary z ostatniego treningu, gdy jest nowsza niż wynik z pliku.
+        let history = [];
+        if (isTrainerPlan) {
+            try { history = await DatabaseManager.getTrainings(); } catch (e) { history = []; }
+        }
+        const sourceExercises = isTrainerPlan ? applyPlanWeek(template, startDate, { history }) : (template.exercises || []);
 
         // Initialize new session from template
         TrainingUI.pokazSesje(true);
 
         currentTraining = {
-            date: selectedDate, // Use selected day instead of today!
+            date: startDate, // Use selected day instead of today!
             startTime: Date.now(),
             timerInterval: null,
             exercises: sourceExercises.map((ex, i) => {
@@ -945,6 +960,7 @@ export const TrainingUI = {
         if (window.ChatUI) {
             window.ChatUI.showContextualBubble("Ogień! 🔥 Plan Treningowy załadowany, zegar tyka – bierzemy się do roboty! 💪", true);
         }
+        } finally { startingFromTemplate = false; }
     },
 
     saveDraft: () => {
@@ -2055,6 +2071,7 @@ export const TrainingUI = {
                     <label class="z-sr" for="${esc(nameId)}">Nazwa ćwiczenia</label>
                     <textarea id="${esc(nameId)}" class="exercise-name-input z-cw-nazwa" placeholder="Wpisz nazwę ćwiczenia…" rows="1" oninput="window.TrainingUI.dopasujNazwe(this)" onchange="window.TrainingUI.updateExerciseField(${a}, 'name', this.value); window.TrainingUI.renderCurrentExercises();">${esc(ex.name)}</textarea>
                     ${ex.planInfo ? `<div class="plan-info z-mut z-cw-plan">${esc(ex.planInfo)}</div>` : ''}
+                    ${ex.lastInfo ? `<div class="plan-info z-mut z-cw-plan">${esc(ex.lastInfo)}</div>` : ''}
                     <div class="z-mut z-cw-meta">${meta}</div>
                     <div class="z-cw-narzedzia">
                         <button type="button" class="z-ghost" onclick="window.TrainingUI.openExerciseSelector(${a})">Katalog</button>

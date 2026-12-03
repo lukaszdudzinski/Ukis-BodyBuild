@@ -8,8 +8,9 @@ import { formatNumber } from '../trainerMeasurements.js';
 import { DAYS, activePlan, workoutForDate, weekIndexFor, planSettings, formatWeekLine, parseDate, toIso } from '../trainerPlan.js';
 import {
     newSession, addExercise, addSet, setValue, toggleSet, toggleSuperset, addActiveTime,
-    setSessionNote, setSessionRpe, sessionStats, finishSession, inProgressSession,
+    setSessionNote, setSessionRpe, sessionStats, finishSession, inProgressSession, fillLikeLast, loadPlanWorkout,
 } from '../trainerSession.js';
+import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Decyzja 8: zapis po zmianie z opóźnieniem, najwyżej jeden naraz.
@@ -43,7 +44,7 @@ const starting = new Map();
 
 // Sesja w toku klienta otwiera się zamiast drugiej. Inaczej nowa sesja z treningu planu (tydzień przycięty
 // do mezocyklu, rozstrzygnięcie C4) albo pusta, zapisana od razu, żeby przetrwała zamknięcie aplikacji.
-export function startSession(ctx, { clientId, planId = null, workoutId = null } = {}) {
+export function startSession(ctx, { clientId, planId = null, workoutId = null, week = null } = {}) {
     if (starting.has(clientId)) return starting.get(clientId);
     const run = (async () => {
         const open = inProgressSession(ctx.vault.list('session', clientId), clientId);
@@ -55,10 +56,13 @@ export function startSession(ctx, { clientId, planId = null, workoutId = null } 
         const usable = plan && plan.kind === 'plan' && plan.clientId === clientId ? plan : null;
         const workout = usable && workoutId ? (usable.workouts || []).find((w) => w.id === workoutId) || null : null;
         const now = new Date();
-        const week = workout ? weekIndexFor(usable, toIso(now)) + 1 : null;
+        const picked = Number(week);
+        const startWeek = !workout ? null
+            : Number.isInteger(picked) && picked >= 1 && picked <= usable.weeks ? picked : weekIndexFor(usable, toIso(now)) + 1;
+        const lastByName = lastMapFromSessions(ctx.vault.list('session', clientId));
         let saved;
         try {
-            saved = await ctx.vault.put(newSession({ clientId, plan: workout ? usable : null, workout, week, now }));
+            saved = await ctx.vault.put(newSession({ clientId, plan: workout ? usable : null, workout, week: startWeek, now, lastByName }));
         } catch (e) {
             console.error('[Strefa trenera] start sesji:', e && e.message);
             ctx.toast(SAVE_FAILED);
@@ -94,13 +98,20 @@ export function sessionCard(ctx, client) {
             icon('play'), 'Rozpocznij sesję z klientem'));
 }
 
-// Przycisk „Rozpocznij trening A” w przeglądzie planu: tylko trening, który przypada na dziś.
-export function planStartButton(ctx, plan, today = new Date()) {
-    if (!plan || plan.status === 'archiwum') return null;
-    const hit = workoutForDate(plan, toIso(today));
-    if (!hit) return null;
-    return h('button', { type: 'button', class: 'btn', onclick: () => startSession(ctx, { clientId: plan.clientId, planId: plan.id, workoutId: hit.workout.id }) },
-        icon('play'), startLabel(hit.workout.name));
+// Przycisk „Rozpocznij trening A” przy treningu w przeglądzie planu; week = tydzień wybrany żetonami przeglądu.
+export function planStartButton(ctx, plan, workout, week = null) {
+    if (!plan || !workout || plan.status === 'archiwum') return null;
+    return h('button', { type: 'button', class: 'btn', onclick: () => startSession(ctx, { clientId: plan.clientId, planId: plan.id, workoutId: workout.id, week }) },
+        icon('play'), startLabel(workout.name));
+}
+
+// Żetony tygodni „Tydz. N” (grupa przycisków); selected = numer 1…weeks, onPick(numer).
+export function weekChips(weeks, selected, onPick, label = 'Tydzień') {
+    return h('div', { class: 'tz-row', role: 'group', 'aria-label': label },
+        Array.from({ length: weeks }, (_, k) => h('button', {
+            type: 'button', class: `chip tz-week${k + 1 === selected ? ' chipon' : ''}`, 'aria-pressed': String(k + 1 === selected),
+            onclick: () => onPick(k + 1),
+        }, `Tydz. ${k + 1}`)));
 }
 
 // ---------- Wybór treningu (trasa session-start { clientId }) ----------
@@ -123,21 +134,29 @@ function renderStart(root, params, ctx) {
     const today = plan ? workoutForDate(plan, iso) : null;
     const start = (opts) => startSession(ctx, { clientId: client.id, ...opts });
     const workouts = plan ? plan.workouts || [] : [];
+    let week = plan ? weekIndexFor(plan, iso) + 1 : 1;
+    const planBox = h('section', { class: 'card tz-stack' });
 
-    const planCard = plan
-        ? h('section', { class: 'card tz-stack' },
+    const paintPlan = () => {
+        const focused = root.contains(document.activeElement) ? document.activeElement.textContent : null;
+        planBox.replaceChildren(
             h('div', {},
                 h('h3', { class: 'hd tz-set-hd' }, plan.name),
-                h('p', { class: 'mut' }, `Tydzień ${weekIndexFor(plan, iso) + 1} z ${plan.weeks}`)),
+                h('p', { class: 'mut' }, `Tydzień ${week} z ${plan.weeks}`)),
+            weekChips(plan.weeks, week, (k) => { week = k; paintPlan(); }),
             workouts.length
                 ? h('div', { class: 'tz-list' }, workouts.map((w) => h('button', {
-                    type: 'button', class: 'tz-client', onclick: () => start({ planId: plan.id, workoutId: w.id }),
+                    type: 'button', class: 'tz-client', onclick: () => start({ planId: plan.id, workoutId: w.id, week }),
                 },
                 h('span', { class: 'tz-avatar', 'aria-hidden': 'true' }, icon('dumbbell')),
                 h('span', { class: 'tz-client-main' },
                     h('span', { class: 'tz-client-name' }, `${w.name} · ${daysText(w.days) || 'bez stałych dni'}`),
                     today && today.workout.id === w.id ? h('span', { class: 'mut' }, 'na dziś') : null))))
-                : h('p', { class: 'mut' }, 'Plan nie ma jeszcze treningów.'))
+                : h('p', { class: 'mut' }, 'Plan nie ma jeszcze treningów.'));
+        if (focused) [...planBox.querySelectorAll('.chip')].find((b) => b.textContent === focused)?.focus();
+    };
+    if (plan) paintPlan();
+    const planCard = plan ? planBox
         : h('section', { class: 'card' }, h('p', { class: 'sub' }, 'Klient nie ma aktywnego planu.'));
 
     root.append(h('div', { class: 'tz-stack' },
@@ -161,7 +180,8 @@ function renderSession(root, params, ctx) {
         ctx.show('client', { id: client.id });
         return;
     }
-    const plan = session.planId ? ctx.vault.get(session.planId) : null;
+    // Plan sesji może pojawić się po wczytaniu treningu z planu, więc czytamy go przy każdym rysowaniu.
+    const sessionPlan = () => (session.planId ? ctx.vault.get(session.planId) : null);
     const { sessionMinutes } = planSettings(ctx.vault.list('trainer_settings')[0] || null);
 
     // --- Czas (decyzja 9): liczy się tylko, gdy ekran sesji jest widoczny. ---
@@ -237,12 +257,17 @@ function renderSession(root, params, ctx) {
         document.removeEventListener('visibilitychange', onVisibility);
     }
 
-    const weekText = session.week ? (plan && plan.weeks ? ` · tydz. ${session.week}/${plan.weeks}` : ` · tydz. ${session.week}`) : '';
+    const subText = () => {
+        const plan = sessionPlan();
+        const weekText = session.week ? (plan && plan.weeks ? ` · tydz. ${session.week}/${plan.weeks}` : ` · tydz. ${session.week}`) : '';
+        return `${session.workoutName || 'Pusta sesja'}${weekText}`;
+    };
+    const subtitle = h('p', { class: 'sub' }, subText());
     const head = h('section', { class: 'card tz-stack tz-sess-head' },
         h('div', { class: 'tz-between' },
             h('div', {},
                 h('h2', { class: 'hd' }, fullName(client)),
-                h('p', { class: 'sub' }, `${session.workoutName || 'Pusta sesja'}${weekText}`)),
+                subtitle),
             h('div', { class: 'tz-clockbox' },
                 h('span', { class: 'tz-sr' }, 'Czas sesji'),
                 clock,
@@ -325,12 +350,17 @@ function renderSession(root, params, ctx) {
         return h('div', { class: 'tz-sess-ex tz-stack tz-tight' },
             h('h3', { class: 'tz-ex-name' }, ex.name),
             line ? h('p', { class: 'sub tz-planned' }, `Plan: ${line}`) : null,
+            ex.last ? h('p', { class: 'mut tz-last' }, `Ostatnio: ${formatLast(ex.last)}`) : null,
             p && p.note ? h('p', { class: 'mut tz-note' }, p.note) : null,
             h('div', { class: 'tz-sets' },
                 h('div', { class: 'tz-sets-hd mut', 'aria-hidden': 'true' },
                     h('span', {}, 'Seria'), h('span', {}, 'kg'), h('span', {}, 'Powt.'), h('span', {})),
                 ex.sets.map((_, setIdx) => setRow(exIdx, setIdx))),
             h('div', { class: 'tz-row' },
+                ex.last ? h('button', {
+                    type: 'button', class: 'ghost tz-small', 'aria-label': `Jak ostatnio: ${ex.name}`, dataset: { key: `like-${exIdx}` },
+                    onclick: () => change(fillLikeLast(session, exIdx)),
+                }, 'Jak ostatnio') : null,
                 h('button', { type: 'button', class: 'ghost tz-small', dataset: { key: `add-${exIdx}` }, onclick: () => change(addSet(session, exIdx, 'normal')) },
                     icon('plus'), 'Seria'),
                 h('button', { type: 'button', class: 'ghost tz-small', dataset: { key: `drop-${exIdx}` }, onclick: () => change(addSet(session, exIdx, 'dropset')) },
@@ -360,13 +390,42 @@ function renderSession(root, params, ctx) {
         list.replaceChildren(...(blocks.length ? blocks
             : [h('section', { class: 'card' }, h('p', { class: 'sub tz-empty' }, 'Brak ćwiczeń. Dodaj pierwsze.'))]));
         if (focused) list.querySelector(`[data-key="${focused}"]`)?.focus();
+        subtitle.textContent = subText();
+        paintLoad();
+    };
+
+    // Sesja bez planu (np. pusta): karta wczytania treningu z aktywnego planu klienta; znika po wczytaniu.
+    const loadPlan = session.planId ? null : activePlan(ctx.vault.list('plan', client.id), toIso(new Date()));
+    let loadWeek = loadPlan ? weekIndexFor(loadPlan, toIso(new Date())) + 1 : 1;
+    const loadBox = h('section', { class: 'card tz-stack' });
+    const paintLoad = () => {
+        if (!loadPlan || session.planId) { loadBox.replaceChildren(); loadBox.hidden = true; return; }
+        loadBox.hidden = false;
+        const focused = root.contains(document.activeElement) ? document.activeElement.textContent : null;
+        const workouts = loadPlan.workouts || [];
+        loadBox.replaceChildren(
+            h('div', {},
+                h('h3', { class: 'hd tz-set-hd' }, 'Wczytaj trening z planu'),
+                h('p', { class: 'mut' }, `${loadPlan.name} · tydzień ${loadWeek} z ${loadPlan.weeks}`)),
+            weekChips(loadPlan.weeks, loadWeek, (k) => { loadWeek = k; paintLoad(); }),
+            workouts.length
+                ? h('div', { class: 'tz-row' }, workouts.map((w) => h('button', {
+                    type: 'button', class: 'ghost',
+                    onclick: () => change(loadPlanWorkout(session, {
+                        plan: loadPlan, workout: w, week: loadWeek,
+                        lastByName: lastMapFromSessions(ctx.vault.list('session', client.id)),
+                    })),
+                }, w.name)))
+                : h('p', { class: 'mut' }, 'Plan nie ma jeszcze treningów.'));
+        if (focused) [...loadBox.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
     };
 
     const addEx = h('button', { type: 'button', class: 'ghost' }, icon('plus'), 'Ćwiczenie');
     addEx.addEventListener('click', async () => {
         const picked = await pickExercise(ctx, { title: 'Dodaj ćwiczenie' });
         if (!picked || !root.isConnected || closed) return;
-        change(addExercise(session, picked));
+        const last = lastMapFromSessions(ctx.vault.list('session', client.id)).get(lastKey(picked.name)) || null;
+        change(addExercise(session, { ...picked, last }));
         addEx.focus();
     });
 
@@ -468,6 +527,7 @@ function renderSession(root, params, ctx) {
     paint();
     root.append(h('div', { class: 'tz-stack' },
         head,
+        loadBox,
         list,
         h('div', { class: 'tz-row' }, addEx),
         h('section', { class: 'card tz-stack' },

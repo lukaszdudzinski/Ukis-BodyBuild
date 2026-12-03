@@ -1,5 +1,15 @@
 [
   {
+    "version": "v2026.12.3.04",
+    "date": "2026-12-03",
+    "changes": [
+      "🏋️ Trener: „Rozpocznij” przy każdym treningu planu i wybór tygodnia",
+      "📈 W sesji „Ostatnio: …” z wpisanym ciężarem i przycisk „Jak ostatnio”",
+      "📂 Pustą sesję można uzupełnić treningiem z planu",
+      "📤 Plik planu niesie ostatnie ciężary klienta — aplikacja klienta sama je wpisuje"
+    ]
+  },
+  {
     "version": "v2026.12.3.03",
     "date": "2026-12-03",
     "changes": [

@@ -204,7 +204,7 @@ function exerciseView(plan, ex, weekIdx, last) {
         superset ? h('p', { class: 'mut tz-iconline' }, icon('link'), h('span', {}, 'Superseria z następnym')) : null);
 }
 
-function workoutView(plan, w, weekIdx) {
+function workoutView(ctx, plan, w, weekIdx) {
     const exercises = w.exercises || [];
     const days = daysText(w.days);
     return h('section', { class: 'card tz-stack' },
@@ -216,7 +216,8 @@ function workoutView(plan, w, weekIdx) {
             h('p', { class: 'tz-note' }, w.warmup)) : null,
         exercises.length
             ? h('div', { class: 'tz-stack' }, exercises.map((ex, i) => exerciseView(plan, ex, weekIdx, i === exercises.length - 1)))
-            : h('p', { class: 'mut' }, 'Brak ćwiczeń.'));
+            : h('p', { class: 'mut' }, 'Brak ćwiczeń.'),
+        planStartButton(ctx, plan, w, weekIdx + 1));
 }
 
 // Żeton serii roboczych na grupę, „nogi 11 / 10” (plan i postępy). Ponad limit: kolor i ikona, bez blokady.
@@ -299,8 +300,8 @@ function renderPlan(root, params, ctx) {
             plan.goal ? h('p', { class: 'sub' }, `Cel: ${goalLabel(plan.goal)}`) : null),
         h('p', { class: 'sub tz-iconline' }, icon('calendar'), h('span', {}, headerState(plan, today))),
         h('p', { class: 'mut' }, `${formatDateWords(plan.startDate)} – ${formatDateWords(planEndDate(plan))} · ${STATUS_TEXT[plan.status] || plan.status}`),
-        // „Rozpocznij trening A” na dziś i „Wyślij plan” (plik dla klienta, Task 10).
-        h('div', { class: 'tz-plan-actions tz-row' }, planStartButton(ctx, plan),
+        // „Wyślij plan” (plik dla klienta, Task 10); „Rozpocznij” jest przy każdym treningu.
+        h('div', { class: 'tz-plan-actions tz-row' },
             h('button', { type: 'button', class: 'ghost', onclick: () => ctx.show('plan-export', { clientId: client.id, planId: plan.id }) },
                 icon('share'), `Wyślij plan: ${String(client.firstName || '').trim() || 'klient'} (plik)`)),
         h('div', { class: 'tz-row' }, actions));
@@ -335,7 +336,7 @@ function renderPlan(root, params, ctx) {
                 h('div', { class: 'tz-row', role: 'group', 'aria-label': 'Tydzień planu' }, chips),
                 h('p', { class: 'sub' }, 'Serie robocze na grupę w tygodniu'),
                 counts.length ? h('div', { class: 'tz-row' }, counts) : h('p', { class: 'mut' }, 'Brak ćwiczeń z grupą mięśniową.')),
-            ...(plan.workouts || []).map((w) => workoutView(plan, w, weekIdx)));
+            ...(plan.workouts || []).map((w) => workoutView(ctx, plan, w, weekIdx)));
         if (focused !== undefined) weekBox.querySelector(`[data-week="${focused}"]`)?.focus();
     };
     paintWeek();

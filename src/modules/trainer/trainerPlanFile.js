@@ -6,12 +6,13 @@
 
 import { weekValues, DAYS } from './trainerPlan.js';
 import { GOALS } from './trainerModel.js';
+import { lastKey } from './trainerLastResults.js';
 
 export const PLAN_FILE_FORMAT = 'ukis-bodybuild-plan';
 export const PLAN_FILE_VERSION = 1;
 export const PLAN_FILE_MAX_CHARS = 1000000;
 
-export const DEFAULT_INCLUDE = Object.freeze({ params: true, warmup: true, days: true, notes: false, advice: true });
+export const DEFAULT_INCLUDE = Object.freeze({ params: true, warmup: true, days: true, notes: false, advice: true, last: true });
 
 export const PLAN_FILE_MESSAGES = Object.freeze({
     FORMAT: 'To nie jest plik planu BodyBuild.',
@@ -27,6 +28,7 @@ export const ALLOWED_PATHS = Object.freeze([
     'plan.workouts', 'plan.workouts[].name', 'plan.workouts[].days', 'plan.workouts[].exercises',
     `${EX}.name`, `${EX}.tempo`, `${EX}.restSec`, `${EX}.note`, `${EX}.supersetWithNext`, `${EX}.weeks`,
     `${EX}.weeks[].sets`, `${EX}.weeks[].reps`, `${EX}.weeks[].kg`, `${EX}.weeks[].rir`, `${EX}.weeks[].rpe`,
+    `${EX}.last`, `${EX}.last.date`, `${EX}.last.sets`, `${EX}.last.sets[].kg`, `${EX}.last.sets[].reps`,
 ]);
 
 // Limity tekstów (decyzja 18, rozstrzygnięcie R7) i tablic.
@@ -44,6 +46,7 @@ const MAX_EXERCISES = 100;
 const MAX_SETS = 20;
 const MAX_KG = 500;
 const MAX_REST = 600;
+const MAX_LAST_REPS = 999;
 const REPS_RE = /^\d{1,3}(\+|–\d{1,3})?$/;
 const TEMPO_RE = /^[0-9X]{4}$/;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -105,7 +108,7 @@ function combinedWarmup(workouts) {
         .join('\n\n');
 }
 
-export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, now = new Date() } = {}) {
+export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, now = new Date(), lastResults = null } = {}) {
     const inc = { ...DEFAULT_INCLUDE, ...(include || {}) };
     const intensity = plan.intensity === 'rpe' ? 'rpe' : 'rir';
     const weeks = plan.weeks;
@@ -138,6 +141,11 @@ export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, no
                     if (inc.params) wk[intensity] = numOrNull(v.effort);
                     return wk;
                 });
+                // Ostatni wynik klienta z jego sesji (tylko data i serie, bez notatek ani innych danych sesji).
+                const last = inc.last && lastResults ? lastResults.get(lastKey(ex.name)) : null;
+                if (last && Array.isArray(last.sets) && last.sets.length) {
+                    e.last = { date: last.date, sets: last.sets.slice(0, MAX_SETS).map((s) => ({ kg: numOrNull(s.kg), reps: numOrNull(s.reps) })) };
+                }
                 return e;
             }),
         };
@@ -225,6 +233,18 @@ function parseWeek(raw, intensity) {
     return out;
 }
 
+function parseLast(raw) {
+    const l = reqObj(raw);
+    const sets = reqArray(get(l, 'sets'), 1, MAX_SETS).map((rawSet) => {
+        const s = reqObj(rawSet);
+        const kg = get(s, 'kg');
+        const reps = get(s, 'reps');
+        if (!isBlank(kg) && !(typeof kg === 'number' && kg >= 0 && kg <= MAX_KG)) fail();
+        return { kg: isBlank(kg) ? null : kg, reps: isBlank(reps) ? null : intIn(reps, 0, MAX_LAST_REPS) };
+    });
+    return { date: validDate(get(l, 'date')), sets };
+}
+
 function parseExercise(raw, weeks, intensity) {
     const ex = reqObj(raw);
     const out = { name: reqName(get(ex, 'name')) };
@@ -243,6 +263,7 @@ function parseExercise(raw, weeks, intensity) {
     const list = get(ex, 'weeks');
     if (!Array.isArray(list) || list.length !== weeks) fail();
     out.weeks = list.map((w) => parseWeek(w, intensity));
+    if (has(ex, 'last') && !isBlank(ex.last)) out.last = parseLast(ex.last);
     return out;
 }
 

@@ -2,6 +2,7 @@
 // Rekord jest samodzielny (nazwy i plan tygodnia skopiowane); `billing` pozwala wydaniu 3
 // odliczyć pakiet z sesji `zakonczona` bez zmiany formatu.
 
+import { lastKey, prefillKg } from './trainerLastResults.js';
 import { weekValues, repsLowerBound, toIso, muscleGroupFor, parseKg } from './trainerPlan.js';
 
 const BLANK_SET = (type = 'normal') => ({ kg: null, reps: null, type, done: false });
@@ -17,24 +18,33 @@ function plannedFor(ex, plan, weekIdx) {
     };
 }
 
-export function newSession({ clientId, plan = null, workout = null, week = null, now = new Date() }) {
+// Ćwiczenia planu na dany tydzień; `last` to kopia ostatniego wyniku (rekord sesji jest samodzielny),
+// a wstępny ciężar serii pochodzi z `prefillKg`.
+function planExercises(plan, workout, week, lastByName) {
     const exercises = [];
-    if (plan && workout) {
-        const weekIdx = Math.max(0, (week || 1) - 1);
-        for (const ex of workout.exercises || []) {
-            const planned = plannedFor(ex, plan, weekIdx);
-            const count = Math.max(1, planned.sets || 1);
-            exercises.push({
-                name: ex.name,
-                muscleGroup: ex.muscleGroup ?? muscleGroupFor(ex.name),
-                supersetWithNext: !!ex.supersetWithNext,
-                planned,
-                sets: Array.from({ length: count }, () => BLANK_SET()),
-            });
-        }
-        // Ostatnie ćwiczenie nie ma z czym się łączyć: superseria z niego zniknęłaby po dodaniu ćwiczenia.
-        if (exercises.length) exercises[exercises.length - 1].supersetWithNext = false;
+    const weekIdx = Math.max(0, (week || 1) - 1);
+    for (const ex of workout.exercises || []) {
+        const planned = plannedFor(ex, plan, weekIdx);
+        const count = Math.max(1, planned.sets || 1);
+        const found = lastByName ? lastByName.get(lastKey(ex.name)) : null;
+        const last = found ? structuredClone(found) : null;
+        const kgs = prefillKg(last, count);
+        exercises.push({
+            name: ex.name,
+            muscleGroup: ex.muscleGroup ?? muscleGroupFor(ex.name),
+            supersetWithNext: !!ex.supersetWithNext,
+            planned,
+            last,
+            sets: kgs.map((kg) => ({ ...BLANK_SET(), kg })),
+        });
     }
+    return exercises;
+}
+
+export function newSession({ clientId, plan = null, workout = null, week = null, now = new Date(), lastByName = null }) {
+    const exercises = plan && workout ? planExercises(plan, workout, week, lastByName) : [];
+    // Ostatnie ćwiczenie nie ma z czym się łączyć: superseria z niego zniknęłaby po dodaniu ćwiczenia.
+    if (exercises.length) exercises[exercises.length - 1].supersetWithNext = false;
     return {
         kind: 'session',
         clientId,
@@ -61,9 +71,41 @@ function edit(session, fn) {
     return next;
 }
 
-export function addExercise(session, { name, muscleGroup = null }) {
+export function addExercise(session, { name, muscleGroup = null, last = null }) {
     return edit(session, (s) => {
-        s.exercises.push({ name, muscleGroup: muscleGroup ?? null, supersetWithNext: false, planned: null, sets: [BLANK_SET()] });
+        const copy = last ? structuredClone(last) : null;
+        s.exercises.push({
+            name, muscleGroup: muscleGroup ?? null, supersetWithNext: false, planned: null, last: copy,
+            sets: [{ ...BLANK_SET(), kg: prefillKg(copy, 1)[0] }],
+        });
+    });
+}
+
+// „Jak ostatnio”: wpisuje kg i powtórzenia z ostatniego wyniku tylko w puste pola nieodhaczonych serii.
+export function fillLikeLast(session, exIdx) {
+    const ex = session.exercises[exIdx];
+    if (!ex?.last?.sets?.length) return session;
+    return edit(session, (s) => {
+        const e = s.exercises[exIdx];
+        e.sets.forEach((set, i) => {
+            const ref = e.last.sets[i];
+            if (!ref || set.done) return;
+            if (set.kg === null) set.kg = ref.kg ?? null;
+            if (set.reps === null) set.reps = ref.reps ?? null;
+        });
+    });
+}
+
+// Wczytuje trening z planu do sesji (np. otwartej bez planu). Dotychczasowe ćwiczenia zostają na początku.
+export function loadPlanWorkout(session, { plan, workout, week = null, lastByName = null }) {
+    if (session.planId || !plan || !workout) return session;
+    return edit(session, (s) => {
+        s.exercises.push(...planExercises(plan, workout, week, lastByName));
+        if (s.exercises.length) s.exercises[s.exercises.length - 1].supersetWithNext = false;
+        s.planId = plan.id ?? null;
+        s.workoutId = workout.id ?? null;
+        s.workoutName = workout.name ?? null;
+        s.week = week || 1;
     });
 }
 
