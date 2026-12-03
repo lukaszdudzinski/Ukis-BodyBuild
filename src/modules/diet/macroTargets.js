@@ -1,7 +1,7 @@
 // Cele makroskładników zależne od celu diety (spec 2026-11-28-bodybuild-makro-cel, §3.2–3.5).
 // Czyste funkcje: bez DOM i bez pamięci; „dziś” (`now`) podaje wywołujący.
 import { normalizeWeightKg, normalizeHeightCm, normalizeDietGoal, sortNewestFirst, round10, ADULT_AGE } from './kcalGoal.js';
-import { navyBodyFat } from '../body/bodyMetrics.js';
+import { navyBodyFat, normalizeBfPercent, normalizeCircumferenceCm } from '../body/bodyMetrics.js';
 
 // Białko w g/kg wagi odniesienia W: [dolna granica, punkt do liczenia, górna granica].
 const PROTEIN_PER_KG = { maintenance: [1.6, 1.8, 2.0], bulk: [1.6, 1.8, 2.2], cut: [1.8, 2.2, 2.7] };
@@ -44,10 +44,6 @@ export const GOAL_WHY = {
 };
 
 const round5 = (v) => Math.round(v / 5) * 5;
-const positive = (v) => {
-    const n = Number(v);
-    return v !== null && v !== '' && Number.isFinite(n) && n > 0 ? n : null;
-};
 
 // Pełne dni od daty pomiaru (RRRR-MM-DD) do dziś (data UTC, jak „dziś” Diety). Brak daty → nieskończenie dawno.
 function daysSince(date, now) {
@@ -57,12 +53,15 @@ function daysSince(date, now) {
     return Math.round((today - Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))) / 86400000);
 }
 
-// Najnowsza poprawna waga i wzrost oraz BF% (US Navy) z obwodów, jak na karcie Sylwetka (każde pole osobno).
-// BF% liczy się tylko przy znanej płci i gdy najstarszy użyty obwód ma ≤ 60 dni.
+// Najnowsza poprawna waga i wzrost oraz BF%, jak na karcie Sylwetka (każde pole osobno):
+// najpierw własny wynik z badania (`bf_measured`, 2–60%), potem US Navy z obwodów (mm → cm, spoza zakresu
+// pomijane). Oba tylko, gdy mają ≤ 60 dni; obwody dodatkowo przy znanej płci. US Navy spoza 2–60% → bez BF%.
 function readBody(measurements, sex, now) {
     let weight = null;
     let weightDate = null;
     let height = null;
+    let measured = null;
+    let measuredDate = null;
     const circ = { waist: null, neck: null, hips: null };
     const circDate = {};
     for (const m of sortNewestFirst(measurements)) {
@@ -72,15 +71,22 @@ function readBody(measurements, sex, now) {
             if (weight !== null) weightDate = m.date;
         }
         if (height === null) height = normalizeHeightCm(m.height);
+        if (measured === null) {
+            measured = normalizeBfPercent(m.bf_measured);
+            if (measured !== null) measuredDate = m.date;
+        }
         for (const k of Object.keys(circ)) {
-            if (circ[k] === null && positive(m[k]) !== null) {
-                circ[k] = positive(m[k]);
+            const v = normalizeCircumferenceCm(k, m[k]);
+            if (circ[k] === null && v !== null) {
+                circ[k] = v;
                 circDate[k] = m.date;
             }
         }
     }
     let bf = null;
-    if (weight !== null && height !== null && (sex === 'male' || sex === 'female')) {
+    if (weight !== null && measured !== null && daysSince(measuredDate, now) <= BF_FRESH_DAYS) {
+        bf = measured;
+    } else if (weight !== null && height !== null && (sex === 'male' || sex === 'female')) {
         const used = sex === 'female' ? ['waist', 'neck', 'hips'] : ['waist', 'neck'];
         const age = Math.max(...used.map((k) => (circ[k] === null ? Infinity : daysSince(circDate[k], now))));
         if (age <= BF_FRESH_DAYS) bf = navyBodyFat({ sex, height, ...circ });

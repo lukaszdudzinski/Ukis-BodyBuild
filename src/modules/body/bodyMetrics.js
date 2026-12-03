@@ -1,5 +1,5 @@
 // Analiza sylwetki: BF% (US Navy), FFMI, WHR i ich normy. Czyste funkcje, bez DOM i bez pamięci.
-import { normalizeHeightCm, normalizeWeightKg, sortNewestFirst } from '../diet/kcalGoal.js';
+import { normalizeHeightCm, normalizeWeightKg, normalizeDietGoal, sortNewestFirst } from '../diet/kcalGoal.js';
 
 const positive = (v) => {
     if (v === null || v === undefined || v === '') return null;
@@ -16,6 +16,33 @@ export function normalizeBfPercent(v) {
     return n !== null && n >= 2 && n <= 60 ? n : null;
 }
 
+// Obwody do wzoru US Navy i WHR (cm): talia 40–200, biodra 50–200, szyja 20–70. Wartość 10× za duża (wpisana
+// w milimetrach) jest dzielona przez 10, jak wzrost w normalizeHeightCm; inna spoza zakresu (np. w calach) → null.
+export const CIRCUMFERENCE_RANGES = {
+    waist: { min: 40, max: 200, label: 'Talia' },
+    hips: { min: 50, max: 200, label: 'Biodra' },
+    neck: { min: 20, max: 70, label: 'Szyja' }
+};
+
+export function normalizeCircumferenceCm(key, v) {
+    const r = CIRCUMFERENCE_RANGES[key];
+    const n = positive(v);
+    if (!r || n === null) return null;
+    if (n >= r.min && n <= r.max) return n;
+    const cm = Math.round(n) / 10; // mm → cm z dokładnością do 1 mm
+    return cm >= r.min && cm <= r.max ? cm : null;
+}
+
+// Pole formularza Pomiarów (tekst, przecinek dziesiętny dozwolony): { value, error }. Puste → { null, null }.
+export function checkCircumference(key, raw) {
+    const s = String(raw ?? '').trim().replace(',', '.');
+    if (!s) return { value: null, error: null };
+    const value = normalizeCircumferenceCm(key, Number(s));
+    if (value !== null) return { value, error: null };
+    const r = CIRCUMFERENCE_RANGES[key];
+    return { value: null, error: `${r.label}: wpisz obwód w centymetrach (${r.min}–${r.max} cm).` };
+}
+
 // Najnowsza wartość każdego pola osobno: wpis z samą wagą nie ukrywa wzrostu, talii, szyi ani bioder.
 export function latestBodyFields(measurements) {
     const out = { weight: null, height: null, waist: null, neck: null, hips: null, bfMeasured: null };
@@ -23,7 +50,7 @@ export function latestBodyFields(measurements) {
         if (out.weight === null) out.weight = normalizeWeightKg(m.weight); // 25–350 kg, jak przy celu kalorycznym
         if (out.height === null) out.height = normalizeHeightCm(m.height);
         for (const k of ['waist', 'neck', 'hips']) {
-            if (out[k] === null) out[k] = positive(m[k]);
+            if (out[k] === null) out[k] = normalizeCircumferenceCm(k, m[k]); // mm → cm, spoza zakresu: wcześniejszy wpis
         }
         if (out.bfMeasured === null) out.bfMeasured = normalizeBfPercent(m.bf_measured);
     }
@@ -31,6 +58,7 @@ export function latestBodyFields(measurements) {
 }
 
 // US Navy (obwody w cm). Talia nie większa niż szyja = błędne dane → null (bez NaN).
+// Wynik spoza 2–60% to błąd danych (np. obwody w calach), nie skrajna sylwetka: null zamiast przycinania.
 // Biodra bez żadnych korekt: wzór jest skalibrowany na zwykłym pomiarze.
 export function navyBodyFat({ sex, height, waist, neck, hips }) {
     if ((sex !== 'male' && sex !== 'female') || !height || !waist || !neck || waist <= neck) return null;
@@ -41,67 +69,162 @@ export function navyBodyFat({ sex, height, waist, neck, hips }) {
         if (!hips) return null;
         bf = 495 / (1.29579 - 0.35004 * Math.log10(waist + hips - neck) + 0.22100 * Math.log10(height)) - 450;
     }
-    return Number.isFinite(bf) ? Math.max(2, Math.min(60, bf)) : null;
+    return Number.isFinite(bf) && bf >= 2 && bf <= 60 ? bf : null;
 }
 
-// Normy BF% według ACE (American Council on Exercise), progi „poniżej”:
-//   kobiety: niezbędny <14, atletyczna 14–20, fitness 21–24, podwyższony 25–31, wysoki ≥32;
-//   mężczyźni: <6, 6–13, 14–17, 18–24, ≥25.
-const BF_THRESHOLDS = { female: [14, 21, 25, 32], male: [6, 14, 18, 25] };
-const BF_SCALE_MAX = { female: 45, male: 40 };
+// Normy BF% według płci i wieku: Gallagher D. i in., „Healthy percentage body fat ranges: an approach for
+// developing guidelines based on body mass index”, Am J Clin Nutr 2000;72:694–701 (tabela dla osób białych).
+// Pasma Gallagher → pięć warstw piramidy (decyzja właściciela 2026-12-03):
+//   poniżej zdrowego minimum („underfat”) → Niezbędny albo Atletyczna, zdrowy („healthy”) → Fitness,
+//   nadwaga („overweight”) → Podwyższony, otyłość („obese”) → Wysoki.
+// Gallagher nie dzieli pasma „underfat”, więc granica Niezbędny/Atletyczna pochodzi z ACE (American Council on
+// Exercise): tłuszcz niezbędny to u kobiet 10–13%, u mężczyzn 2–5%, więc „Niezbędny” = poniżej 14% (k) i 6% (m),
+// a „Atletyczna” = od tej granicy do zdrowego minimum Gallagher dla grupy wieku.
+// Progi „od” (dolna granica włącznie): [Atletyczna, Fitness, Podwyższony, Wysoki].
+//   kobiety 20–39: 14, 21, 33, 39   40–59: 14, 23, 34, 40   60–79: 14, 24, 36, 42
+//   mężczyźni 20–39: 6, 8, 20, 25   40–59: 6, 11, 22, 28   60–79: 6, 13, 25, 30
+// Gallagher obejmuje 20–79 lat: młodszym pokazujemy normę 20–39, starszym 60–79; bez wieku 20–39 z podpowiedzią.
+const BF_THRESHOLDS = {
+    female: { '20–39': [14, 21, 33, 39], '40–59': [14, 23, 34, 40], '60–79': [14, 24, 36, 42] },
+    male: { '20–39': [6, 8, 20, 25], '40–59': [6, 11, 22, 28], '60–79': [6, 13, 25, 30] }
+};
 export const BF_CATEGORIES = [
     { key: 'essential', text: 'Niezbędny (minimum do życia)', short: 'Niezbędny',
       desc: 'Najmniej tłuszczu, jaki organizm potrzebuje do życia. Dłuższe utrzymywanie tak niskiego poziomu może szkodzić zdrowiu.' },
     { key: 'athletes', text: 'Atletyczna', short: 'Atletyczna',
-      desc: 'Poziom typowy dla osób bardzo aktywnych i sportowców. Sylwetka jest wyraźnie zarysowana.' },
-    { key: 'fitness', text: 'Fitness (umiarkowany)', short: 'Fitness',
-      desc: 'Dobra kondycja i zdrowy poziom tłuszczu przy regularnym ruchu.' },
+      desc: 'Mniej niż zdrowy zakres dla Twojego wieku. Typowe dla sportowców; sylwetka jest wyraźnie zarysowana.' },
+    { key: 'fitness', text: 'Fitness (zdrowy zakres)', short: 'Fitness',
+      desc: 'Zdrowy poziom tłuszczu dla Twojej płci i wieku.' },
     { key: 'elevated', text: 'Podwyższony', short: 'Podwyższony',
       desc: 'Tkanki tłuszczowej jest więcej, niż zalecają normy. Warto zadbać o ruch i dietę.' },
     { key: 'high', text: 'Wysoki', short: 'Wysoki',
       desc: 'Wysoki poziom zwiększa ryzyko zdrowotne. Warto porozmawiać ze specjalistą.' }
 ];
-const BF_COLORS = ['#e74c3c', '#3498db', '#2ecc71', '#f1c40f', '#e67e22'];
 
-// Piramida BF%: pięć warstw od najmniejszej ilości tłuszczu (góra), z zakresem zapisanym słowami
-// z tych samych progów ACE co kategoria (osobno dla kobiet i mężczyzn). Bez znanej płci: null.
-export function bfPyramid(sex) {
-    const t = BF_THRESHOLDS[sex];
-    if (!t) return null;
-    return BF_CATEGORIES.map((c, i) => ({
-        key: c.key,
-        name: c.short,
-        desc: c.desc,
-        range: i === 0 ? `poniżej ${t[0]}%` : i === t.length ? `od ${t[i - 1]}%` : `${t[i - 1]}–${t[i] - 1}%`
-    }));
+// Grupa wieku normy BF%. `note`: 'no-age' (wiek nieznany), 'under-20', 'over-79' albo null.
+export function bfAgeGroup(age) {
+    const a = Number.isFinite(age) ? age : null;
+    if (a === null) return { label: '20–39', note: 'no-age' };
+    if (a < 20) return { label: '20–39', note: 'under-20' };
+    if (a < 40) return { label: '20–39', note: null };
+    if (a < 60) return { label: '40–59', note: null };
+    return { label: '60–79', note: a > 79 ? 'over-79' : null };
 }
 
-// WHR według WHO (Waist circumference and waist-hip ratio, 2008): jeden próg „znacznie zwiększonego
-// ryzyka powikłań metabolicznych” — mężczyźni ≥0.90, kobiety ≥0.85. WHO nie definiuje pasma pośredniego,
-// więc są dwa pasma: poniżej progu i od progu.
-const WHR_THRESHOLDS = { male: [0.90], female: [0.85] };
-const WHR_SCALE_MAX = { male: 1.3, female: 1.2 };
-export const WHR_CATEGORIES = [
-    { key: 'low', text: 'Niskie ryzyko (poniżej progu WHO)', short: 'Poniżej progu' },
-    { key: 'high', text: 'Wysokie ryzyko (WHO)', short: 'Wysokie (WHO)' }
+const bfThresholds = (sex, age) => (BF_THRESHOLDS[sex] ? BF_THRESHOLDS[sex][bfAgeGroup(age).label] : null);
+
+// Liczba z przecinkiem dziesiętnym (zakresy słowami w piramidach).
+const plNum = (v, dec = 0) => v.toFixed(dec).replace('.', ',');
+
+// Zakresy słowami z progów „od”: „poniżej a”, „a – poniżej b”, …, „z i więcej”.
+const rangeWords = (thresholds, dec = 0, unit = '') => [
+    `poniżej ${plNum(thresholds[0], dec)}${unit}`,
+    ...thresholds.slice(1).map((t, i) => `${plNum(thresholds[i], dec)} – poniżej ${plNum(t, dec)}${unit}`),
+    `${plNum(thresholds[thresholds.length - 1], dec)}${unit} i więcej`
 ];
-const WHR_COLORS = ['#2ecc71', '#e74c3c'];
+
+// Piramida BF%: pięć warstw od najmniejszej ilości tłuszczu (góra), z zakresem słowami z tych samych progów
+// co kategoria (płeć i grupa wieku). `pas` = numer koloru warstwy. Bez znanej płci: null.
+export function bfPyramid(sex, age = null) {
+    const t = bfThresholds(sex, age);
+    if (!t) return null;
+    const ranges = rangeWords(t, 0, '%');
+    return BF_CATEGORIES.map((c, i) => ({ key: c.key, name: c.short, desc: c.desc, range: ranges[i], pas: i }));
+}
+
+// WHR według WHO (Waist circumference and waist-hip ratio, 2008). WHO podaje próg „znacznie zwiększonego ryzyka
+// powikłań metabolicznych”: mężczyźni ≥0,90, kobiety ≥0,85. Trzy pasma (decyzja właściciela 2026-12-03):
+//   kobiety: niskie <0,80, umiarkowane 0,80–0,849, wysokie ≥0,85 (próg WHO);
+//   mężczyźni: niskie <0,90, zwiększone 0,90–0,999 (to już próg WHO, więc nazwa mówi wprost o zwiększonym
+//   ryzyku), wysokie ≥1,00.
+// Ocena na wartości niezaokrąglonej: 0,846 to jeszcze „umiarkowane”, choć po zaokrągleniu wygląda na 0,85.
+const WHR_THRESHOLDS = { female: [0.80, 0.85], male: [0.90, 1.00] };
+const WHR_CATEGORIES = {
+    female: [
+        { key: 'low', text: 'Niskie ryzyko', short: 'Niskie ryzyko',
+          desc: 'Tłuszcz nie gromadzi się nadmiernie w okolicy brzucha.' },
+        { key: 'moderate', text: 'Umiarkowane ryzyko', short: 'Umiarkowane ryzyko',
+          desc: 'Blisko progu WHO. Warto pilnować obwodu talii.' },
+        { key: 'high', text: 'Wysokie ryzyko (próg WHO)', short: 'Wysokie ryzyko',
+          desc: 'Od 0,85 WHO wskazuje znacznie zwiększone ryzyko chorób serca i cukrzycy typu 2.' }
+    ],
+    male: [
+        { key: 'low', text: 'Niskie ryzyko', short: 'Niskie ryzyko',
+          desc: 'Tłuszcz nie gromadzi się nadmiernie w okolicy brzucha.' },
+        { key: 'increased', text: 'Zwiększone ryzyko (próg WHO)', short: 'Zwiększone ryzyko',
+          desc: 'Od 0,90 WHO wskazuje znacznie zwiększone ryzyko chorób serca i cukrzycy typu 2.' },
+        { key: 'high', text: 'Wysokie ryzyko', short: 'Wysokie ryzyko',
+          desc: 'Wyraźnie powyżej progu WHO. Warto porozmawiać ze specjalistą.' }
+    ]
+};
+const WHR_PAS = [2, 0, 4];
+
+// FFMI (znormalizowany do 1,8 m): pasma jak dotąd na karcie; u kobiet „Genetyczna elita” od 22
+// (decyzja właściciela 2026-12-03). Progi „od”: [Przeciętna, Dobra, Doskonała, Elita].
+const FFMI_THRESHOLDS = { male: [18, 20, 22, 25], female: [15, 17, 19, 22] };
+const FFMI_CATEGORIES = {
+    male: [
+        { key: 'below', text: 'Poniżej przeciętnej', short: 'Poniżej przeciętnej', desc: 'Mało masy mięśniowej jak na wzrost. Trening siłowy i białko w diecie pomogą ją zbudować.' },
+        { key: 'average', text: 'Przeciętna muskulatura', short: 'Przeciętna', desc: 'Typowa masa mięśniowa osoby, która nie trenuje regularnie siłowo.' },
+        { key: 'good', text: 'Dobra muskulatura (Wysportowany)', short: 'Dobra', desc: 'Wyraźnie wysportowana sylwetka po regularnym treningu.' },
+        { key: 'excellent', text: 'Doskonała muskulatura', short: 'Doskonała', desc: 'Bardzo dużo mięśni, efekt lat konsekwentnego treningu.' },
+        { key: 'elite', text: 'Genetyczna elita (lub doping)', short: 'Genetyczna elita', desc: 'Granica tego, co zwykle da się osiągnąć naturalnie.' }
+    ],
+    female: [
+        { key: 'below', text: 'Poniżej przeciętnej', short: 'Poniżej przeciętnej', desc: 'Mało masy mięśniowej jak na wzrost. Trening siłowy i białko w diecie pomogą ją zbudować.' },
+        { key: 'average', text: 'Przeciętna muskulatura', short: 'Przeciętna', desc: 'Typowa masa mięśniowa osoby, która nie trenuje regularnie siłowo.' },
+        { key: 'good', text: 'Dobra muskulatura (Wysportowana)', short: 'Dobra', desc: 'Wyraźnie wysportowana sylwetka po regularnym treningu.' },
+        { key: 'excellent', text: 'Doskonała muskulatura', short: 'Doskonała', desc: 'Bardzo dużo mięśni, efekt lat konsekwentnego treningu.' },
+        { key: 'elite', text: 'Genetyczna elita', short: 'Genetyczna elita', desc: 'Granica tego, co zwykle da się osiągnąć naturalnie.' }
+    ]
+};
 
 const category = (thresholds, list, value) => {
-    if (!thresholds || value === null || value === undefined) return null;
+    if (!thresholds || !list || value === null || value === undefined) return null;
     const i = thresholds.findIndex(t => value < t);
     return list[i === -1 ? list.length - 1 : i];
 };
 
-const ranges = (thresholds, scaleMax, list, colors) =>
-    [...thresholds, scaleMax].map((max, i) => ({ label: list[i].short, max, color: colors[i] }));
+export const bfCategory = (sex, bf, age = null) => category(bfThresholds(sex, age), BF_CATEGORIES, bf);
+export const whrCategory = (sex, whr) => category(WHR_THRESHOLDS[sex], WHR_CATEGORIES[sex], whr);
+export const ffmiCategory = (sex, v) => category(FFMI_THRESHOLDS[sex], FFMI_CATEGORIES[sex], v);
 
-export const bfCategory = (sex, bf) => category(BF_THRESHOLDS[sex], BF_CATEGORIES, bf);
-export const whrCategory = (sex, whr) => category(WHR_THRESHOLDS[sex], WHR_CATEGORIES, whr);
-// Paski w oknie informacji: te same progi co na karcie.
-export const bfRanges = (sex) => ranges(BF_THRESHOLDS[sex] || BF_THRESHOLDS.male, BF_SCALE_MAX[sex] || BF_SCALE_MAX.male, BF_CATEGORIES, BF_COLORS);
-// Bez płci nie ma norm WHR (null) — okno informacji prosi wtedy o ustawienie płci.
-export const whrRanges = (sex) => (WHR_THRESHOLDS[sex] ? ranges(WHR_THRESHOLDS[sex], WHR_SCALE_MAX[sex], WHR_CATEGORIES, WHR_COLORS) : null);
+// WHR do wyświetlenia: obcięty (nie zaokrąglony) do 2 miejsc. Progi WHO mają 2 miejsca, więc pokazana liczba
+// zawsze leży w tym samym paśmie co ocena (0,846 i 0,8498 → „0.84”, „Umiarkowane”). `sex` zostaje dla zgodności.
+// eslint-disable-next-line no-unused-vars
+export function formatWhr(sex, whr) {
+    return (Math.floor(whr * 100 + 1e-9) / 100).toFixed(2);
+}
+
+// Piramida WHR: od najlepszej warstwy (niskie ryzyko) u góry. Bez płci: null (prośba o płeć).
+export function whrPyramid(sex) {
+    const t = WHR_THRESHOLDS[sex];
+    if (!t) return null;
+    const ranges = rangeWords(t, 2);
+    return WHR_CATEGORIES[sex].map((c, i) => ({ key: c.key, name: c.short, desc: c.desc, range: ranges[i], pas: WHR_PAS[i] }));
+}
+
+// Piramida FFMI: od najlepszej warstwy (genetyczna elita) u góry; kolory jak na dawnej skali.
+export function ffmiPyramid(sex) {
+    const t = FFMI_THRESHOLDS[sex];
+    if (!t) return null;
+    const ranges = rangeWords(t);
+    return FFMI_CATEGORIES[sex].map((c, i) => ({ key: c.key, name: c.short, desc: c.desc, range: ranges[i], pas: i })).reverse();
+}
+
+// Kolor zmiany „od pierwszego wpisu” według celu diety (`dietGoal`): 'good' | 'bad' | 'neutral'.
+//   redukcja: spadek wagi i talii korzystny, wzrost niekorzystny;
+//   masa: wzrost wagi korzystny, spadek niekorzystny; obwody mięśni (klatka, udo, biceps) tak samo;
+//   utrzymanie albo cel nieznany: neutralnie. Biodra i szyja zawsze neutralnie.
+const MUSCLE_KEYS = ['chest', 'thigh', 'biceps'];
+export function changeTone(key, delta, goal) {
+    if (!delta) return 'neutral';
+    const g = goal === null || goal === undefined || goal === '' ? null : normalizeDietGoal(goal);
+    const up = delta > 0;
+    if (g === 'cut' && (key === 'weight' || key === 'waist')) return up ? 'bad' : 'good';
+    if (g === 'bulk' && (key === 'weight' || MUSCLE_KEYS.includes(key))) return up ? 'good' : 'bad';
+    return 'neutral';
+}
 
 // FFMI znormalizowany do 1,8 m.
 export function ffmi(weight, height, bf) {
@@ -111,7 +234,8 @@ export function ffmi(weight, height, bf) {
 }
 
 // Wszystko, czego potrzebuje karta Sylwetka i prompt AI. `missing` = nazwy pól do uzupełnienia.
-export function bodySummary(measurements, sex) {
+// `age` (lata, z readBodyProfile) wybiera grupę wieku normy BF%; bez wieku norma 20–39 lat.
+export function bodySummary(measurements, sex, age = null) {
     const fields = latestBodyFields(measurements);
     const missing = [];
     if (sex !== 'male' && sex !== 'female') missing.push('Płeć');
@@ -126,18 +250,24 @@ export function bodySummary(measurements, sex) {
     }
 
     const bf = missing.length ? null : (measured !== null ? measured : navyBodyFat({ sex, ...fields }));
+    // Komplet obwodów, a US Navy poza 2–60%: to błąd pomiaru, nie wynik — prosimy o sprawdzenie obwodów.
+    if (!missing.length && bf === null) missing.push('Obwody (wynik poza 2–60%, sprawdź pomiary)');
     const bfSource = bf === null ? null : (measured !== null ? 'measured' : 'navy');
-    // WHR zaokrąglony do 2 miejsc, tak jak go widać, żeby ocena zgadzała się z liczbą na karcie.
-    const whr = fields.waist && fields.hips ? Math.round((fields.waist / fields.hips) * 100) / 100 : null;
+    const ffmiValue = ffmi(fields.weight, fields.height, bf);
+    // WHR bez zaokrąglenia: ocena na dokładnej wartości (formatWhr obcina do 2 miejsc).
+    const whr = fields.waist && fields.hips ? fields.waist / fields.hips : null;
+    const s = sex === 'male' || sex === 'female' ? sex : null;
     return {
         fields,
         missing,
         bf,
         bfSource,
-        bfCategory: bfCategory(sex, bf),
-        ffmi: ffmi(fields.weight, fields.height, bf),
+        bfCategory: bfCategory(s, bf, age),
+        bfAgeGroup: bfAgeGroup(age),
+        ffmi: ffmiValue,
+        ffmiCategory: ffmiCategory(s, ffmiValue),
         whr,
-        whrCategory: whrCategory(sex, whr)
+        whrCategory: whrCategory(s, whr)
     };
 }
 
@@ -149,7 +279,8 @@ export function aiBodyContext(measurements, profile = {}) {
     const recent = sortNewestFirst(measurements).slice(0, 5).reverse().map(m => {
         const row = { date: m.date };
         for (const k of keys) {
-            const v = positive(m[k]);
+            // Talia, biodra, szyja: mm → cm, spoza zakresu pomijamy (jak latestBodyFields).
+            const v = CIRCUMFERENCE_RANGES[k] ? normalizeCircumferenceCm(k, m[k]) : positive(m[k]);
             if (v !== null) row[k] = v;
         }
         const h = normalizeHeightCm(m.height);
@@ -157,7 +288,8 @@ export function aiBodyContext(measurements, profile = {}) {
         return row;
     });
     const sex = profile.sex === 'male' || profile.sex === 'female' ? profile.sex : null;
-    const s = bodySummary(measurements, sex);
+    const age = Number.isFinite(profile.age) ? profile.age : null;
+    const s = bodySummary(measurements, sex, age);
     return {
         pomiary_historia: recent,
         profil_ciala: {
@@ -165,7 +297,7 @@ export function aiBodyContext(measurements, profile = {}) {
             wiek_lat: Number.isFinite(profile.age) ? profile.age : 'nie podano',
             tkanka_tluszczowa_proc: s.bf !== null ? round1(s.bf) : 'brak danych',
             ffmi: s.ffmi !== null ? round1(s.ffmi) : 'brak danych',
-            whr: s.whr !== null ? s.whr : 'brak danych'
+            whr: s.whr !== null ? Math.round(s.whr * 100) / 100 : 'brak danych'
         }
     };
 }

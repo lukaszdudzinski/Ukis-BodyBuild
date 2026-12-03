@@ -1,5 +1,6 @@
 // Jednorazowe potwierdzenie zapisanej płci. Dawny formularz Pomiarów zapisywał „Mężczyzna”, gdy nikt
-// nie zmienił pola, więc część kobiet ma płeć zapisaną błędnie. Pytamy raz, przy wejściu w Pomiary lub Dietę.
+// nie zmienił pola, więc część kobiet ma płeć zapisaną błędnie. Pytamy przy wejściu w Pomiary, Dietę,
+// Analizę i Analizy AI oraz przed startem analizy AI, aż użytkownik odpowie („Zgadza się” albo „Zmień”).
 import { readBodyProfile } from '../diet/kcalGoal.js';
 
 export const SEX_KEY = 'uki-bodybuild-gender';
@@ -65,7 +66,9 @@ const isShown = (el) => {
 // querySelectorAll: „Co nowego” trzyma ukryty element w DOM, więc sprawdzamy każdy o danym id.
 export const blockingDialogOpen = () => BLOCKING_IDS.some(id => [...document.querySelectorAll(`[id="${id}"]`)].some(isShown));
 
-export function maybeConfirmSex(tab = null) {
+// Pokazuje pytanie, gdy trzeba. Zwraca true, gdy okno się pokazało. `onConfirm` wywołuje się po „Zgadza się”
+// (np. start wywiadu AI); „Zmień” prowadzi do pola „Płeć”, Escape zamyka okno bez zapisu (zapytamy znowu).
+export function maybeConfirmSex(tab = null, { onConfirm = null } = {}) {
     if (typeof document === 'undefined' || !document.body) return false;
     if (!isAppMode() || !needsSexConfirm() || document.getElementById(OVERLAY_ID)) return false;
     if (blockingDialogOpen()) return false;
@@ -107,6 +110,7 @@ export function maybeConfirmSex(tab = null) {
     const accept = () => {
         saveSex(sex);
         close();
+        if (typeof onConfirm === 'function') onConfirm();
     };
     ok.addEventListener('click', accept);
     change.addEventListener('click', () => {
@@ -121,11 +125,12 @@ export function maybeConfirmSex(tab = null) {
             }
         }, 100);
     });
-    // Escape = „Zgadza się”; Tab krąży między dwoma przyciskami (fokus zostaje w oknie).
+    // Escape zamyka bez potwierdzenia i bez zapisu (pytanie wróci); Tab krąży między dwoma przyciskami.
     overlay.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             e.preventDefault();
-            accept();
+            e.stopPropagation();
+            close();
         } else if (e.key === 'Tab') {
             e.preventDefault();
             (document.activeElement === ok ? change : ok).focus();
@@ -139,9 +144,18 @@ export function maybeConfirmSex(tab = null) {
     return true;
 }
 
+const ASK_TABS = ['measurements-dashboard', 'diet-dashboard', 'analytics-dashboard', 'ai-analytics-dashboard'];
+
 export function initSexConfirm() {
     document.addEventListener('tabChanged', (e) => {
         const tab = e.detail && e.detail.tab;
-        if (tab === 'measurements-dashboard' || tab === 'diet-dashboard') maybeConfirmSex(tab);
+        if (ASK_TABS.includes(tab)) maybeConfirmSex(tab);
     });
+}
+
+// Przed analizą AI (płeć trafia do promptu): najpierw pytanie, a `start` dopiero po „Zgadza się”.
+// Bez potrzeby pytania (albo gdy okno nie może się teraz pokazać) `start` rusza od razu.
+export function confirmSexThen(start) {
+    if (document.getElementById(OVERLAY_ID)) return; // pytanie już na ekranie: najpierw odpowiedź
+    if (!maybeConfirmSex('ai-analysis', { onConfirm: start })) start();
 }

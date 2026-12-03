@@ -38,12 +38,13 @@ export const MeasurementsComponent = {
                     <p class="z-mut z-pomiary-wskazowka">Kompletne dane (obwód szyi, talii, u kobiet także bioder, oraz wzrost) pozwalają dokładnie wyliczyć tkankę tłuszczową (BF%). Podawanie ich ułatwia analizy, ale nie jest obowiązkowe.</p>
                     <div class="z-siatka-3">
                         ${pole('measureChest', 'Klatka', 'step="0.5"')}
-                        ${pole('measureWaist', 'Talia', 'step="0.5"')}
-                        ${pole('measureHips', 'Biodra', 'step="0.5"')}
+                        ${pole('measureWaist', 'Talia', 'step="0.5" aria-describedby="measureCircError"')}
+                        ${pole('measureHips', 'Biodra', 'step="0.5" aria-describedby="measureCircError"')}
                         ${pole('measureThigh', 'Udo', 'step="0.5"')}
                         ${pole('measureBiceps', 'Biceps', 'step="0.5"')}
-                        ${pole('measureNeck', 'Szyja', 'step="0.5"')}
+                        ${pole('measureNeck', 'Szyja', 'step="0.5" aria-describedby="measureCircError"')}
                     </div>
+                    <p id="measureCircError" class="z-pomiary-blad-pola" role="alert" hidden></p>
 
                     <h2 class="z-pomiary-tyt">Tkanka tłuszczowa z badania <span class="z-mut">· opcjonalne</span></h2>
                     <p class="z-mut z-pomiary-wskazowka">Masz wynik z kalipera, wagi z analizą składu ciała albo badania? Wpisz go tutaj: ma pierwszeństwo przed liczeniem z obwodów.</p>

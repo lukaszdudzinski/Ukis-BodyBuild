@@ -120,12 +120,23 @@ export function removeExercise(page, exerciseId) {
 
 // ---------- superserie ----------
 
-// Nowy blok na końcu kartki: dwa puste miejsca (A, B) i pierwsza runda. memberIds: id ćwiczeń A i B.
+// „+ SS”. memberIds: id ćwiczeń A i B nowego bloku. pickId: id miejsca do wybrania ćwiczenia (najpierw puste).
+// Ostatnie na kartce jest zwykłym ćwiczeniem: staje się A nowego bloku z pustym B (jak „Połącz z następnym”:
+// serie A bez zmian są rundami, B dostaje szkice; bez serii — jedna pusta runda). memberIds[0] nieużyte.
+// Pusta kartka albo superseria na końcu: nowy blok na końcu z dwoma pustymi miejscami (A, B) i pierwszą rundą.
 export function addSuperset(page, ssId, memberIds) {
+  const last = page.exercises[page.exercises.length - 1];
+  if (last && !isSuperset(last)) {
+    const withB = { ...page, exercises: [...page.exercises, { id: memberIds[1], name: '', sets: [] }] };
+    const next = joinWithNext(withB, last.id, ssId).page;
+    const ss = next.exercises[next.exercises.length - 1];
+    if (!roundCount(ss)) for (const m of ss.exercises) m.sets.push({ reps: null, weight: null });
+    return { page: next, supersetId: ssId, pickId: memberIds[1] };
+  }
   const next = clonePage(page);
   const exercises = memberIds.map((id) => ({ id, name: '', sets: [{ reps: null, weight: null }] }));
   next.exercises.push({ id: ssId, type: 'superset', exercises });
-  return { page: next, supersetId: ssId };
+  return { page: next, supersetId: ssId, pickId: memberIds[0] };
 }
 
 // Kolejna runda: nowa seria u każdego ćwiczenia bloku (powtórzenia/ciężar z poprzedniej rundy wg ustawień).

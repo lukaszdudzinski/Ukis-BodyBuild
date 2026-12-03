@@ -3,6 +3,7 @@ import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
 import { AiAnalyticsEngine } from '../ai/AiAnalyticsEngine.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
+import { confirmSexThen } from '../body/sexConfirm.js';
 
 // Encje HTML dla tekstów wstawianych przez innerHTML (treść analizy pochodzi z AI).
 const esc = (s) => String(s ?? '')
@@ -70,7 +71,8 @@ export const AiAnalyticsUI = {
                 window.PremiumUI.showPremiumPaywall();
                 return;
             }
-            AiAnalyticsUI.openInterviewModal(dni);
+            // Płeć idzie do promptu: niepotwierdzoną sprawdzamy przed wywiadem.
+            confirmSexThen(() => AiAnalyticsUI.openInterviewModal(dni));
         };
         document.getElementById('ai-gen-weekly-btn').addEventListener('click', wymagajPro(7));
         document.getElementById('ai-gen-monthly-btn').addEventListener('click', wymagajPro(30));
@@ -157,7 +159,8 @@ export const AiAnalyticsUI = {
         modal.className = 'z-sheet-scrim';
 
         const savedExp = localStorage.getItem('trainingExperience') || '1-3 lata (Średniozaawansowany)';
-        const savedGoal = localStorage.getItem('dietGoal') || 'bulk';
+        // Bez zapisanego celu domyślnie utrzymanie (żeton „Rekompozycja”), a nie masa: Dieta nie doliczy nadwyżki.
+        const savedGoal = localStorage.getItem('dietGoal') || 'maintenance';
 
         modal.innerHTML = `
             <div class="z-sheet ai-wywiad" role="dialog" aria-modal="true" aria-labelledby="ai-wywiad-tyt">
@@ -194,6 +197,8 @@ export const AiAnalyticsUI = {
             </div>
         `;
         document.body.appendChild(modal);
+
+        const domyslnyCel = CEL[wybrana(CEL, savedGoal)].wartosc;
 
         // Żetony działają jak grupa przycisków: dokładnie jeden aktywny (aria-pressed).
         modal.querySelectorAll('#ai-interview-exp, #ai-interview-goal').forEach((grupa) => {
@@ -233,7 +238,8 @@ export const AiAnalyticsUI = {
             const sleepVal = odczytSnu();
 
             localStorage.setItem('trainingExperience', expVal);
-            localStorage.setItem('dietGoal', goalVal);
+            // Cel diety zapisujemy tylko, gdy użytkownik zmienił żeton (bez zmiany zostaje np. „cut” z Diety albo brak celu).
+            if (goalVal !== domyslnyCel) localStorage.setItem('dietGoal', goalVal);
 
             zamknij();
             await AiAnalyticsUI.generateAnalysis(days, {

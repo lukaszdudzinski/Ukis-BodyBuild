@@ -98,10 +98,14 @@ function shuffle(list, rng) {
     return a;
 }
 
+// Tabata to szybka praca w tempie (20 s): bez ćwiczeń wolnych, technicznych (decyzja właściciela 2026-12-03).
+const NOT_FOR_TABATA = new Set(['tgu']);
+
 // Ćwiczenia dostępne dla nacisku i sprzętu. W rodzaju „kettle” zawsze tylko ćwiczenia z kettlem.
 export function exercisePool(kind, focus, eq) {
     const allowed = kind === 'kettle' ? ['kettle'] : (Array.isArray(eq) && eq.length ? eq : ALL_EQ());
-    return EXERCISES.filter((e) => (focus === 'mix' || e.focus.includes(focus)) && allowed.includes(e.eq));
+    return EXERCISES.filter((e) => (focus === 'mix' || e.focus.includes(focus)) && allowed.includes(e.eq)
+        && !(kind === 'tabata' && NOT_FOR_TABATA.has(e.id)));
 }
 
 // Domyślny zapis dawki: dla obwodu czas pracy, dla Tabaty „max”, w pozostałych powtórzenia ćwiczenia.

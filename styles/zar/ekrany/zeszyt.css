@@ -172,8 +172,17 @@
 }
 
 /* ---------- Wiersz serii: numer, „powtórzenia × kg”, kosz ---------- */
+/* Numer serii na wysokości pól przy każdej wielkości pisma: margines i treść wiersza stoją na linii bazowej pól
+   (to samo pismo i rozmiar co numer), nie na środku całego wiersza. Przy dużym piśmie treść zawija się
+   (kosz spada do drugiej linii) i środek wiersza leżałby pod polami. Pola wyznaczają linię bazową treści także
+   w superserii, gdzie pierwsza w wierszu jest litera A/B. Pola mają min. 44 px jak kosz, więc nie zmieniają miejsca. */
 #notebook-dashboard .nb-set {
     flex-wrap: wrap;
+    align-items: baseline;
+}
+
+#notebook-dashboard .nb-set .nb-num {
+    align-self: baseline;
 }
 
 #notebook-dashboard .nb-set:focus-within {

@@ -1,5 +1,16 @@
 [
   {
+    "version": "v2026.12.3.02",
+    "date": "2026-12-03",
+    "changes": [
+      "📊 Analiza sylwetki: normy tkanki tłuszczowej według płci i wieku, a WHR i FFMI też jako piramidy z zaznaczonym Twoim wynikiem.",
+      "📏 Pomiary pilnują jednostek obwodów (wpis w milimetrach zamienia się na centymetry), a aplikacja pyta o płeć także przed Analizą i analizą AI.",
+      "🍽️ Dieta bierze tłuszcz z Twojego badania, podpowiada brak wzrostu, a wywiad AI nie zmienia już celu na masę.",
+      "💪 Zeszyt: „+ SS” robi z ostatniego ćwiczenia ćwiczenie A superserii, a numer serii stoi w jednej linii z polami przy dużym piśmie.",
+      "⏱️ Kreator: Turkish get-up nie trafia już do Tabaty."
+    ]
+  },
+  {
     "version": "v2026.12.3.01",
     "date": "2026-12-03",
     "changes": [

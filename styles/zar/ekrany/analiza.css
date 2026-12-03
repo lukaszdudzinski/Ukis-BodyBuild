@@ -390,6 +390,12 @@
     color: var(--ukis-text-secondary);
 }
 
+#analytics-content .an-kat-uwaga {
+    margin: 4px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
 #analytics-content .an-zmiana,
 #analytics-content .an-zmiana-pusta {
     margin: 8px 0 0;
@@ -409,6 +415,11 @@
 
 #analytics-content .an-zle {
     color: var(--ukis-danger-text);
+}
+
+/* Zmiana bez oceny (utrzymanie, cel nieznany, biodra): zwykły kolor tekstu, kierunek mówi strzałka i znak. */
+#analytics-content .an-neutralnie {
+    color: var(--ukis-text);
 }
 
 #analytics-content .an-dodaj {
@@ -502,83 +513,14 @@
     color: var(--ukis-color-accent);
 }
 
-/* ---------- Okno objaśnienia wskaźnika: skala z zaznaczoną wartością ---------- */
-.an-okno .an-skala {
-    position: relative;
-    height: 64px;
-    margin: 4px 0 8px;
-}
-
-.an-okno .an-pasy {
-    display: flex;
-    height: 16px;
-    overflow: hidden;
-    border-radius: 8px;
-}
-
-.an-okno .an-pas {
-    height: 100%;
-    border-right: 1px solid rgba(0, 0, 0, .3);
-}
-
+/* ---------- Okno objaśnienia wskaźnika: kolory warstw piramidy (z tokenów) ---------- */
 .an-okno .an-pas-0 { background: var(--ukis-pas-0); }
 .an-okno .an-pas-1 { background: var(--ukis-pas-1); }
 .an-okno .an-pas-2 { background: var(--ukis-pas-2); }
 .an-okno .an-pas-3 { background: var(--ukis-pas-3); }
 .an-okno .an-pas-4 { background: var(--ukis-pas-4); }
 
-.an-okno .an-znacznik {
-    position: absolute;
-    top: 12px;
-    transform: translateX(-50%);
-    text-align: center;
-}
-
-.an-okno .an-strzalka {
-    display: block;
-    width: 0;
-    height: 0;
-    margin: 0 auto;
-    border-left: 8px solid transparent;
-    border-right: 8px solid transparent;
-    border-bottom: 10px solid var(--ukis-text);
-}
-
-.an-okno .an-znacznik-wart {
-    display: inline-block;
-    margin-top: 4px;
-    padding: 3px 8px;
-    border: 1px solid var(--ukis-color-accent);
-    border-radius: 4px;
-    background: var(--ukis-glass-bg-solid);
-    color: var(--ukis-text);
-    font-size: 16px;
-}
-
-.an-okno .an-pas-legenda {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 14px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    font-size: 13px;
-}
-
-.an-okno .an-pas-legenda li {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.an-okno .an-pas-probka {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-}
-
-/* ---------- Piramida BF%: warstwy rosnące ku dołowi, opis pod każdą warstwą ---------- */
+/* ---------- Piramida BF%, FFMI i WHR: warstwy rosnące ku dołowi, opis pod każdą warstwą ---------- */
 .an-okno .an-pir-naglowek {
     font-size: 13px;
 }

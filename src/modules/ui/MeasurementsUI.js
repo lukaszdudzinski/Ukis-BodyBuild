@@ -4,7 +4,7 @@ import { MediaManager } from '../db/MediaManager.js';
 import { MeasurementsComponent } from '../../components/MeasurementsComponent.js';
 import { normalizeHeightCm } from '../diet/kcalGoal.js';
 import { currentSex, saveSex } from '../body/sexConfirm.js';
-import { navyBodyFat, normalizeBfPercent } from '../body/bodyMetrics.js';
+import { navyBodyFat, normalizeBfPercent, normalizeCircumferenceCm, checkCircumference } from '../body/bodyMetrics.js';
 import { ikona } from '../wyglad/ikony.js';
 
 // Encje HTML dla danych w innerHTML (daty i liczby z bazy, także z importu kopii).
@@ -30,6 +30,11 @@ export const MeasurementsUI = {
         const form = document.getElementById('measurementsForm');
         if (form) {
             form.addEventListener('submit', MeasurementsUI.handleSave);
+        }
+
+        // Poprawianie błędnego obwodu: jego komunikat i aria-invalid znikają od razu przy edycji pola.
+        for (const [key, id] of Object.entries(MeasurementsUI.CIRC_FIELDS)) {
+            document.getElementById(id)?.addEventListener('input', () => MeasurementsUI.clearCircError(key));
         }
 
         const photoInput = document.getElementById('measurePhoto');
@@ -101,10 +106,56 @@ export const MeasurementsUI = {
         }
     },
 
+    // Talia, biodra i szyja do wzoru US Navy: mm przeliczamy na cm, wartość spoza zakresu blokuje zapis
+    // z komunikatem przy polach (aria-invalid). Zwraca { talia, biodra, szyja } w cm albo null przy błędzie.
+    CIRC_FIELDS: { waist: 'measureWaist', hips: 'measureHips', neck: 'measureNeck' },
+    circErrors: {},
+
+    renderCircErrors: () => {
+        const bledy = Object.values(MeasurementsUI.circErrors);
+        const box = document.getElementById('measureCircError');
+        if (box) {
+            box.textContent = bledy.join(' ');
+            box.hidden = !bledy.length;
+        }
+    },
+
+    clearCircError: (key) => {
+        if (!(key in MeasurementsUI.circErrors)) return;
+        delete MeasurementsUI.circErrors[key];
+        document.getElementById(MeasurementsUI.CIRC_FIELDS[key])?.removeAttribute('aria-invalid');
+        MeasurementsUI.renderCircErrors();
+    },
+
+    checkCircumferences: () => {
+        const out = {};
+        const bledy = {};
+        let pierwsze = null;
+        for (const [key, id] of Object.entries(MeasurementsUI.CIRC_FIELDS)) {
+            const input = document.getElementById(id);
+            const { value, error } = checkCircumference(key, input ? input.value : '');
+            out[key] = value;
+            if (!input) continue;
+            if (error) {
+                bledy[key] = error;
+                input.setAttribute('aria-invalid', 'true');
+                if (!pierwsze) pierwsze = input;
+            } else {
+                input.removeAttribute('aria-invalid');
+            }
+        }
+        MeasurementsUI.circErrors = bledy;
+        MeasurementsUI.renderCircErrors();
+        if (pierwsze) pierwsze.focus();
+        return pierwsze ? null : out;
+    },
+
     handleSave: async (e) => {
         e.preventDefault();
         
         const preview = document.getElementById('measurePhotoPreview');
+        const obwody = MeasurementsUI.checkCircumferences();
+        if (!obwody) return;
         
         const data = {
             date: document.getElementById('measureDate').value,
@@ -112,11 +163,12 @@ export const MeasurementsUI = {
             // Wzrost w metrach (1.75) lub milimetrach (1750) zapisujemy w cm.
             height: normalizeHeightCm(parseFloat(document.getElementById('measureHeight').value)),
             chest: parseFloat(document.getElementById('measureChest').value) || null,
-            waist: parseFloat(document.getElementById('measureWaist').value) || null,
-            hips: parseFloat(document.getElementById('measureHips').value) || null,
+            // Talia, biodra i szyja: sprawdzone wyżej, mm przeliczone na cm.
+            waist: obwody.waist,
+            hips: obwody.hips,
             thigh: parseFloat(document.getElementById('measureThigh').value) || null,
             biceps: parseFloat(document.getElementById('measureBiceps').value) || null,
-            neck: parseFloat(document.getElementById('measureNeck').value) || null,
+            neck: obwody.neck,
             bf_measured: normalizeBfPercent(document.getElementById('measureBfMeasured').value),
             photo: preview && preview.dataset.mediaId ? preview.dataset.mediaId : null
         };
@@ -195,9 +247,11 @@ export const MeasurementsUI = {
     rowHtml: (rec, sex) => {
         const id = jsArg(String(rec.id));
         const wzrost = normalizeHeightCm(rec.height) ?? rec.height;
-        const bf = normalizeBfPercent(rec.bf_measured) ?? navyBodyFat({ sex, height: wzrost, waist: rec.waist, neck: rec.neck, hips: rec.hips });
-        const obwody = [['Wzrost', wzrost], ['Klatka', rec.chest], ['Talia', rec.waist], ['Biodra', rec.hips],
-            ['Udo', rec.thigh], ['Biceps', rec.biceps], ['Szyja', rec.neck]]
+        // Dawne wpisy z obwodami w mm pokazujemy w cm; wartość spoza zakresu zostaje, ale nie liczy BF%.
+        const cm = (k) => normalizeCircumferenceCm(k, rec[k]);
+        const bf = normalizeBfPercent(rec.bf_measured) ?? navyBodyFat({ sex, height: normalizeHeightCm(rec.height), waist: cm('waist'), neck: cm('neck'), hips: cm('hips') });
+        const obwody = [['Wzrost', wzrost], ['Klatka', rec.chest], ['Talia', cm('waist') ?? rec.waist], ['Biodra', cm('hips') ?? rec.hips],
+            ['Udo', rec.thigh], ['Biceps', rec.biceps], ['Szyja', cm('neck') ?? rec.neck]]
             .filter(([, v]) => v)
             .map(([n, v]) => `<span class="z-pomiar-obw"><span class="z-mut">${n}</span> ${esc(v)}</span>`)
             .join('');
@@ -257,11 +311,12 @@ window.populateMeasurementForm = async (rawId, isEdit) => {
     // Dawne wpisy w mm lub m pokazujemy w cm, żeby dało się je poprawić (pole przyjmuje 100–250).
     if (rec.height) document.getElementById('measureHeight').value = normalizeHeightCm(rec.height) ?? rec.height;
     if (rec.chest) document.getElementById('measureChest').value = rec.chest;
-    if (rec.waist) document.getElementById('measureWaist').value = rec.waist;
-    if (rec.hips) document.getElementById('measureHips').value = rec.hips;
+    // Obwody w mm z dawnych wpisów pokazujemy w cm, jak wzrost.
+    if (rec.waist) document.getElementById('measureWaist').value = normalizeCircumferenceCm('waist', rec.waist) ?? rec.waist;
+    if (rec.hips) document.getElementById('measureHips').value = normalizeCircumferenceCm('hips', rec.hips) ?? rec.hips;
     if (rec.thigh) document.getElementById('measureThigh').value = rec.thigh;
     if (rec.biceps) document.getElementById('measureBiceps').value = rec.biceps;
-    if (rec.neck) document.getElementById('measureNeck').value = rec.neck;
+    if (rec.neck) document.getElementById('measureNeck').value = normalizeCircumferenceCm('neck', rec.neck) ?? rec.neck;
     if (rec.bf_measured) document.getElementById('measureBfMeasured').value = rec.bf_measured;
 
     const preview = document.getElementById('measurePhotoPreview');

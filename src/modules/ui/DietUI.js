@@ -3,7 +3,7 @@ import { DatabaseManager } from '../db/DatabaseManager.js';
 import { DietAIEngine } from '../diet/DietAIEngine.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ikona } from '../wyglad/ikony.js';
-import { computeKcalTarget, isAdvancedExperience, normalizeDietGoal, readBodyProfile, ageFromBirthYear, saveBirthYear, profileHint, BIRTH_YEAR_ERROR, NO_DATA_HINT, resolveKcalGoal, loadKcalGoal, saveKcalGoal, useComputedKcalGoal, parseKcalInput, isPlausibleKcal, reportKcalIncident, setKcalSourceIcon, KCAL_MIN, KCAL_MAX } from '../diet/kcalGoal.js';
+import { computeKcalTarget, isAdvancedExperience, normalizeDietGoal, readBodyProfile, ageFromBirthYear, saveBirthYear, profileHint, latestHeightCm, BIRTH_YEAR_ERROR, NO_DATA_HINT, resolveKcalGoal, loadKcalGoal, saveKcalGoal, useComputedKcalGoal, parseKcalInput, isPlausibleKcal, reportKcalIncident, setKcalSourceIcon, KCAL_MIN, KCAL_MAX } from '../diet/kcalGoal.js';
 import { computeMacroTargets, GOAL_WHY, MACRO_MESSAGES } from '../diet/macroTargets.js';
 
 // Dane użytkownika w innerHTML zawsze przez esc() (także w atrybutach w cudzysłowie).
@@ -356,9 +356,11 @@ export const DietUI = {
     },
 
     refreshKcalSuggestion: async () => {
-        const computed = await DietUI.calculateTDEE(DietUI.readTdeeForm());
+        const { measurements, target } = await DietUI.wyliczCel(DietUI.readTdeeForm());
+        const computed = target ? target.kcal : null;
         DietUI.kcalForm.suggested = isPlausibleKcal(computed) ? computed : null;
         DietUI.kcalForm.noData = computed === null;
+        DietUI.kcalForm.height = latestHeightCm(measurements); // null → podpowiedź o wzroście (wzór bierze 175 cm)
         DietUI.kcalForm.pending = false;
         const input = document.getElementById('diet-kcal-manual');
         // Wpis użytkownika ma pierwszeństwo: wyliczenie trafia do pola tylko przy celu automatycznym.
@@ -383,7 +385,8 @@ export const DietUI = {
         const profileBox = document.getElementById('diet-kcal-profile-hint');
         if (profileBox) {
             const birth = document.getElementById('diet-kcal-birth-year');
-            const text = pending ? '' : profileHint({ sex: readBodyProfile().sex, age: ageFromBirthYear(birth ? birth.value : null) });
+            const height = DietUI.kcalForm.noData ? undefined : DietUI.kcalForm.height;
+            const text = pending ? '' : profileHint({ sex: readBodyProfile().sex, age: ageFromBirthYear(birth ? birth.value : null), height });
             profileBox.textContent = text;
             profileBox.style.display = text ? 'block' : 'none';
         }
@@ -531,7 +534,7 @@ export const DietUI = {
         // Podpowiedź: brak pomiarów albo przybliżona płeć lub wiek (przy ręcznym celu zbędna).
         const kcalHint = document.getElementById('diet-kcal-hint');
         if (kcalHint) {
-            const text = goal.source === 'manual' ? '' : noComputed ? NO_DATA_HINT : profileHint(readBodyProfile());
+            const text = goal.source === 'manual' ? '' : noComputed ? NO_DATA_HINT : profileHint({ ...readBodyProfile(), height: latestHeightCm(measurements) });
             kcalHint.textContent = text;
             kcalHint.hidden = !text;
         }

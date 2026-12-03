@@ -2,7 +2,7 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
 import { readBodyProfile } from '../diet/kcalGoal.js';
-import { bodySummary, bfCategory, bfPyramid, whrRanges } from '../body/bodyMetrics.js';
+import { bodySummary, bfCategory, bfPyramid, bfAgeGroup, whrCategory, whrPyramid, formatWhr, ffmiCategory, ffmiPyramid, changeTone, normalizeCircumferenceCm } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
@@ -367,11 +367,11 @@ export const AnalyticsUI = {
     },
 
     // Seria wskaźnika w czasie: wartość po każdym pomiarze, liczona tą samą funkcją co karta (bodySummary).
-    _historiaWskaznikow: (measurements, gender) => {
+    _historiaWskaznikow: (measurements, gender, age = null) => {
         const rosnaco = [...measurements].sort((a, b) => new Date(a.date) - new Date(b.date));
         return rosnaco.map(m => ({
             date: m.date,
-            s: bodySummary(measurements.filter(x => new Date(x.date) <= new Date(m.date)), gender)
+            s: bodySummary(measurements.filter(x => new Date(x.date) <= new Date(m.date)), gender, age)
         }));
     },
 
@@ -384,11 +384,12 @@ export const AnalyticsUI = {
         return `<p class="an-zmiana ${dobrze ? 'an-dobrze' : 'an-zle'}" data-zmiana="${dobrze ? 'korzystna' : 'niekorzystna'}">${ikona(v > 0 ? 'arrow-up' : 'arrow-down', 14)}<span>${v > 0 ? '+' : '−'}${zaokr.toFixed(ndec)}${jednostka} od pierwszego wpisu</span></p>`;
     },
 
-    _wskaznik: ({ klucz, etykieta, wartosc, jednostka, kategoria, zmiana, infoArg }) => `
+    _wskaznik: ({ klucz, etykieta, wartosc, jednostka, kategoria, uwaga = '', zmiana, infoArg }) => `
         <div class="z-card z-stat an-wsk" data-wskaznik="${klucz}">
             <div class="z-mut an-wsk-etykieta">${etykieta}</div>
             <div class="z-big an-wsk-wartosc">${wartosc}${jednostka ? ` <span class="an-jedn">${jednostka}</span>` : ''}</div>
             <p class="an-kat">${kategoria}</p>
+            ${uwaga ? `<p class="z-mut an-kat-uwaga">${uwaga}</p>` : ''}
             ${zmiana}
             <button type="button" class="an-info" aria-label="Objaśnienie: ${etykieta}" onclick="window.AnalyticsUI.showInfoModal('${klucz}', ${infoArg}, this)">${ikona('info', 16)}</button>
         </div>`,
@@ -449,11 +450,12 @@ export const AnalyticsUI = {
         const sortedMeasurements = [...measurements].sort((a, b) => new Date(b.date) - new Date(a.date));
         const last = sortedMeasurements[0];
         const first = sortedMeasurements[sortedMeasurements.length - 1];
-        // Najnowsza wartość każdego pola osobno (wpis z samą wagą nie ukrywa BF% ani FFMI); normy ACE i WHO.
-        const gender = readBodyProfile().sex;
-        const body = bodySummary(measurements, gender);
+        // Najnowsza wartość każdego pola osobno (wpis z samą wagą nie ukrywa BF% ani FFMI);
+        // normy BF% wg płci i wieku (Gallagher 2000), WHR wg WHO.
+        const { sex: gender, age } = readBodyProfile();
+        const body = bodySummary(measurements, gender, age);
         const missingForBF = body.missing;
-        const hist = AnalyticsUI._historiaWskaznikow(measurements, gender);
+        const hist = AnalyticsUI._historiaWskaznikow(measurements, gender, age);
         const seria = (pole) => hist.map(h => h.s[pole]).filter(v => v !== null && v !== undefined);
 
         let wskazniki = '';
@@ -461,41 +463,28 @@ export const AnalyticsUI = {
         let bf = null;
         let normalizedFfmi = null;
 
-        if (missingForBF.length === 0) {
+        // Bez BF% (brak danych albo wynik spoza 2–60%) zawsze karta „Brak danych BF%”, nigdy wskaźnik z null.
+        if (missingForBF.length === 0 && body.bf !== null && body.bf !== undefined) {
             bf = body.bf;
             wskazniki += AnalyticsUI._wskaznik({
                 klucz: 'bf', etykieta: body.bfSource === 'measured' ? 'BF% z badania' : 'Szacunkowy BF%', wartosc: bf.toFixed(1), jednostka: '%',
-                kategoria: body.bfCategory.text, zmiana: AnalyticsUI._zmiana(seria('bf'), 1, ' %', true), infoArg: bf
+                kategoria: body.bfCategory.text, zmiana: AnalyticsUI._zmiana(seria('bf'), 1, ' %', true), infoArg: bf,
+                // Bez wieku norma dla 20–39 lat: krótka podpowiedź, że rok urodzenia ją doprecyzuje.
+                uwaga: body.bfAgeGroup.note === 'no-age' ? 'Norma dla 20–39 lat. Rok urodzenia ją doprecyzuje.' : ''
             });
 
             if (body.ffmi !== null) {
                 normalizedFfmi = body.ffmi;
-
-                let ffmiText = "";
-                if (gender === 'male') {
-                    if(normalizedFfmi < 18) ffmiText = "Poniżej przeciętnej";
-                    else if(normalizedFfmi < 20) ffmiText = "Przeciętna muskulatura";
-                    else if(normalizedFfmi < 22) ffmiText = "Dobra muskulatura (Wysportowany)";
-                    else if(normalizedFfmi < 25) ffmiText = "Doskonała muskulatura";
-                    else ffmiText = "Genetyczna elita (lub doping)";
-                } else {
-                    if(normalizedFfmi < 15) ffmiText = "Poniżej przeciętnej";
-                    else if(normalizedFfmi < 17) ffmiText = "Przeciętna muskulatura";
-                    else if(normalizedFfmi < 19) ffmiText = "Dobra muskulatura (Wysportowana)";
-                    else if(normalizedFfmi < 21) ffmiText = "Doskonała muskulatura";
-                    else ffmiText = "Genetyczna elita";
-                }
-
                 wskazniki += AnalyticsUI._wskaznik({
                     klucz: 'ffmi', etykieta: 'FFMI (Index Beztłuszczowy)', wartosc: normalizedFfmi.toFixed(1), jednostka: '',
-                    kategoria: ffmiText, zmiana: AnalyticsUI._zmiana(seria('ffmi'), 1, '', false), infoArg: normalizedFfmi
+                    kategoria: body.ffmiCategory.text, zmiana: AnalyticsUI._zmiana(seria('ffmi'), 1, '', false), infoArg: normalizedFfmi
                 });
             }
         } else {
             alertBf = `
                 <div class="z-card z-alert an-brak">
                     <h3 class="z-hd an-h an-h-karta">Brak danych BF%</h3>
-                    <p class="z-sub an-brak-tekst">Uzupełnij: ${missingForBF.join(", ")}.</p>
+                    <p class="z-sub an-brak-tekst">Uzupełnij: ${(missingForBF.length ? missingForBF : ['Obwody']).join(", ")}.</p>
                     <button type="button" class="z-chip an-dodaj" onclick="window.switchTab('measurements-dashboard')">${ikona('plus', 16)} Dodaj pomiar</button>
                 </div>`;
         }
@@ -504,7 +493,7 @@ export const AnalyticsUI = {
             const whr = body.whr;
             const whrText = body.whrCategory ? body.whrCategory.text : 'Ustaw płeć w Pomiarach ciała, żeby ocenić ryzyko.';
             wskazniki += AnalyticsUI._wskaznik({
-                klucz: 'whr', etykieta: 'WHR (Talia-Biodra)', wartosc: whr.toFixed(2), jednostka: '',
+                klucz: 'whr', etykieta: 'WHR (Talia-Biodra)', wartosc: body.whrCategory ? formatWhr(gender, whr) : whr.toFixed(2), jednostka: '',
                 kategoria: whrText, zmiana: AnalyticsUI._zmiana(seria('whr'), 2, '', true), infoArg: whr
             });
         }
@@ -525,14 +514,25 @@ export const AnalyticsUI = {
         let trendsHtml = '';
         if (sortedMeasurements.length > 1) {
             const dict = { weight: 'Waga', chest: 'Klatka', waist: 'Talia', hips: 'Biodra', thigh: 'Udo', biceps: 'Biceps', neck: 'Szyja' };
+            // Kolor zależy od celu diety (redukcja, masa); przy utrzymaniu i bez celu: neutralnie (changeTone).
+            let celDiety = null;
+            try { celDiety = localStorage.getItem('dietGoal'); } catch (e) { /* bez pamięci: cel nieznany */ }
+            const TON = {
+                good: { klasa: 'an-dobrze', opis: 'korzystna' },
+                bad: { klasa: 'an-zle', opis: 'niekorzystna' },
+                neutral: { klasa: 'an-neutralnie', opis: 'neutralna' }
+            };
             let diffs = '';
+            // Talia, biodra, szyja: oba wpisy w cm (dawne w mm przeliczone); błędna wartość → bez wiersza.
+            const wartosc = (m, key) => (['waist', 'hips', 'neck'].includes(key) ? normalizeCircumferenceCm(key, m[key]) : m[key]);
             for (const [key, label] of Object.entries(dict)) {
-                if (last[key] && first[key]) {
-                    const v = last[key] - first[key];
+                const a = wartosc(first, key), b = wartosc(last, key);
+                if (a && b) {
+                    const v = b - a;
                     if (v !== 0) {
                         const sign = v > 0 ? '+' : '';
-                        const dobrze = v > 0 ? key !== 'waist' : key === 'waist';
-                        diffs += `<div class="an-zm-wiersz"><span class="z-mut">${label}</span><strong class="an-zm-wart ${dobrze ? 'an-dobrze' : 'an-zle'}">${ikona(v > 0 ? 'arrow-up' : 'arrow-down', 14)} ${sign}${v.toFixed(1)} ${key==='weight'?'kg':'cm'}</strong></div>`;
+                        const ton = TON[changeTone(key, v, celDiety)];
+                        diffs += `<div class="an-zm-wiersz"><span class="z-mut">${label}</span><strong class="an-zm-wart ${ton.klasa}" data-zmiana="${ton.opis}">${ikona(v > 0 ? 'arrow-up' : 'arrow-down', 14)} ${sign}${v.toFixed(1)} ${key==='weight'?'kg':'cm'}</strong></div>`;
                     }
                 }
             }
@@ -920,106 +920,97 @@ export const AnalyticsUI = {
         `, 'Rozumiem', opener);
     },
 
-    // Piramida BF%: pięć warstw, od góry najmniej tłuszczu. Warstwa z wynikiem jest zaznaczona (tekstem, nie samym kolorem).
-    _piramidaBf: (sex, value) => {
-        const warstwy = bfPyramid(sex);
-        const tu = bfCategory(sex, value);
-        const szer = [34, 50, 66, 83, 100];
-        const plec = sex === 'female' ? 'kobiet' : 'mężczyzn';
+    // Piramida wskaźnika (BF%, FFMI, WHR): warstwy od góry (wąskie) do dołu (pełna szerokość), w każdej nazwa,
+    // zakres słowami i opis. Warstwa z wynikiem jest zaznaczona tekstem „Twój wynik” (nie samym kolorem).
+    _piramida: ({ warstwy, tuKey, wynik, naglowek, uwaga = '', aria }) => {
+        const n = warstwy.length;
+        const szer = (i) => (n === 1 ? 100 : Math.round(34 + (66 * i) / (n - 1)));
         return `
-            <p class="z-mut an-pir-naglowek">Zakresy dla ${plec}. Od góry: od najmniej do najwięcej tkanki tłuszczowej.</p>
-            <ol class="an-piramida" aria-label="Piramida BF% dla ${plec}">
-                ${warstwy.map((w, i) => `
-                    <li class="an-pir-war${tu && tu.key === w.key ? ' an-pir-tu' : ''}"${tu && tu.key === w.key ? ' aria-current="true"' : ''}>
-                        <div class="an-pir-pas an-pas-${i}" style="width: ${szer[i]}%">
+            <p class="z-mut an-pir-naglowek">${esc(naglowek)}</p>
+            ${uwaga ? `<p class="an-okno-nota an-pir-uwaga">${esc(uwaga)}</p>` : ''}
+            <ol class="an-piramida" aria-label="${esc(aria)}">
+                ${warstwy.map((w, i) => {
+                    const tu = tuKey === w.key;
+                    return `
+                    <li class="an-pir-war${tu ? ' an-pir-tu' : ''}"${tu ? ' aria-current="true"' : ''}>
+                        <div class="an-pir-pas an-pas-${w.pas}" style="width: ${szer(i)}%">
                             <strong>${esc(w.name)}</strong>
                             <span>${esc(w.range)}</span>
                         </div>
-                        <p class="an-pir-opis">${esc(w.desc)}${tu && tu.key === w.key ? ` <strong class="an-pir-wynik">Twój wynik: ${Number(value).toFixed(1).replace('.', ',')}%</strong>` : ''}</p>
-                    </li>`).join('')}
+                        <p class="an-pir-opis">${esc(w.desc)}${tu ? ` <strong class="an-pir-wynik">Twój wynik: ${esc(wynik)}</strong>` : ''}</p>
+                    </li>`;
+                }).join('')}
             </ol>`;
     },
 
-    // Okno objaśnienia wskaźnika (BF%, FFMI, WHR): skala z zaznaczoną wartością. Pasy mają kolory z tokenów (klasy an-pas-N).
+    // Piramida BF%: pięć warstw wg płci i grupy wieku (Gallagher 2000), od góry najmniej tłuszczu.
+    _piramidaBf: (sex, value, age = null) => {
+        const grupa = bfAgeGroup(age);
+        const plec = sex === 'female' ? 'kobiet' : 'mężczyzn';
+        const uwagi = {
+            'no-age': `Nie znamy Twojego wieku, więc to norma dla ${grupa.label} lat. Podaj rok urodzenia w Ustawieniach zapotrzebowania (Dieta), a norma uwzględni wiek.`,
+            'under-20': 'Normy obejmują dorosłych od 20 lat, więc to norma dla 20–39 lat.',
+            'over-79': 'Normy obejmują osoby do 79 lat, więc to norma dla 60–79 lat.'
+        };
+        const tu = bfCategory(sex, value, age);
+        return AnalyticsUI._piramida({
+            warstwy: bfPyramid(sex, age),
+            tuKey: tu && tu.key,
+            wynik: `${Number(value).toFixed(1).replace('.', ',')}%`,
+            naglowek: `Zakresy dla ${plec} w wieku ${grupa.label} lat (Gallagher i in., 2000). Od góry: od najmniej do najwięcej tkanki tłuszczowej.`,
+            uwaga: uwagi[grupa.note] || '',
+            aria: `Piramida BF% dla ${plec} w wieku ${grupa.label} lat`
+        });
+    },
+
+    // Okno objaśnienia wskaźnika (BF%, FFMI, WHR): piramida z zaznaczoną warstwą. Kolory warstw z tokenów (klasy an-pas-N).
     showInfoModal: (type, value, opener) => {
-        const sex = readBodyProfile().sex;
+        const { sex, age } = readBodyProfile();
         const gender = sex || 'male'; // BF% i FFMI pokazujemy tylko przy znanej płci
-        let title, desc, ranges, minVal, maxVal, pasy;
+        const plec = gender === 'female' ? 'kobiet' : 'mężczyzn';
 
         if (type === 'bf') {
-            title = 'BF% (tkanka tłuszczowa)';
-            desc = 'BF% obrazuje jak dużą część Twojej masy stanowi tłuszcz. Utrzymanie go w ryzach zmniejsza ryzyko chorób układu krążenia i cukrzycy typu 2. Zbyt niski poziom również jest niezdrowy i może zaburzać gospodarkę hormonalną!';
-            AnalyticsUI._pokazOkno(title, `
+            const desc = 'BF% obrazuje jak dużą część Twojej masy stanowi tłuszcz. Utrzymanie go w ryzach zmniejsza ryzyko chorób układu krążenia i cukrzycy typu 2. Zbyt niski poziom również jest niezdrowy i może zaburzać gospodarkę hormonalną!';
+            AnalyticsUI._pokazOkno('BF% (tkanka tłuszczowa)', `
                 <p>${esc(desc)}</p>
-                ${AnalyticsUI._piramidaBf(gender, value)}
+                ${AnalyticsUI._piramidaBf(gender, value, age)}
             `, 'Zamknij', opener);
-            return;
         } else if (type === 'ffmi') {
-            title = 'FFMI (Index Beztłuszczowy)';
-            desc = 'FFMI to miernik czystej masy mięśniowej niezależny od wzrostu. Im wyższy, tym jesteś bardziej muskularny. Dobrze rozwinięta tkanka mięśniowa to pancerz ochronny stawów, lepszy metabolizm i wyższa wrażliwość insulinowa!';
-            if (gender === 'male') {
-                ranges = [
-                    { label: 'Niska', max: 18 },
-                    { label: 'Przeciętna', max: 20 },
-                    { label: 'Dobra', max: 22 },
-                    { label: 'Doskonała', max: 25 },
-                    { label: 'Elita', max: 30 }
-                ];
-            } else {
-                ranges = [
-                    { label: 'Niska', max: 15 },
-                    { label: 'Przeciętna', max: 17 },
-                    { label: 'Dobra', max: 19 },
-                    { label: 'Doskonała', max: 21 },
-                    { label: 'Elita', max: 26 }
-                ];
-            }
-            minVal = 13; maxVal = ranges[ranges.length-1].max;
-            pasy = [0, 1, 2, 3, 4];
-        } else if (type === 'whr') {
-            title = 'WHR (Talia do Bioder)';
-            desc = 'WHR to stosunek obwodu talii do obwodu bioder. Im wyższy wynik, tym więcej tłuszczu gromadzi się w okolicy brzucha, a to zwiększa ryzyko chorób serca i cukrzycy typu 2. Według WHO podwyższone ryzyko zaczyna się od 0,90 u mężczyzn i od 0,85 u kobiet.';
-            ranges = whrRanges(sex); // te same progi WHO co na karcie; bez płci: null
-            minVal = 0.6; maxVal = ranges ? ranges[ranges.length-1].max : 1;
-            pasy = [2, 4];
-        } else {
-            return;
-        }
-
-        if (!ranges) {
-            // Płeć nieznana: zamiast norm innej płci prosimy o jej ustawienie.
-            AnalyticsUI._pokazOkno(title, `
+            const desc = 'FFMI to miernik czystej masy mięśniowej niezależny od wzrostu. Im wyższy, tym jesteś bardziej muskularny. Dobrze rozwinięta tkanka mięśniowa to pancerz ochronny stawów, lepszy metabolizm i wyższa wrażliwość insulinowa!';
+            const tu = ffmiCategory(gender, value);
+            AnalyticsUI._pokazOkno('FFMI (Index Beztłuszczowy)', `
                 <p>${esc(desc)}</p>
-                <p id="analytics-info-nosex" class="an-okno-nota">Ustaw płeć w Pomiarach ciała, żeby ocenić ryzyko.</p>
+                ${AnalyticsUI._piramida({
+                    warstwy: ffmiPyramid(gender),
+                    tuKey: tu && tu.key,
+                    wynik: Number(value).toFixed(1).replace('.', ','),
+                    naglowek: `Zakresy dla ${plec}. Od góry: od najlepszego wyniku.`,
+                    aria: `Piramida FFMI dla ${plec}`
+                })}
             `, 'Zamknij', opener);
-            return;
+        } else if (type === 'whr') {
+            const desc = 'WHR to stosunek obwodu talii do obwodu bioder. Im wyższy wynik, tym więcej tłuszczu gromadzi się w okolicy brzucha, a to zwiększa ryzyko chorób serca i cukrzycy typu 2. Według WHO podwyższone ryzyko zaczyna się od 0,90 u mężczyzn i od 0,85 u kobiet.';
+            const warstwy = whrPyramid(sex); // te same progi WHO co na karcie; bez płci: null
+            if (!warstwy) {
+                // Płeć nieznana: zamiast norm innej płci prosimy o jej ustawienie.
+                AnalyticsUI._pokazOkno('WHR (Talia do Bioder)', `
+                    <p>${esc(desc)}</p>
+                    <p id="analytics-info-nosex" class="an-okno-nota">Ustaw płeć w Pomiarach ciała, żeby ocenić ryzyko.</p>
+                `, 'Zamknij', opener);
+                return;
+            }
+            const tu = whrCategory(sex, value);
+            AnalyticsUI._pokazOkno('WHR (Talia do Bioder)', `
+                <p>${esc(desc)}</p>
+                ${AnalyticsUI._piramida({
+                    warstwy,
+                    tuKey: tu && tu.key,
+                    wynik: formatWhr(sex, Number(value)).replace('.', ','),
+                    naglowek: `Progi dla ${plec} (WHO 2008). Od góry: od najniższego ryzyka.`,
+                    aria: `Piramida WHR dla ${plec}`
+                })}
+            `, 'Zamknij', opener);
         }
-
-        let currentPos = minVal;
-        const totalSpan = maxVal - minVal;
-        const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(2));
-        let barsHtml = '';
-        let legendaHtml = '';
-        ranges.forEach((r, i) => {
-            const pct = ((r.max - currentPos) / totalSpan) * 100;
-            barsHtml += `<div class="an-pas an-pas-${pasy[i]}" style="width: ${pct}%" title="${esc(r.label)}"></div>`;
-            legendaHtml += `<li><span class="an-pas-probka an-pas-${pasy[i]}" aria-hidden="true"></span>${esc(r.label)} <span class="z-mut">${fmt(currentPos)}–${fmt(r.max)}</span></li>`;
-            currentPos = r.max;
-        });
-
-        const pointerPct = Math.max(0, Math.min(100, ((value - minVal) / totalSpan) * 100));
-
-        AnalyticsUI._pokazOkno(title, `
-            <p>${esc(desc)}</p>
-            <div class="an-skala">
-                <div class="an-pasy" role="img" aria-label="Skala wskaźnika z zaznaczoną wartością ${Number(value).toFixed(2)}">${barsHtml}</div>
-                <div class="an-znacznik" style="left: ${pointerPct}%">
-                    <span class="an-strzalka" aria-hidden="true"></span>
-                    <strong class="an-znacznik-wart">${Number(value).toFixed(2)}</strong>
-                </div>
-            </div>
-            <ul class="an-pas-legenda">${legendaHtml}</ul>
-        `, 'Zamknij', opener);
     }
 };
 

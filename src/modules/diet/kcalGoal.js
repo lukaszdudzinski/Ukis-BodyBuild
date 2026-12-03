@@ -114,11 +114,28 @@ export function saveBirthYear(text, storage = localStorage, now = new Date()) {
 export const BIRTH_YEAR_ERROR = 'Wpisz rok urodzenia (np. 1990). Wiek musi być między 14 a 100 lat.';
 export const NO_DATA_HINT = 'Dodaj pomiar (waga, wzrost), żeby wyliczyć cel.';
 
-// Jednolinijkowa podpowiedź, gdy wyliczenie używa wartości przybliżonych ('' gdy płeć i wiek są znane).
-export function profileHint({ sex, age }) {
-    if (!sex && age === null) return 'Ustaw płeć w Pomiarach ciała i rok urodzenia, żeby cel był dokładniejszy.';
-    if (!sex) return 'Ustaw płeć w Pomiarach ciała, żeby cel był dokładniejszy.';
-    if (age === null) return 'Podaj rok urodzenia w Ustawieniach zapotrzebowania, żeby cel był dokładniejszy.';
+// Najnowszy poprawny wzrost w cm (jak w computeKcalTarget) albo null.
+export function latestHeightCm(measurements) {
+    for (const m of sortNewestFirst(measurements)) {
+        const h = normalizeHeightCm(m && m.height);
+        if (h !== null) return h;
+    }
+    return null;
+}
+
+// Jednolinijkowa podpowiedź, gdy wyliczenie używa wartości przybliżonych ('' gdy płeć, wiek i wzrost są znane).
+// `height: null` = w pomiarach nie ma wzrostu (wzór bierze 175 cm); bez pola `height` wzrostu nie sprawdzamy.
+export function profileHint({ sex, age, height }) {
+    const END = ', żeby cel był dokładniejszy.';
+    if (height === null) {
+        if (!sex && age === null) return `Ustaw płeć i dodaj wzrost w Pomiarach ciała oraz rok urodzenia${END}`;
+        if (!sex) return `Ustaw płeć i dodaj wzrost w Pomiarach ciała${END}`;
+        if (age === null) return `Dodaj wzrost w Pomiarach ciała i rok urodzenia w Ustawieniach zapotrzebowania${END}`;
+        return `Dodaj wzrost w Pomiarach ciała${END}`;
+    }
+    if (!sex && age === null) return `Ustaw płeć w Pomiarach ciała i rok urodzenia${END}`;
+    if (!sex) return `Ustaw płeć w Pomiarach ciała${END}`;
+    if (age === null) return `Podaj rok urodzenia w Ustawieniach zapotrzebowania${END}`;
     return '';
 }
 
@@ -155,7 +172,7 @@ export const round10 = (v) => Math.round(v / 10) * 10;
 
 // Wzór Mifflin-St Jeor × aktywność, potem cel. Waga i wzrost: najnowsze poprawne (sortNewestFirst, jak cele makro).
 //   mężczyźni: 10·kg + 6.25·cm − 5·wiek + 5;  kobiety: … − 161;  płeć nieznana: … − 78.
-// Wiek nieznany → 30 lat, wzrost nieznany → 175 cm. Zwraca { bmr, tdee, kcal, floor } (kcal i podłoga co 10 kcal)
+// Wiek nieznany → 30 lat, wzrost nieznany → 175 cm (profileHint prosi wtedy o wzrost). Zwraca { bmr, tdee, kcal, floor } (kcal i podłoga co 10 kcal)
 // albo null, gdy nie ma żadnej poprawnej wagi.
 export function computeKcalTarget(measurements, { activity = 1.55, goal = 'maintenance', sex = null, age = null, advanced = false } = {}) {
     let weight = null;

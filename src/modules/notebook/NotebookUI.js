@@ -115,6 +115,7 @@ function renderList(focus = null) {
         input.focus();
         input.setSelectionRange(input.value.length, input.value.length);
         showSuggestions(input.value);
+        keepVisible(input);
     } else if (focus) {
         const row = [...root().querySelectorAll('[data-testid="nb-set"]')]
             .find((r) => r.dataset.exerciseId === String(focus.exerciseId) && r.dataset.setIndex === String(focus.setIndex));
@@ -633,7 +634,8 @@ function onClick(e) {
         const r = addSuperset(state.page, newId(), [newId(), newId()]);
         state.page = r.page;
         state.confirmDeleteId = null;
-        state.editing = { id: r.page.exercises[r.page.exercises.length - 1].exercises[0].id, value: '' }; // od razu wybór ćwiczenia A
+        // Od razu wybór ćwiczenia: B, gdy ostatnie ćwiczenie stało się A; w nowym pustym bloku — A.
+        state.editing = { id: r.pickId, value: '' };
         renderList();
         scheduleSave();
     } else if (id === 'nb-add-round') {
