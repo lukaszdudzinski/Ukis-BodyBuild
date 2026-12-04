@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.3.07'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.4.01'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 const CORE_ASSETS = [
@@ -40,6 +40,7 @@ const CORE_ASSETS = [
     './src/modules/trainer/trainerCode.js',
     './src/modules/trainer/trainerAccess.js',
     './src/modules/trainer/trainerVault.js',
+    './src/modules/trainer/trainerDeviceKey.js',
     './src/modules/trainer/trainerLock.js',
     './src/modules/trainer/trainerQuestionnaire.js',
     './src/modules/trainer/trainerModel.js',
@@ -179,6 +180,36 @@ const CORE_ASSETS = [
     './libs/sqlite/sqlite3.wasm'
 ];
 
+// Zatwierdzona wersja (AGENTS.md, zasada 3). iOS sam włącza czekający worker, gdy aplikacja jest całkiem zamknięta.
+// Wtedy nowy worker dalej podaje pliki z cache zatwierdzonej wersji, a strona pokazuje pasek „Zaktualizuj”.
+// Znacznik leży w osobnym cache; gdy go nie ma (np. po czyszczeniu cache), obowiązuje bieżąca wersja.
+const APPROVED_CACHE = 'ukis-bodybuild-zatwierdzona';
+const APPROVED_URL = './__zatwierdzona-wersja';
+let approvedName = null;
+
+async function readApproved() {
+    if (approvedName) return approvedName;
+    try {
+        const cache = await caches.open(APPROVED_CACHE);
+        const r = await cache.match(APPROVED_URL);
+        if (r) approvedName = (await r.text()) || null;
+    } catch (e) { /* bez znacznika: bieżąca wersja */ }
+    return approvedName;
+}
+
+async function writeApproved(name) {
+    approvedName = name;
+    const cache = await caches.open(APPROVED_CACHE);
+    await cache.put(APPROVED_URL, new Response(name));
+}
+
+// Cache, z którego worker podaje pliki: zatwierdzona starsza wersja, póki jej cache istnieje, inaczej bieżąca.
+async function servingCache() {
+    const approved = await readApproved();
+    if (approved && approved !== CACHE_NAME && await caches.has(approved)) return approved;
+    return CACHE_NAME;
+}
+
 // Bez skipWaiting(): nowa wersja czeka, aż użytkownik sam kliknie „Zaktualizuj” (AGENTS.md, zasada 3).
 self.addEventListener('install', (e) => {
     e.waitUntil(
@@ -189,15 +220,21 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-    e.waitUntil(
-        caches.keys().then((keyList) => {
-            return Promise.all(keyList.map((key) => {
-                if (key !== CACHE_NAME && OWN_CACHE_PREFIXES.some(p => key.startsWith(p))) {
-                    return caches.delete(key);
-                }
-            }));
-        }).then(() => self.clients.claim())
-    );
+    e.waitUntil((async () => {
+        const keyList = await caches.keys();
+        // Bez kliknięcia „Zaktualizuj” zostaje zatwierdzona starsza wersja i jej cache.
+        let approved = await readApproved();
+        if (!approved || approved === CACHE_NAME || !keyList.includes(approved)) {
+            approved = CACHE_NAME;
+            await writeApproved(CACHE_NAME);
+        }
+        await Promise.all(keyList.map((key) => {
+            if (key !== CACHE_NAME && key !== approved && key !== APPROVED_CACHE && OWN_CACHE_PREFIXES.some(p => key.startsWith(p))) {
+                return caches.delete(key);
+            }
+        }));
+        await self.clients.claim();
+    })());
 });
 
 self.addEventListener('fetch', (e) => {
@@ -224,7 +261,7 @@ self.addEventListener('fetch', (e) => {
     // (AGENTS.md, zasada 3) i baza działa offline. Sieć (bez dopisywania do cache w locie, bo błędna odpowiedź HTML
     // niszczy WebAssembly) tylko, gdy pliku w cache nie ma.
     if (e.request.url.endsWith('.wasm')) {
-        e.respondWith(caches.match(e.request).then(r => r || fetch(e.request, { cache: 'no-store' })));
+        e.respondWith(servingCache().then(n => caches.open(n)).then(c => c.match(e.request)).then(r => r || fetch(e.request, { cache: 'no-store' })));
         return;
     }
 
@@ -234,8 +271,8 @@ self.addEventListener('fetch', (e) => {
         return;
     }
 
-    e.respondWith(
-        caches.match(e.request).then((response) => {
+    e.respondWith(servingCache().then((cacheName) =>
+        caches.open(cacheName).then(c => c.match(e.request)).then((response) => {
             if (response) {
                 return response; // Hit cache
             }
@@ -254,7 +291,7 @@ self.addEventListener('fetch', (e) => {
 
                 // Clone response to cache it dynamically
                 const responseToCache = fetchResponse.clone();
-                caches.open(CACHE_NAME).then((cache) => {
+                caches.open(cacheName).then((cache) => {
                     cache.put(e.request, responseToCache);
                 });
 
@@ -264,11 +301,17 @@ self.addEventListener('fetch', (e) => {
                 // Can return an offline fallback page here if desired
             });
         })
-    );
+    ));
 });
 
+// SKIP_WAITING: użytkownik kliknął „Zaktualizuj”. Ta wersja staje się zatwierdzona (także gdy worker już działa,
+// bo iOS włączył go sam), potem przejmuje kontrolę. STAN: strona pyta, czy podajemy starszą, zatwierdzoną wersję.
 self.addEventListener('message', (event) => {
+    const keep = (p) => { if (event.waitUntil) event.waitUntil(p); return p; };
     if (event.data === 'SKIP_WAITING') {
-        self.skipWaiting();
+        keep(writeApproved(CACHE_NAME).catch(() => {}).then(() => self.skipWaiting()));
+    } else if (event.data === 'STAN') {
+        const port = event.ports && event.ports[0];
+        keep(servingCache().then((serving) => { if (port) port.postMessage({ serving, current: CACHE_NAME }); }));
     }
 });

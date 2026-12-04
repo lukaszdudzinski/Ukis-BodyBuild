@@ -3,7 +3,7 @@
 import { h, icon } from './dom.js';
 import * as access from '../trainerAccess.js';
 import { registerGateScreens } from './gateScreens.js';
-import { registerVaultScreens, pendingRecoveryCode } from './vaultScreens.js';
+import { registerVaultScreens, pendingRecoveryCode, startUnlocked } from './vaultScreens.js';
 import { registerClientScreens } from './clientScreens.js';
 import { registerInterviewScreen } from './interviewScreen.js';
 import { registerAssessmentScreen } from './assessmentScreen.js';
@@ -20,6 +20,7 @@ import { registerBillingScreen } from './billingScreen.js';
 import { registerPaymentsScreen } from './paymentsScreen.js';
 import { loadSections, effectiveSections, isTrainerOnly, applySections } from '../trainerSections.js';
 import { createVault } from '../trainerVault.js';
+import { deviceKeyStore } from '../trainerDeviceKey.js';
 import { createAutoLock } from '../trainerLock.js';
 import { DatabaseManager } from '../../db/DatabaseManager.js';
 import { KLUCZE } from '../../wyglad/wygladModel.js';
@@ -246,7 +247,13 @@ async function resolveRoute() {
     if (!access.hasTrainerLicenseSync()) return 'gate';
     const vault = ctx.vault;
     if (!vault || !(await vault.isSetUp())) return 'setup';
-    if (!vault.isUnlocked()) return 'unlock';
+    // Autoblokada „Nigdy”: klucz z tego urządzenia otwiera Strefę bez okna hasła.
+    if (!vault.isUnlocked()) {
+        let opened = false;
+        try { opened = await vault.unlockFromDevice(); } catch (e) { console.error('[Strefa trenera] klucz na urządzeniu:', e && e.message); }
+        if (!opened) return 'unlock';
+        startUnlocked(ctx);
+    }
     return pendingRecoveryCode() ? 'recovery-show' : 'clients';
 }
 
@@ -550,7 +557,7 @@ export function init() {
         const id = e.detail && e.detail.motyw;
         if (els && MOTYWY.some((m) => m.id === id)) els.root.dataset.motyw = id;
     });
-    ctx.vault = createVault({ exec });
+    ctx.vault = createVault({ exec, deviceStore: deviceKeyStore });
     ctx.lock = createAutoLock({ onLock });
     ctx.lock.beforeLock(saveBeforeLock);
     registerGateScreens(register);

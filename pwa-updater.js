@@ -358,6 +358,21 @@ html.ukis-pasek-aktualizacji #edward-chat-window { max-height: calc(100vh - 120p
             }).catch(() => window.PWAUpdateUI._doRegister());
         },
 
+        // iOS włącza czekający worker sam, gdy aplikacja jest całkiem zamknięta. Taki worker dalej podaje starszą,
+        // zatwierdzoną wersję (sw.js), a tu pytamy go o to i pokazujemy zwykły pasek „Zaktualizuj”.
+        checkApproved: (registration) => {
+            const worker = navigator.serviceWorker.controller;
+            if (!worker || typeof MessageChannel === 'undefined') return;
+            const channel = new MessageChannel();
+            channel.port1.onmessage = (e) => {
+                const s = e.data || {};
+                if (s.current && s.serving && s.current !== s.serving && !registration.waiting) {
+                    window.PWAUpdateUI.showUpdateBanner(registration.active || worker);
+                }
+            };
+            try { worker.postMessage('STAN', [channel.port2]); } catch (e) { /* stary worker bez odpowiedzi */ }
+        },
+
         _doRegister: () => {
             // Standard Registration
             navigator.serviceWorker.register('sw.js')
@@ -366,6 +381,8 @@ html.ukis-pasek-aktualizacji #edward-chat-window { max-height: calc(100vh - 120p
 
                     if (registration.waiting) {
                         window.PWAUpdateUI.showUpdateBanner(registration.waiting);
+                    } else {
+                        window.PWAUpdateUI.checkApproved(registration);
                     }
 
                     registration.addEventListener('updatefound', () => {

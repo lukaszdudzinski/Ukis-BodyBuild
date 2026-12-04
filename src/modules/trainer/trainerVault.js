@@ -99,7 +99,11 @@ async function unwrapWith(prefix, meta, secret) {
   return unwrapDataKey(wrapped, wrappingKey);
 }
 
-export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => new Date() }) {
+// Sprawdzian klucza zapamiętanego na urządzeniu: zaszyfrowany tym kluczem tekst w trainer_meta.key_check.
+const KEY_CHECK_TEXT = 'ukis-strefa-trenera';
+
+// deviceStore ({ load, save, clear }, np. trainerDeviceKey.js): klucz na tym urządzeniu dla autoblokady „Nigdy”.
+export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => new Date(), deviceStore = null }) {
   let session = null; // { key, records: Map<id, rekord> } tylko po odblokowaniu
 
   // Operacje z hasłem idą po kolei: równoległe próby nie ominą licznika błędów.
@@ -208,6 +212,7 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
           ...RESET_FAILURES,
         };
         // Rekordy bez sejfu (np. po przerwanym wymazaniu) są nie do odczytania żadnym kluczem.
+        if (deviceStore) await deviceStore.clear().catch(() => {});
         await exec('DELETE FROM trainer_records');
         await writeMeta(exec, entries);
         session = { key, records: new Map() };
@@ -276,6 +281,44 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
 
     isUnlocked: () => session !== null,
 
+    // Autoblokada „Nigdy”: zapamiętuje klucz na tym urządzeniu (sejf musi być odblokowany).
+    rememberDevice: () => {
+      const { key } = requireSession();
+      if (!deviceStore) return Promise.resolve(false);
+      return serial(async () => {
+        const check = await encryptJson(key, { check: KEY_CHECK_TEXT });
+        await writeMeta(exec, { key_check: JSON.stringify(check) });
+        await deviceStore.save(key);
+        return true;
+      });
+    },
+
+    forgetDevice: async () => {
+      if (deviceStore) await deviceStore.clear();
+    },
+
+    // Odblokowanie kluczem z urządzenia, bez hasła. false: klucza nie ma albo nie pasuje do sejfu
+    // (np. po wymazaniu Strefy albo odtworzeniu kopii z innego sejfu); wtedy klucz znika.
+    unlockFromDevice: () =>
+      serial(async () => {
+        if (session) return true;
+        if (!deviceStore) return false;
+        let key = null;
+        try { key = await deviceStore.load(); } catch (e) { return false; }
+        if (!key) return false;
+        const meta = await readMeta(exec);
+        try {
+          const found = await decryptJson(key, JSON.parse(meta.key_check));
+          if (!found || found.check !== KEY_CHECK_TEXT) throw new Error('INNY_KLUCZ');
+        } catch (e) {
+          await deviceStore.clear().catch(() => {});
+          return false;
+        }
+        const records = await loadRecords(key);
+        session = { key, records };
+        return true;
+      }),
+
     lock: () => {
       if (session) session.records.clear();
       session = null;
@@ -339,6 +382,7 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
 
     // „Usuń Strefę trenera i zacznij od nowa”: działa bez hasła.
     wipe: async () => {
+      if (deviceStore) await deviceStore.clear().catch(() => {});
       await exec('DELETE FROM trainer_records');
       await exec('DELETE FROM trainer_meta');
       if (session) session.records.clear();

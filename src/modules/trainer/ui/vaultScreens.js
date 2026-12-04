@@ -111,16 +111,30 @@ export async function busy(button, ctx, fn) {
     }
 }
 
+// „Nigdy”: klucz zostaje na tym urządzeniu i Strefa otwiera się bez hasła; inny wybór go usuwa.
+export function syncDeviceKey(ctx, never) {
+    if (!ctx.vault.rememberDevice) return Promise.resolve();
+    const p = never ? ctx.vault.rememberDevice() : ctx.vault.forgetDevice();
+    return p.catch((e) => console.error('[Strefa trenera] klucz na urządzeniu:', e && e.message));
+}
+
 // Czas autoblokady z ustawień Strefy obowiązuje po każdym odblokowaniu.
 function applyAutolock(ctx) {
     let settings = null;
     try { settings = ctx.vault.list('trainer_settings')[0]; } catch (e) { /* zablokowany: zostaje domyślny */ }
-    ctx.lock.setIdleMs(autolockMs(settings));
+    const ms = autolockMs(settings);
+    ctx.lock.setIdleMs(ms);
+    syncDeviceKey(ctx, ms === null);
+}
+
+// Po każdym odblokowaniu (hasłem, kodem awaryjnym albo kluczem z urządzenia).
+export function startUnlocked(ctx) {
+    ctx.lock.start();
+    applyAutolock(ctx);
 }
 
 function unlocked(ctx) {
-    ctx.lock.start();
-    applyAutolock(ctx);
+    startUnlocked(ctx);
     ctx.show('clients', {}, { reset: true });
 }
 

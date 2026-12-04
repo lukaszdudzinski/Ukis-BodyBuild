@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.4.01",
+    "date": "2026-12-04",
+    "changes": [
+      "🔓 Strefa trenera: przy autoblokadzie „Nigdy” otwiera się bez hasła, także po zamknięciu aplikacji. 🔄 Nowa wersja instaluje się dopiero po kliknięciu „Zaktualizuj”, nawet gdy telefon zamknie aplikację.",
+      "📲 Instrukcja instalacji na iPhonie poprawiona pod iOS 26: menu (trzy kreski) → Udostępnij → „Pokaż więcej” → „Do ekranu głównego” → „Dodaj”."
+    ]
+  },
+  {
     "version": "v2026.12.3.07",
     "date": "2026-12-03",
     "changes": [

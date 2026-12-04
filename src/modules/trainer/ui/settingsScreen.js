@@ -3,7 +3,7 @@
 // Ustawienia Strefy żyją w zaszyfrowanym rekordzie trainer_settings; motyw i sekcje są jawne (localStorage),
 // bo działają przed odblokowaniem. Zapis, który się nie uda, kończy się komunikatem, nigdy udanym wyglądem.
 import { h, icon } from './dom.js';
-import { passwordField, newPasswordFields, busy, formatWait, showNewRecoveryCode } from './vaultScreens.js';
+import { passwordField, newPasswordFields, busy, formatWait, showNewRecoveryCode, syncDeviceKey } from './vaultScreens.js';
 import { AUTOLOCK_MINUTES, AUTOLOCK_NEVER, autolockMs } from '../trainerLock.js';
 import { COMPOSITION_FIELDS, nextCustomFieldId } from '../trainerMeasurements.js';
 import { SECTIONS, loadSections, saveSections } from '../trainerSections.js';
@@ -130,7 +130,7 @@ function recoveryCard(ctx) {
 }
 
 const AUTOLOCK_HINT = 'W tle Strefa blokuje się po 1 minucie, a po przeładowaniu zawsze.';
-const NEVER_HINT = 'Strefa nie zablokuje się sama. Zablokujesz ją kłódką u góry; po przeładowaniu aplikacji i tak trzeba podać hasło.';
+const NEVER_HINT = 'Strefa nie zablokuje się sama i na tym telefonie otworzy się bez hasła, także po zamknięciu aplikacji. Chroni ją blokada telefonu.';
 
 function autolockCard(ctx) {
     const ms = autolockMs(currentSettings(ctx));
@@ -143,7 +143,7 @@ function autolockCard(ctx) {
             if (min === AUTOLOCK_NEVER) {
                 const ok = await ctx.confirm({
                     title: 'Wyłączyć autoblokadę?',
-                    text: 'Strefa nie zablokuje się sama ani w tle. Każdy, kto weźmie odblokowany telefon, zobaczy dane klientów, także dane o zdrowiu. Blokuj ją kłódką u góry, gdy odkładasz telefon.',
+                    text: 'Strefa nie zablokuje się sama ani w tle i otworzy się bez hasła, także po zamknięciu aplikacji. Każdy, kto weźmie odblokowany telefon, zobaczy dane klientów, także dane o zdrowiu.',
                     okLabel: 'Wyłącz autoblokadę', danger: true,
                 });
                 if (!ok) return false;
@@ -151,6 +151,7 @@ function autolockCard(ctx) {
             try {
                 const saved = await updateSettings(ctx, (s) => { s.autolockMin = min; });
                 ctx.lock.setIdleMs(autolockMs(saved));
+                await syncDeviceKey(ctx, min === AUTOLOCK_NEVER);
                 hint.textContent = min === AUTOLOCK_NEVER ? NEVER_HINT : AUTOLOCK_HINT;
                 return true;
             } catch (e) {
