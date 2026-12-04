@@ -2,6 +2,8 @@ import { TRAINER_TABLES_SQL, exportVaultRaw, vaultExists, vaultImportQueries } f
 import { isCatalogExercise } from '../../data/ExerciseCatalog.js';
 import { isTestMode } from '../trainer/trainerAccess.js';
 import { KCAL_GOAL_KEY, BIRTH_YEAR_KEY, importKcalGoal, reportKcalIncident, saveBirthYear } from '../diet/kcalGoal.js';
+import { MediaManager } from './MediaManager.js';
+import { collectLocal, restoreLocal } from './backupScope.js';
 
 let worker = null;
 let isReady = false;
@@ -521,6 +523,15 @@ export const DatabaseManager = {
 
         // Sejf Strefy trenera jedzie w kopii zaszyfrowany (null, gdy go nie ma).
         const trainerVault = await exportVaultRaw(execRows);
+        // Pozostałe ustawienia (backupScope.js) i pliki zdjęć z bazy mediów (same identyfikatory media:// są w wierszach).
+        const local = collectLocal(localStorage);
+        let media = [];
+        try {
+            media = await MediaManager.exportAll();
+        } catch (e) {
+            // Lepsza kopia bez zdjęć niż żadna; reszta danych jedzie dalej.
+            console.error('Kopia: nie udało się odczytać zdjęć', e);
+        }
         const exportDate = new Date().toISOString();
 
         const json = JSON.stringify({
@@ -531,8 +542,10 @@ export const DatabaseManager = {
             dietLogs: dietLogs || [],
             aiAnalyses: aiAnalyses || [],
             settings: settings,
+            local,
+            media,
             trainerVault,
-            version: "2.0"
+            version: "2.1"
         }, null, 2);
         localStorage.setItem('ukis.bodybuild.trener.ostatnia-kopia', exportDate);
         return json;
@@ -649,6 +662,9 @@ export const DatabaseManager = {
                 if (data.settings.scheduleExceptions) localStorage.setItem("uki_schedule_exceptions", typeof data.settings.scheduleExceptions === 'string' ? data.settings.scheduleExceptions : JSON.stringify(data.settings.scheduleExceptions));
                 if (data.settings.customWallpaper) localStorage.setItem("uki-custom-wallpaper", data.settings.customWallpaper);
             }
+            // Kopie od v2026.12.4.02: reszta ustawień i pliki zdjęć. Starsza kopia bez tych pól niczego tu nie rusza.
+            if (data.local) restoreLocal(localStorage, data.local);
+            if (Array.isArray(data.media)) await MediaManager.importAll(data.media);
 
             return true;
         } catch (e) {

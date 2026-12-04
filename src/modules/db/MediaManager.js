@@ -116,6 +116,70 @@ export const MediaManager = {
         });
     },
 
+    // Kopia zapasowa: wszystkie pliki jako [{ id, data: 'data:…' }] (zdjęcia sylwetki, diety, treningów, avatar, tapeta).
+    exportAll: async () => {
+        await MediaManager.init();
+        const records = await new Promise((resolve, reject) => {
+            const tx = MediaManager.db.transaction(MediaManager.storeName, 'readonly');
+            const req = tx.objectStore(MediaManager.storeName).getAll();
+            req.onsuccess = () => resolve(req.result || []);
+            req.onerror = () => reject(req.error);
+        });
+        const out = [];
+        for (const r of records) {
+            const blob = r.blob || (r.bytes ? new Blob([r.bytes], { type: r.type || '' }) : null);
+            if (!r.id || !blob) continue;
+            const data = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result);
+                reader.onerror = () => reject(reader.error);
+                reader.readAsDataURL(blob);
+            });
+            out.push({ id: r.id, data });
+        }
+        return out;
+    },
+
+    // Odtworzenie z kopii: pliki wracają pod tymi samymi identyfikatorami media://. Zwraca liczbę zapisanych.
+    importAll: async (list) => {
+        if (!Array.isArray(list)) return 0;
+        await MediaManager.init();
+        let n = 0;
+        for (const item of list) {
+            if (!item || typeof item.id !== 'string' || !item.id.startsWith('media://')) continue;
+            if (typeof item.data !== 'string' || !item.data.startsWith('data:')) continue;
+            const blob = await (await fetch(item.data)).blob();
+            await MediaManager._putRecord({ id: item.id, blob });
+            MediaManager.urlPending.delete(item.id);
+            if (MediaManager.urlCache.has(item.id)) {
+                URL.revokeObjectURL(MediaManager.urlCache.get(item.id));
+                MediaManager.urlCache.delete(item.id);
+            }
+            n += 1;
+        }
+        return n;
+    },
+
+    // Zapis wpisu; Safari w oknie prywatnym (i WebKit w testach) nie zapisuje Blob w IndexedDB: wtedy jako bajty.
+    _putRecord: async ({ id, blob }) => {
+        const put = (record) => new Promise((resolve, reject) => {
+            try {
+                const tx = MediaManager.db.transaction(MediaManager.storeName, 'readwrite');
+                const req = tx.objectStore(MediaManager.storeName).put(record);
+                req.onsuccess = () => resolve(id);
+                req.onerror = () => reject(req.error);
+            } catch (e) {
+                reject(e);
+            }
+        });
+        try {
+            return await put({ id, blob });
+        } catch (e) {
+            if (!(blob instanceof Blob)) throw e;
+            return put({ id, bytes: await blob.arrayBuffer(), type: blob.type });
+        }
+    },
+
     deleteMedia: async (id) => {
         if (!id || !id.startsWith('media://')) return;
         await MediaManager.init();
