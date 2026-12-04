@@ -16,6 +16,8 @@ import { registerPlanExportScreen } from './planExportScreen.js';
 import { registerSessionScreens } from './sessionScreen.js';
 import { registerProgressScreen } from './progressScreen.js';
 import { registerWorkoutScreens } from './workoutScreens.js';
+import { registerBillingScreen } from './billingScreen.js';
+import { registerPaymentsScreen } from './paymentsScreen.js';
 import { loadSections, effectiveSections, isTrainerOnly, applySections } from '../trainerSections.js';
 import { createVault } from '../trainerVault.js';
 import { createAutoLock } from '../trainerLock.js';
@@ -337,13 +339,17 @@ function renderOpenError() {
     els.root.dataset.route = 'blad';
 }
 
-export function toast(msg) {
+// toast(msg, { action: { label, onClick } }): z akcją komunikat zostaje 6 s, a przycisk wykonuje onClick i zamyka komunikat.
+export function toast(msg, { action } = {}) {
     if (!els) return;
     els.root.querySelectorAll('.tz-toast').forEach((t) => t.remove());
-    const el = h('div', { class: 'tz-toast', role: 'status', 'aria-live': 'polite' }, msg);
+    const el = h('div', { class: action ? 'tz-toast tz-toast-action' : 'tz-toast', role: 'status', 'aria-live': 'polite' }, msg);
+    if (action) {
+        el.append(h('button', { type: 'button', class: 'tz-toast-btn', onclick: () => { el.remove(); action.onClick(); } }, action.label));
+    }
     els.root.append(el);
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.remove(), 3500);
+    toastTimer = setTimeout(() => el.remove(), action ? 6000 : 3500);
 }
 
 export function confirm({ title, text, okLabel = 'OK', danger = false } = {}) {
@@ -561,6 +567,8 @@ export function init() {
     registerSessionScreens(register);
     registerProgressScreen(register);
     registerWorkoutScreens(register);
+    registerBillingScreen(register);
+    registerPaymentsScreen(register);
     if (access.isTestMode() && new URLSearchParams(location.search).has('tz-probka')) {
         register('__probka', renderProbe);
     }

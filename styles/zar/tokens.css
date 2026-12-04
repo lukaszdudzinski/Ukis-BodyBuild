@@ -76,6 +76,8 @@
     --ukis-danger-ghost-bg: rgba(0,0,0,.35);     /* tło z-ghost z-danger: ciemne, żeby kolor ostrzegawczy miał ≥ 4,5 : 1 na karcie (A6) */
     --ukis-success-tint: rgba(75,224,138,.15);   /* tło z-badge ok */
     --ukis-success-text: #6cf0a3;                /* tekst z-badge ok */
+    --ukis-pay-warn: #ffd08a;                    /* płatności, plakietka „termin dziś”: ten sam odcień w każdym motywie (kontrast ≥ 4,5 : 1) */
+    --ukis-pay-bad: #ffb4a8;                     /* płatności, plakietka „po terminie”: odcień jak .tz-danger */
     --ukis-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c9c1bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
 }
 

@@ -117,6 +117,13 @@ export const ICONS = {
     minus: [['path', { d: 'M5 12h14' }]],
     skip: [['polygon', { points: '5 4 15 12 5 20 5 4' }], ['line', { x1: 19, x2: 19, y1: 5, y2: 19 }]],
     x: [['path', { d: 'M18 6 6 18' }], ['path', { d: 'm6 6 12 12' }]],
+    wallet: [['path', { d: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1' }], ['path', { d: 'M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4' }]],
+    banknote: [['rect', { width: 20, height: 12, x: 2, y: 6, rx: 2 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M6 12h.01M18 12h.01' }]],
+    landmark: [['path', { d: 'M3 22h18' }], ['path', { d: 'M6 18v-7' }], ['path', { d: 'M10 18v-7' }], ['path', { d: 'M14 18v-7' }], ['path', { d: 'M18 18v-7' }], ['path', { d: 'm12 2 8 5H4z' }]],
+    smartphone: [['rect', { width: 14, height: 20, x: 5, y: 2, rx: 2 }], ['path', { d: 'M12 18h.01' }]],
+    package: [['path', { d: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z' }], ['path', { d: 'm3.3 7 8.7 5 8.7-5' }], ['path', { d: 'M12 22V12' }]],
+    'calendar-x': [['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }], ['path', { d: 'M16 2v4M8 2v4M3 10h18' }], ['path', { d: 'm14 14-4 4M10 14l4 4' }]],
+    undo: [['path', { d: 'M9 14 4 9l5-5' }], ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11' }]],
     kettlebell: [['path', { d: 'M8.5 8.5a3.5 3.5 0 0 1 7 0' }], ['circle', { cx: 12, cy: 15, r: 6 }]],
 };
 

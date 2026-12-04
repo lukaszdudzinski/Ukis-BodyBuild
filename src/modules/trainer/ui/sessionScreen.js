@@ -5,6 +5,7 @@
 import { h, icon } from './dom.js';
 import { plural } from '../trainerModel.js';
 import { pickExercise } from './exercisePicker.js';
+import { syncClient } from '../trainerPaymentsStore.js';
 import { formatNumber } from '../trainerMeasurements.js';
 import { DAYS, activePlan, workoutForDate, weekIndexFor, planSettings, formatWeekLine, parseDate, toIso } from '../trainerPlan.js';
 import {
@@ -496,6 +497,11 @@ function renderSession(root, params, ctx) {
             await reopenSaving();
             ctx.toast(SAVE_FAILED);
             return;
+        }
+        try {
+            await syncClient(ctx, client.id);
+        } catch (e) {
+            console.error('[Strefa trenera] płatności po sesji:', e && e.message);
         }
         stop();
         if (!root.isConnected) return;

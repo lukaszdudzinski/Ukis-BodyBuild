@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.3.07",
+    "date": "2026-12-03",
+    "changes": [
+      "💳 Strefa trenera: płatności klientów — cennik, rozliczanie za godzinę, pakietem albo ryczałtem i kafelek „Płatności” w karcie klienta",
+      "✅ Zakończona sesja sama dopisuje trening do zapłaty; wpłaty zaznaczasz jednym dotknięciem, a nadpłata odlicza się od następnych treningów",
+      "✏️ Zniżka, gratis albo usunięcie pozycji, dopisanie treningu lub odwołania i cofnięcie wpłaty"
+    ]
+  },
+  {
     "version": "v2026.12.3.06",
     "date": "2026-12-03",
     "changes": [

@@ -11,6 +11,7 @@ import { finishedSessions } from '../trainerSession.js';
 import { planTileSub } from './planScreens.js';
 import { sessionCard } from './sessionScreen.js';
 import { progressTileSub } from './progressScreen.js';
+import { formatZl, owed, creditOf } from '../trainerPayments.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 
@@ -248,6 +249,16 @@ function tile(label, ic, route, id, ctx, sub) {
         sub ? h('span', { class: 'tz-tile-sub' }, sub) : null);
 }
 
+// Podpis kafelka „Płatności”: z zapisanych rekordów, bez synchronizacji.
+export function paymentsTileSub(ctx, clientId) {
+    if (!ctx.vault.list('billing', clientId)[0]) return 'Ustaw rozliczanie';
+    const payments = ctx.vault.list('payment', clientId);
+    const due = owed(ctx.vault.list('charge', clientId), payments);
+    if (due > 0) return `${formatZl(due)} do zapłaty`;
+    const credit = creditOf(payments);
+    return credit > 0 ? `na plus ${formatZl(credit)}` : 'rozliczony';
+}
+
 function assessmentTileSub(ctx, clientId) {
     const last = ctx.vault.list('assessment', clientId).slice()
         .sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')))[0];
@@ -338,7 +349,8 @@ function renderCard(root, params, ctx) {
             tile('Ocena funkcjonalna', 'activity', 'assessment', c.id, ctx, assessmentTileSub(ctx, c.id)),
             tile('Pomiary', 'ruler', 'measurements', c.id, ctx, measurementsTileSub(ctx, c.id)),
             tile('Plan', 'dumbbell', 'plans', c.id, ctx, planTileSub(ctx.vault.list('plan', c.id))),
-            tile('Postępy', 'trending-up', 'progress', c.id, ctx, progressTileSub(ctx.vault.list('session', c.id))))));
+            tile('Postępy', 'trending-up', 'progress', c.id, ctx, progressTileSub(ctx.vault.list('session', c.id))),
+            tile('Płatności', 'wallet', ctx.vault.list('billing', c.id)[0] ? 'client-payments' : 'client-billing', c.id, ctx, paymentsTileSub(ctx, c.id)))));
 }
 
 function renderData(root, params, ctx) {

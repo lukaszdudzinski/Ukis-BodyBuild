@@ -10,6 +10,7 @@ import { SECTIONS, loadSections, saveSections } from '../trainerSections.js';
 import { lastBackupAt, backupLabel } from '../trainerBackup.js';
 import { ownerKeyEntry, issueCard } from './issueScreen.js';
 import { planSettings, SESSION_MINUTES } from '../trainerPlan.js';
+import { priceListCards } from './priceListCard.js';
 import { ZDARZENIE as WYGLAD_ZMIENIONY } from '../../wyglad/tlo.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
@@ -424,6 +425,7 @@ async function renderSettings(root, params, ctx) {
         recoveryCard(ctx),
         autolockCard(ctx),
         planCard(ctx),
+        ...priceListCards(ctx, { card, radioChips, currentSettings, updateSettings, SAVE_FAILED }),
         sectionsCard(ctx),
         fieldsCard(ctx),
         themeCard(ctx, root),

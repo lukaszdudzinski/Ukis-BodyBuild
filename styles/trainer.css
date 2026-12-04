@@ -1686,3 +1686,22 @@ body.tz-tylko:not(.tz-on) .tz-return {
 .tz .tz-wk-toggles { text-align: left; gap: 0; display: flex; flex-direction: column; }
 .tz .tz-wk-tg { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 14px; }
 .tz .tz-wk-tg .tz-switch { width: auto; }
+
+/* Komunikat z akcją („Cofnij”). */
+.tz-toast.tz-toast-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 8px;
+}
+
+.tz-toast-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--tz-hi);
+    font: 700 14px/1 'Inter', sans-serif;
+    cursor: pointer;
+}
