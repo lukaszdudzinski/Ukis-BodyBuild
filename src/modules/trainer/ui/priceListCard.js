@@ -173,6 +173,21 @@ export function priceListCards(ctx, kit) {
         h('p', { class: 'mut' }, 'Przy dopisywaniu odwołania możesz to zmienić dla jednego treningu.'));
     cancelCard.classList.add('tz-pay');
 
-    return [priceCard, packsCard, cancelCard,
+    // ---------- Dane do przypomnień ----------
+    // Pola zapisują się przy zmianie; wartości trafiają do gotowego tekstu przypomnienia.
+    const r0 = current().remind;
+    const remindField = (label, key, attrs) => {
+        const input = h('input', { class: 'in', type: 'text', autocomplete: 'off', value: r0[key] || '', ...attrs });
+        input.addEventListener('change', () => save((b) => ({ remind: { ...b.remind, [key]: input.value.trim() } })));
+        return h('label', { class: 'tz-field' }, h('span', { class: 'sub' }, label), input);
+    };
+    const remindCard = card('przypomnienia', [icon('send'), 'Dane do przypomnień'],
+        remindField('BLIK na telefon', 'blikPhone', { inputmode: 'tel' }),
+        remindField('Numer konta', 'account'),
+        remindField('Podpis', 'signature', { placeholder: 'Twój trener' }),
+        h('p', { class: 'mut' }, 'Te dane trafiają do gotowego tekstu przypomnienia.'));
+    remindCard.classList.add('tz-pay');
+
+    return [priceCard, packsCard, cancelCard, remindCard,
         h('p', { class: 'mut tz-pay-note' }, 'Zmiana cennika nie zmienia kwot już zapisanych treningów.')];
 }

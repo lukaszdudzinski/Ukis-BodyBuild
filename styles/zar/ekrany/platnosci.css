@@ -484,6 +484,36 @@
     color: var(--tz-sub);
 }
 
+.tz .tz-pay-wp {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 8px 0;
+    border: 0;
+    background: none;
+    color: var(--tz-text);
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+
+/* Kreska tylko między wierszami: bez kreski nad pierwszym */
+.tz .tz-pay-wp + .tz-pay-wp {
+    border-top: 1px solid var(--tz-inset-line);
+}
+
+.tz .tz-pay-lines {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 0;
+    border-top: 1px solid var(--tz-inset-line);
+    border-bottom: 1px solid var(--tz-inset-line);
+    font-size: 14px;
+}
+
 .tz .tz-pay-empty {
     padding: 12px 0;
 }
@@ -638,4 +668,319 @@
     font-size: 13px;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Arkusz „Przypomnienie” (ui/reminderSheet.js) ---------- */
+.tz .tz-pay-sends {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.tz .tz-pay-send {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 96px;
+    min-width: 0;
+    padding: 8px 4px;
+    border: none;
+    border-radius: 16px;
+    background: var(--tz-acc);
+    color: var(--tz-on-acc);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    text-align: center;
+}
+
+.tz .tz-pay-send svg {
+    width: 24px;
+    height: 24px;
+}
+
+.tz .tz-pay-send small {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1.25;
+    font-size: 11px;
+    font-weight: 500;
+}
+
+.tz .tz-pay-send:disabled {
+    background: var(--tz-inset-line);
+    color: var(--tz-mut);
+    cursor: not-allowed;
+}
+
+/* ---------- Lista klientów: karta „Płatności” i plakietka przy kliencie ---------- */
+.tz .tz-pay-listcard {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    text-align: left;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.tz .tz-pay-listhd {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.tz .tz-pay-listhd .tz-ic {
+    color: var(--tz-hi);
+}
+
+.tz .tz-pay-listfoot {
+    align-items: flex-end;
+}
+
+.tz .tz-pay-listfoot > span:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.tz .tz-client-badges {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex: 0 0 auto;
+}
+
+.tz .tz-client-badges:empty {
+    display: none;
+}
+
+/* ---------- Płatności: wszyscy (ui/paymentsOverviewScreen.js) ---------- */
+.tz {
+    /* Kolory form wpłat na pasku podziału i w legendzie: z tokenów, trzy różne odcienie */
+    --tz-pay-f-cash: var(--ukis-color-warning);
+    --tz-pay-f-bank: var(--ukis-color-primary);
+    --tz-pay-f-blik: var(--ukis-color-success);
+}
+
+.tz .tz-pay-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.tz .tz-pay-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--tz-inset-bg);
+    border: 1px solid var(--tz-inset-line);
+}
+
+.tz .tz-pay-stat.tz-pay-late {
+    border-color: var(--ukis-accent-line);
+    background: var(--ukis-primary-tint);
+    color: inherit;
+}
+
+.tz .tz-pay-stat.tz-pay-late .tz-pay-mid {
+    color: var(--tz-pay-bad);
+}
+
+.tz .tz-pay-stat .mut {
+    color: var(--tz-sub);
+}
+
+.tz .tz-pay-statl {
+    font-size: 12px;
+    color: var(--tz-sub);
+}
+
+.tz .tz-pay-mid {
+    font-family: 'Barlow', 'Inter', sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 24px;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.tz .tz-pay-split {
+    display: flex;
+    gap: 2px;
+    height: 10px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.tz .tz-pay-split i {
+    display: block;
+    min-width: 4px;
+}
+
+.tz .tz-pay-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    font-size: 13px;
+    color: var(--tz-sub);
+}
+
+.tz .tz-pay-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tz .tz-pay-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
+.tz .tz-pay-f-cash {
+    background: var(--tz-pay-f-cash);
+}
+
+.tz .tz-pay-f-bank {
+    background: var(--tz-pay-f-bank);
+}
+
+.tz .tz-pay-f-blik {
+    background: var(--tz-pay-f-blik);
+}
+
+.tz .tz-pay-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.tz .tz-pay-ovrow {
+    width: 100%;
+    gap: 8px;
+    padding: 8px 4px;
+}
+
+.tz .tz-pay-ovrow .tz-pay-amt {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+.tz .tz-pay-ovrow .tz-ic {
+    flex: 0 0 auto;
+    color: var(--tz-mut);
+}
+
+.tz .tz-pay-ovrow .tz-pay-pill .tz-ic {
+    color: inherit;
+}
+
+/* ---------- Podsumowanie miesiąca (trasa payments-month) ---------- */
+.tz .tz-pay-monthlbl {
+    flex: 1;
+    text-align: center;
+}
+
+.tz .tz-pay-up {
+    color: var(--tz-ok);
+    font-weight: 600;
+}
+
+.tz .tz-pay-down {
+    color: var(--tz-pay-bad);
+    font-weight: 600;
+}
+
+.tz .tz-pay-paidbar {
+    display: flex;
+    gap: 2px;
+    height: 12px;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.tz .tz-pay-paidbar i {
+    display: block;
+}
+
+.tz .tz-pay-paidpart {
+    background: var(--tz-ok);
+}
+
+.tz .tz-pay-restpart {
+    background: var(--ukis-primary-tint);
+    border: 1px solid var(--ukis-accent-line);
+    box-sizing: border-box;
+}
+
+.tz .tz-pay-bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    height: 150px;
+    padding-top: 4px;
+    border-bottom: 1px solid var(--tz-inset-line);
+}
+
+.tz .tz-pay-bar {
+    position: relative;
+    flex: 1;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    padding-bottom: 22px;
+    box-sizing: border-box;
+}
+
+.tz .tz-pay-bar i {
+    display: block;
+    width: 100%;
+    max-width: 44px;
+    min-height: 2px;
+    border-radius: 8px 8px 2px 2px;
+    background: var(--tz-acc);
+}
+
+.tz .tz-pay-barv {
+    font-family: 'Barlow', 'Inter', sans-serif;
+    font-style: italic;
+    font-weight: 700;
+    font-size: 15px;
+    font-variant-numeric: tabular-nums;
+}
+
+.tz .tz-pay-barl {
+    position: absolute;
+    bottom: 0;
+    font-size: 11px;
+    color: var(--tz-mut);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.tz .tz-pay-formrows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.tz .tz-pay-paylist {
+    border-top: 1px solid var(--tz-inset-line);
+    padding-top: 6px;
 }

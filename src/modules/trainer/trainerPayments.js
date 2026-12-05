@@ -5,10 +5,22 @@ import { plural } from './trainerModel.js';
 
 export const DEFAULT_PRICES = {
     hourRate: 15000, dueDays: 0, hoursMode: 'session', packs: [], cancelHours: 24, cancelFee: 'full',
+    remind: { blikPhone: '', account: '', signature: 'Twój trener' },
 };
 
 const MAX_GROSZE = 10_000_000;
 const isInt = (n) => Number.isInteger(n);
+
+// Dane do przypomnień: przycięte napisy, w razie braku wartości domyślne.
+export function normalizeRemind(remind) {
+    const r = remind && typeof remind === 'object' ? remind : {};
+    const text = (v, fallback) => (typeof v === 'string' && v.trim() ? v.trim() : fallback);
+    return {
+        blikPhone: text(r.blikPhone, ''),
+        account: text(r.account, ''),
+        signature: text(r.signature, DEFAULT_PRICES.remind.signature),
+    };
+}
 
 export function priceList(settings) {
     const b = settings?.billing && typeof settings.billing === 'object' ? settings.billing : {};
@@ -24,8 +36,8 @@ export function priceList(settings) {
         packs,
         cancelHours: pick(b.cancelHours, [12, 24, 48], d.cancelHours),
         cancelFee: pick(b.cancelFee, ['full', 'half', 'free'], d.cancelFee),
+        remind: normalizeRemind(b.remind),
     };
-    if (b.remind !== undefined) prices.remind = b.remind; // etap 2
     return prices;
 }
 
@@ -166,7 +178,8 @@ export function nextPeriodStart(start, period) {
     return toIso(new Date(d.getFullYear(), d.getMonth() + 1, 1));
 }
 
-export function syncCharges({ billing, sessions, charges, prices, today, newId, now }) {
+// skipFlat: nie zakładaj nowych pozycji ryczałtu (np. klient w archiwum); sesje liczą się jak zawsze.
+export function syncCharges({ billing, sessions, charges, prices, today, newId, now, skipFlat }) {
     if (!billing) return [];
     const created = [];
     const all = [...(charges || [])];
@@ -174,7 +187,7 @@ export function syncCharges({ billing, sessions, charges, prices, today, newId, 
 
     if (billing.mode === 'flat') {
         const flat = billing.flat;
-        if (!flat || !parseDate(flat.from)) return [];
+        if (skipFlat || !flat || !parseDate(flat.from)) return [];
         const have = new Set(all.filter((c) => c.type === 'flat').map((c) => c.period));
         const last = periodOf(today, flat.period).start;
         for (let start = periodOf(flat.from, flat.period).start; start <= last; start = nextPeriodStart(start, flat.period)) {
@@ -356,10 +369,59 @@ export function undoEffect(payment, charges, payments) {
     return n;
 }
 
+// Skutek cofnięcia wpłaty po ponownym rozdaniu nadpłaty (tak jak zrobi to ekran):
+// reopened = pozycje, które naprawdę zostaną do zapłaty, coveredByCredit = pozycje od razu
+// pokryte inną nadpłatą, creditLost = część tej wpłaty, która była „na plus”.
+export function undoPreview(payment, charges, payments) {
+    const rest = (payments || []).filter((p) => p.id !== payment.id);
+    const changed = applyCreditToOpen(charges, rest);
+    const after = rest.map((p) => changed.find((x) => x.id === p.id) || p);
+    let reopened = 0;
+    let coveredByCredit = 0;
+    for (const a of payment.allocations || []) {
+        const c = (charges || []).find((x) => x.id === a.chargeId);
+        if (!c || c.deleted || isOpen(c, payments) || !isOpen(c, rest)) continue;
+        if (isOpen(c, after)) reopened++; else coveredByCredit++;
+    }
+    return { reopened, coveredByCredit, creditLost: Math.max(0, payment.amount - sumAlloc(payment)) };
+}
+
+// Zdania o skutku cofnięcia (puste, gdy nic się nie zmienia).
+export function undoSentences({ reopened, coveredByCredit, creditLost }) {
+    const items = (n) => plural(n, 'pozycja', 'pozycje', 'pozycji');
+    const few = (n) => { const a = Math.abs(n); return a % 10 >= 2 && a % 10 <= 4 && !(a % 100 >= 12 && a % 100 <= 14); };
+    const out = [];
+    if (reopened) out.push(`Do zapłaty ${few(reopened) ? 'wrócą' : 'wróci'} ${items(reopened)}.`);
+    if (coveredByCredit) out.push(`Nadpłata od razu pokryje ${coveredByCredit === 1 ? '1 pozycję' : items(coveredByCredit)}.`);
+    if (creditLost) out.push(`Zniknie też ${formatZl(creditLost)} na plus.`);
+    return out;
+}
+
+// Data bez roku (d.m); z rokiem (d.m.rrrr), gdy to nie bieżący rok.
+export const dmy = (iso, today) => {
+    const d = parseDate(iso);
+    return d && today && d.getFullYear() !== parseDate(today).getFullYear() ? `${dm(iso)}.${d.getFullYear()}` : dm(iso);
+};
+
 export function lastPaymentFor(chargeId, payments) {
     const list = (payments || []).filter((p) => (p.allocations || []).some((a) => a.chargeId === chargeId && a.amount > 0));
     return list.sort((a, b) => paymentOrder(b, a))[0] || null;
 }
+
+// Co pokryła wpłata: pozycje (od najstarszej) z kwotami i część, która została „na plus”.
+// Przydział do pozycji, której już nie ma, nie trafia na listę, ale nie zostaje też „na plus”.
+export function paymentLines(payment, charges) {
+    const lines = [];
+    for (const a of payment.allocations || []) {
+        const charge = (charges || []).find((c) => c.id === a.chargeId && !c.deleted);
+        if (charge && a.amount > 0) lines.push({ charge, amount: a.amount });
+    }
+    lines.sort((x, y) => dueOrder(x.charge, y.charge));
+    return { lines, credit: Math.max(0, payment.amount - sumAlloc(payment)) };
+}
+
+// Wpłaty od najnowszej: data malejąco, potem czas zapisu malejąco.
+export const paymentsNewestFirst = (payments) => [...(payments || [])].sort((a, b) => paymentOrder(b, a));
 
 // ---------- Terminy i statusy ----------
 
@@ -367,7 +429,7 @@ const dayNumber = (iso) => {
     const d = parseDate(iso);
     return d ? Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) : NaN;
 };
-const dm = (iso) => { const d = parseDate(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
+export const dm = (iso) => { const d = parseDate(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 
 // days = dziś minus termin (dodatnie: po terminie).
 export function dueLabel(due, today) {
@@ -391,8 +453,8 @@ export function clientStatus(charges, payments, today) {
 // ---------- Opisy pozycji ----------
 
 const WEEKDAYS = ['nd', 'pn', 'wt', 'śr', 'cz', 'pt', 'sb'];
-const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
-const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
+export const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
+export const MONTHS_LOC = ['styczniu', 'lutym', 'marcu', 'kwietniu', 'maju', 'czerwcu', 'lipcu', 'sierpniu', 'wrześniu', 'październiku', 'listopadzie', 'grudniu'];
 
 const isWeekPeriod = (c) => /-W\d+$/.test(c.period || '');
 

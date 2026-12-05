@@ -18,6 +18,7 @@ import { registerProgressScreen } from './progressScreen.js';
 import { registerWorkoutScreens } from './workoutScreens.js';
 import { registerBillingScreen } from './billingScreen.js';
 import { registerPaymentsScreen } from './paymentsScreen.js';
+import { registerPaymentsOverviewScreens } from './paymentsOverviewScreen.js';
 import { loadSections, effectiveSections, isTrainerOnly, applySections } from '../trainerSections.js';
 import { createVault } from '../trainerVault.js';
 import { deviceKeyStore } from '../trainerDeviceKey.js';
@@ -37,7 +38,7 @@ const TAB_ID = 'trainer-zone';
 
 // Pasek wydania 1. Terminy i Finanse dojdą w wydaniu 3.
 const NAV = [
-    { route: 'clients', label: 'Klienci', icon: 'users', match: (r) => r === 'clients' || r === 'client' || r.startsWith('client-') },
+    { route: 'clients', label: 'Klienci', icon: 'users', match: (r) => r === 'clients' || r === 'client' || r.startsWith('client-') || r === 'payments' || r === 'payments-month' },
     { route: 'workout', label: 'Kreator', icon: 'timer', match: (r) => r === 'workout' || r.startsWith('workout-') },
     { route: 'settings', label: 'Ustawienia', icon: 'settings', match: (r) => r === 'settings' || r.startsWith('settings-') },
 ];
@@ -576,6 +577,7 @@ export function init() {
     registerWorkoutScreens(register);
     registerBillingScreen(register);
     registerPaymentsScreen(register);
+    registerPaymentsOverviewScreens(register);
     if (access.isTestMode() && new URLSearchParams(location.search).has('tz-probka')) {
         register('__probka', renderProbe);
     }

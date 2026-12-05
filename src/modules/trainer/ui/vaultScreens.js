@@ -112,10 +112,15 @@ export async function busy(button, ctx, fn) {
 }
 
 // „Nigdy”: klucz zostaje na tym urządzeniu i Strefa otwiera się bez hasła; inny wybór go usuwa.
+// Nieudany zapis klucza widać od razu (komunikat), bo inaczej Strefa po zamknięciu aplikacji bez słowa pyta o hasło.
 export function syncDeviceKey(ctx, never) {
-    if (!ctx.vault.rememberDevice) return Promise.resolve();
+    if (!ctx.vault.rememberDevice) return Promise.resolve(true);
     const p = never ? ctx.vault.rememberDevice() : ctx.vault.forgetDevice();
-    return p.catch((e) => console.error('[Strefa trenera] klucz na urządzeniu:', e && e.message));
+    return p.then(() => true, (e) => {
+        console.error('[Strefa trenera] klucz na urządzeniu:', e && e.message);
+        if (never && ctx.toast) ctx.toast('Nie udało się zapamiętać Strefy na tym telefonie. Po zamknięciu aplikacji będzie potrzebne hasło.');
+        return false;
+    });
 }
 
 // Czas autoblokady z ustawień Strefy obowiązuje po każdym odblokowaniu.

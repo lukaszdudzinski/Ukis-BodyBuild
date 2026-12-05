@@ -1,5 +1,29 @@
 [
   {
+    "version": "v2026.12.4.05",
+    "date": "2026-12-04",
+    "changes": [
+      "📊 Płatności: wszyscy — ile jest do zapłaty u wszystkich klientów, kto jest po terminie i ile wpłynęło w miesiącu; karta i plakietki płatności na liście klientów",
+      "🗓️ Podsumowanie miesiąca: należne i zapłacone, treningi i godziny, wpłaty według formy i lista wszystkich wpłat; gotowy tekst do udostępnienia",
+      "✉️ Przypomnienie o płatności: gotowy tekst z kwotami do wysłania SMS-em, komunikatorem albo e-mailem — wysyłasz sam, jednym dotknięciem"
+    ]
+  },
+  {
+    "version": "v2026.12.4.04",
+    "date": "2026-12-04",
+    "changes": [
+      "🧾 Płatności klienta: karta „Wpłaty” z pełną historią — każdą wpłatę można cofnąć, także tę, która poszła na plus albo opłaciła trening częściowo",
+      "↩️ Komunikat z „Cofnij” na całą szerokość ekranu; po cofnięciu wpłaty nadpłata od razu rozlicza otwarte treningi"
+    ]
+  },
+  {
+    "version": "v2026.12.4.03",
+    "date": "2026-12-04",
+    "changes": [
+      "🔓 Strefa trenera: przy autoblokadzie „Nigdy” telefon pewniej zapamiętuje Strefę, więc po zamknięciu aplikacji nie pyta o hasło. Gdy zapamiętanie się nie uda, zobaczysz komunikat."
+    ]
+  },
+  {
     "version": "v2026.12.4.02",
     "date": "2026-12-04",
     "changes": [

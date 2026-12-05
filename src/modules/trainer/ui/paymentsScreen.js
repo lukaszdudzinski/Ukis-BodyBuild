@@ -2,21 +2,22 @@
 // „Przyjmij wpłatę”, rozliczone z cofaniem. Stan zaznaczenia trzyma ekran; po każdym zapisie
 // rysujemy go od nowa z sejfu. Wszystkie zapisy i usunięcia wpłat idą przez enqueue.
 import { h, icon } from './dom.js';
-import { paySheet, receiveSheet, settledSheet } from './paymentsSheets.js';
+import { paySheet, receiveSheet, settledSheet, paymentSheet } from './paymentsSheets.js';
 import { addSheet, editSheet } from './paymentsEditSheets.js';
+import { reminderSheet } from './reminderSheet.js';
 import {
     formatZl, formatHours, FORMS, openCharges, settledCharges, owed, creditOf, remaining, paidOf, lastPaymentFor,
-    dueLabel, clientStatus, chargeTitle, chargeSub, flatMonthInfo, clientRate, packUsage,
+    priceList, dueLabel, clientStatus, paymentLines, paymentsNewestFirst, dmy, dm, applyCreditToOpen, chargeTitle, chargeSub, flatMonthInfo, clientRate, packUsage,
 } from '../trainerPayments.js';
-import { enqueue, loadClientPayments, syncClient } from '../trainerPaymentsStore.js';
-import { toIso, parseDate } from '../trainerPlan.js';
+import { enqueue, loadClientPayments, saveRecords, syncClient } from '../trainerPaymentsStore.js';
+import { toIso } from '../trainerPlan.js';
 import { plural } from '../trainerModel.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 const FORM_ICONS = { cash: 'banknote', bank: 'landmark', blik: 'smartphone' };
 const SETTLED_LIMIT = 20;
+const PAYMENTS_LIMIT = 20;
 const fullName = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
-const dm = (iso) => { const d = parseDate(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 const pill = (kind, text, ...extra) => h('span', { class: `tz-pay-pill tz-pay-${kind}` }, ...extra, text);
 
 function rateLine(billing, prices, ctx, client) {
@@ -42,6 +43,7 @@ async function renderPayments(root, params, ctx) {
 
     const sel = new Set();
     let showAll = false;
+    let showAllPays = false;
     const today = toIso(new Date());
 
     // Ołówek: zmiana kwoty, zniżka, gratis, godziny i usunięcie pozycji. Wołają go „Zmień kwotę” przy
@@ -61,10 +63,17 @@ async function renderPayments(root, params, ctx) {
     // Po zapisie albo cofnięciu: czyścimy zaznaczenie i rysujemy ekran z sejfu.
     function refresh() { sel.clear(); if (root.isConnected) paint(); }
 
+    // Zwraca usuniętą wpłatę albo null, gdy jej już nie było (świeży odczyt w kolejce).
     async function removePayment(find) {
-        await enqueue(async () => {
+        return enqueue(async () => {
             const p = find(loadClientPayments(ctx, clientId));
-            if (p && ctx.vault.get(p.id)) await ctx.vault.remove(p.id);
+            if (!p || !ctx.vault.get(p.id)) return null;
+            await ctx.vault.remove(p.id);
+            // Zwolniona kwota i cudza nadpłata od razu pokrywają otwarte pozycje (bez syncClient: jesteśmy w kolejce).
+            const d = loadClientPayments(ctx, clientId);
+            const changed = applyCreditToOpen(d.charges, d.payments);
+            if (changed.length) await saveRecords(ctx, changed);
+            return p;
         });
     }
 
@@ -74,14 +83,7 @@ async function renderPayments(root, params, ctx) {
         ctx.toast(`Zapisano wpłatę ${formatZl(pay.amount)}.`, {
             action: {
                 label: 'Cofnij',
-                onClick: async () => {
-                    try { await removePayment((d) => d.payments.find((p) => p.id === pay.id)); } catch (e) {
-                        console.error('[Strefa trenera] cofnięcie wpłaty:', e && e.message);
-                        ctx.toast(SAVE_FAILED);
-                        return;
-                    }
-                    refresh();
-                },
+                onClick: () => undoPayment((d) => d.payments.find((p) => p.id === pay.id)),
             },
         });
     }
@@ -136,19 +138,44 @@ async function renderPayments(root, params, ctx) {
             h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: onAdd }, icon('plus'), 'Dopisz trening z pakietu'));
     }
 
-    async function openSettled(c) {
-        if (c.amount === 0) { onEditCharge(c); return; }
-        const d = loadClientPayments(ctx, clientId);
-        const res = await settledSheet(ctx, { client: d.client, charge: c, payments: d.payments, charges: d.charges });
-        if (res !== 'undo') return;
-        try { await removePayment((fresh) => lastPaymentFor(c.id, fresh.payments)); } catch (e) {
+    // Wspólne cofnięcie wpłaty (z rozliczonej pozycji i z karty „Wpłaty”): świeży odczyt w kolejce.
+    async function undoPayment(find) {
+        let removed;
+        try { removed = await removePayment(find); } catch (e) {
             console.error('[Strefa trenera] cofnięcie wpłaty:', e && e.message);
             ctx.toast(SAVE_FAILED);
             return;
         }
         refresh();
-        ctx.toast('Wpłata cofnięta.');
+        ctx.toast(removed ? `Cofnięto wpłatę ${formatZl(removed.amount)}.` : 'Tej wpłaty już nie ma.');
     }
+
+    async function openSettled(c) {
+        if (c.amount === 0) { onEditCharge(c); return; }
+        const d = loadClientPayments(ctx, clientId);
+        const payId = await settledSheet(ctx, { client: d.client, charge: c, payments: d.payments, charges: d.charges });
+        if (!payId) return;
+        await undoPayment((fresh) => fresh.payments.find((x) => x.id === payId));
+    }
+
+    async function openPayment(p) {
+        const d = loadClientPayments(ctx, clientId);
+        const fresh = d.payments.find((x) => x.id === p.id);
+        if (!fresh) { paint(); return; }
+        const res = await paymentSheet(ctx, { payment: fresh, charges: d.charges, payments: d.payments });
+        if (res !== 'undo') return;
+        await undoPayment((fresh) => fresh.payments.find((x) => x.id === p.id));
+    }
+
+    const paymentRow = (p, d) => {
+        const { lines, credit } = paymentLines(p, d.charges);
+        const n = lines.length;
+        const sub = [n ? `na ${n === 1 ? '1 pozycję' : plural(n, 'pozycja', 'pozycje', 'pozycji')}` : '', credit ? `na plus ${formatZl(credit)}` : ''].filter(Boolean).join(' · ');
+        return h('button', { type: 'button', class: 'tz-pay-wp', onclick: () => openPayment(p) },
+            h('span', { class: 'tz-pay-mark' }, icon(FORM_ICONS[p.form] || 'banknote')),
+            h('span', { class: 'tz-pay-what' }, h('b', {}, `${dmy(p.date, today)} · ${FORMS[p.form] || ''}`), sub ? h('small', {}, sub) : null),
+            h('span', { class: 'tz-pay-amt' }, h('b', {}, formatZl(p.amount))));
+    };
 
     function paint(focusId) {
         if (!root.isConnected) return; // po blokadzie Strefy sejf jest zamknięty
@@ -175,7 +202,12 @@ async function renderPayments(root, params, ctx) {
                 h('span', { class: `tz-pay-pill tz-pay-status tz-pay-${status.kind === 'credit' ? 'ok' : status.kind}` }, status.text)),
             rateLine(billing, prices, ctx, client),
             h('button', { type: 'button', class: 'btn tz-pay-wide', onclick: async () => saved(await receiveSheet(ctx, { client, charges, payments })) },
-                icon('banknote'), 'Przyjmij wpłatę'));
+                icon('banknote'), 'Przyjmij wpłatę'),
+            due > 0 ? h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => {
+                const fresh = loadClientPayments(ctx, clientId);
+                const settings = ctx.vault.list('trainer_settings')[0] || {};
+                reminderSheet(ctx, { client: fresh.client, charges: fresh.charges, payments: fresh.payments, remind: priceList(settings).remind });
+            } }, icon('send'), 'Przypomnij') : null);
 
         let flatNote = null;
         if (billing.mode === 'flat') {
@@ -206,9 +238,16 @@ async function renderPayments(root, params, ctx) {
             h('div', { class: 'tz-pay-list' }, shown.map((c) => settledRow(c, d))),
             settled.length > shown.length ? h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => { showAll = true; paint(); } }, 'Pokaż wszystkie') : null) : null;
 
+        const history = paymentsNewestFirst(payments);
+        const shownPays = showAllPays ? history : history.slice(0, PAYMENTS_LIMIT);
+        const pays = history.length ? h('section', { class: 'card tz-stack tz-tight' },
+            h('h3', { class: 'hd' }, 'Wpłaty'),
+            h('div', { class: 'tz-pay-list' }, shownPays.map((p) => paymentRow(p, d))),
+            history.length > shownPays.length ? h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => { showAllPays = true; paint(); } }, 'Pokaż wszystkie') : null) : null;
+
         const main = root.closest('.tz-main');
         const top0 = main ? main.scrollTop : 0;
-        root.replaceChildren(...[top, packCard, list, bar, done].filter(Boolean));
+        root.replaceChildren(...[top, packCard, list, bar, done, pays].filter(Boolean));
         if (main) main.scrollTop = top0;
         if (focusId) root.querySelector(`[data-id="${focusId}"]`)?.focus();
     }

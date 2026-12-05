@@ -4,7 +4,7 @@ import { h, icon } from './dom.js';
 import { openSheet } from './sheet.js';
 import {
     formatZl, parseZl, FORMS, openCharges, owed, remaining, allocateFifo, payCharges, receivePayment,
-    undoEffect, lastPaymentFor, chargeTitle, chargeWhen,
+    undoPreview, undoSentences, dmy, lastPaymentFor, chargeTitle, chargeWhen, paymentLines, dm,
 } from '../trainerPayments.js';
 import { enqueue, loadClientPayments, saveRecords, newId } from '../trainerPaymentsStore.js';
 import { toIso, parseDate, addDays } from '../trainerPlan.js';
@@ -12,9 +12,7 @@ import { plural } from '../trainerModel.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 const FORM_ICONS = { cash: 'banknote', bank: 'landmark', blik: 'smartphone' };
-const dm = (iso) => { const d = parseDate(iso); return `${d.getDate()}.${d.getMonth() + 1}`; };
 const fullName = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
-const items = (n) => plural(n, 'pozycja', 'pozycje', 'pozycji');
 
 // Kafelki formy płatności (aria-pressed); zwraca { el, update }.
 export function formTiles(st, onChange) {
@@ -186,7 +184,7 @@ export function receiveSheet(ctx, { client, charges, payments }) {
     });
 }
 
-// „Zapłacona pozycja”: zwraca 'undo' po „Cofnij wpłatę” albo null. Samo cofnięcie robi ekran.
+// „Zapłacona pozycja”: zwraca id pokazanej wpłaty po „Cofnij wpłatę” albo null. Samo cofnięcie robi ekran.
 export function settledSheet(ctx, { client, charge, payments, charges }) {
     const pay = lastPaymentFor(charge.id, payments);
     return openSheet(ctx, {
@@ -197,12 +195,35 @@ export function settledSheet(ctx, { client, charge, payments, charges }) {
                 body.append(h('p', { class: 'sub' }, `${chargeWhen(charge)} · ${formatZl(charge.amount)} · ${fullName(client)}`));
                 return;
             }
-            const n = undoEffect(pay, charges, payments);
+            const effect = undoSentences(undoPreview(pay, charges, payments));
             const differs = pay.amount !== charge.amount;
             body.append(
                 h('p', { class: 'sub' }, `${chargeWhen(charge)} · ${formatZl(charge.amount)} · ${FORMS[pay.form] || ''} · zapłacone ${dm(pay.date)}`),
-                h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => close('undo') }, icon('undo'), differs ? `Cofnij wpłatę ${formatZl(pay.amount)}` : 'Cofnij wpłatę'),
-                h('p', { class: 'mut' }, `${differs ? `Cofnie całą wpłatę ${formatZl(pay.amount)}. ` : ''}${n ? `Do zapłaty wróci ${items(n)}.` : 'Żadna pozycja nie wróci do zapłaty.'}`));
+                h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => close(pay.id) }, icon('undo'), differs ? `Cofnij wpłatę ${formatZl(pay.amount)}` : 'Cofnij wpłatę'),
+                h('p', { class: 'mut' }, `${differs ? `Cofnie całą wpłatę ${formatZl(pay.amount)}. ` : ''}${effect.length ? effect.join(' ') : 'Żadna pozycja nie wróci do zapłaty.'}`));
+        },
+    });
+}
+
+// „Wpłata {kwota}”: co pokryła i „Cofnij wpłatę”; zwraca 'undo' albo null. Cofnięcie robi ekran
+// (tą samą funkcją co przy rozliczonej pozycji), bo wpłata może nie mieć rozliczonej pozycji.
+export function paymentSheet(ctx, { payment, charges, payments }) {
+    const { lines, credit } = paymentLines(payment, charges);
+    const effectLines = undoSentences(undoPreview(payment, charges, payments));
+    const today = toIso(new Date());
+    return openSheet(ctx, {
+        label: `Wpłata ${formatZl(payment.amount)}`,
+        title: `Wpłata ${formatZl(payment.amount)}`,
+        build: (body, close) => {
+            const effect = effectLines.join(' ');
+            body.append(...[
+                h('p', { class: 'sub' }, `${dmy(payment.date, today)} · ${FORMS[payment.form] || ''}`),
+                lines.length || credit ? h('div', { class: 'tz-pay-lines' },
+                    lines.map((l) => h('div', { class: 'tz-pay-line' }, `${chargeWhen(l.charge)} · ${chargeTitle(l.charge)}: ${formatZl(l.amount)}`)),
+                    credit ? h('div', { class: 'tz-pay-line' }, `Na plus: ${formatZl(credit)}`) : null) : null,
+                effect ? h('p', { class: 'mut' }, effect) : null,
+                h('button', { type: 'button', class: 'ghost tz-pay-wide', onclick: () => close('undo') }, icon('undo'), 'Cofnij wpłatę'),
+            ].filter(Boolean));
         },
     });
 }

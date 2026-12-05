@@ -123,6 +123,8 @@ export const ICONS = {
     smartphone: [['rect', { width: 14, height: 20, x: 5, y: 2, rx: 2 }], ['path', { d: 'M12 18h.01' }]],
     package: [['path', { d: 'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z' }], ['path', { d: 'm3.3 7 8.7 5 8.7-5' }], ['path', { d: 'M12 22V12' }]],
     'calendar-x': [['rect', { width: 18, height: 18, x: 3, y: 4, rx: 2 }], ['path', { d: 'M16 2v4M8 2v4M3 10h18' }], ['path', { d: 'm14 14-4 4M10 14l4 4' }]],
+    send: [['path', { d: 'm22 2-7 20-4-9-9-4Z' }], ['path', { d: 'M22 2 11 13' }]],
+    'message-circle': [['path', { d: 'M7.9 20A9 9 0 1 0 4 16.1L2 22Z' }]],
     undo: [['path', { d: 'M9 14 4 9l5-5' }], ['path', { d: 'M4 9h10.5a5.5 5.5 0 0 1 0 11H11' }]],
     kettlebell: [['path', { d: 'M8.5 8.5a3.5 3.5 0 0 1 7 0' }], ['circle', { cx: 12, cy: 15, r: 6 }]],
 };

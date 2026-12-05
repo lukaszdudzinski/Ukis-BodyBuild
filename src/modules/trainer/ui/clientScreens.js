@@ -12,6 +12,8 @@ import { planTileSub } from './planScreens.js';
 import { sessionCard } from './sessionScreen.js';
 import { progressTileSub } from './progressScreen.js';
 import { formatZl, owed, creditOf } from '../trainerPayments.js';
+import { loadAllPayments, resumeFlatAfterArchive } from '../trainerPaymentsStore.js';
+import { listCard, listBadge } from '../trainerPaymentsSummary.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 
@@ -67,6 +69,15 @@ function renderList(root, params, ctx) {
     const weekSessions = finishedSessions(ctx.vault.list('session'))
         .filter((s) => activeIds.has(s.clientId) && s.date >= monday && s.date <= sunday).length;
 
+    // Płatności tylko z sejfu, bez synchronizacji: lista ma otwierać się od razu.
+    const today = toIso(new Date());
+    const payData = loadAllPayments(ctx);
+    const payCard = listCard(payData, today);
+    const payBadge = (c) => {
+        const b = listBadge(payData, c, today);
+        return b ? h('span', { class: `tz-pay-pill tz-pay-${b.kind}` }, b.text) : null;
+    };
+
     const listBox = h('div', { class: 'tz-stack' });
     const search = h('input', { class: 'in', type: 'search', 'aria-label': 'Szukaj klienta', placeholder: 'Szukaj klienta', autocomplete: 'off' });
     const tabActive = h('button', { type: 'button', class: 'tab', role: 'tab' }, 'Aktywni');
@@ -91,7 +102,10 @@ function renderList(root, params, ctx) {
                 h('span', { class: 'tz-client-main' },
                     h('span', { class: 'tz-client-name' }, fullName(c)),
                     h('span', { class: 'mut' }, [age !== null ? `${age} lat` : null, goalSummary(ctx, c)].filter(Boolean).join(' · '))),
-                hasInterview(ctx, c.id) ? null : h('span', { class: 'hi tz-badge' }, 'wywiad'));
+                // Plakietki jedna pod drugą: nazwisko dostaje całą resztę szerokości i nie łamie się w słowie.
+                h('span', { class: 'tz-client-badges' },
+                    hasInterview(ctx, c.id) ? null : h('span', { class: 'hi tz-badge' }, 'wywiad'),
+                    payBadge(c)));
         })));
     };
 
@@ -109,8 +123,20 @@ function renderList(root, params, ctx) {
                 h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('client-edit', {}) }, icon('plus'), 'Klient')),
             search,
             h('div', { class: 'tabs', role: 'tablist' }, tabActive, tabArchive)),
+        payCard.show ? h('button', { type: 'button', class: 'card tz-pay-listcard', 'aria-label': payCardLabel(payCard), onclick: () => ctx.show('payments') },
+            h('span', { class: 'tz-between' },
+                h('span', { class: 'tz-pay-listhd' }, icon('wallet'), h('span', { class: 'hd' }, 'Płatności')),
+                icon('chevron-right')),
+            h('span', { class: 'tz-between tz-pay-listfoot' },
+                h('span', {}, h('span', { class: 'mut' }, 'Do zapłaty'), h('span', { class: 'tz-pay-big' }, formatZl(payCard.totalOwed))),
+                payCard.lateClients > 0 ? h('span', { class: 'tz-pay-pill tz-pay-late' }, `${payCard.lateClients} po terminie`) : null)) : null,
         listBox));
     paint();
+}
+
+// Opis karty dla czytników ekranu: ten sam komplet danych co na ekranie.
+function payCardLabel(c) {
+    return `Płatności, do zapłaty ${formatZl(c.totalOwed)}${c.lateClients > 0 ? `, ${c.lateClients} po terminie` : ''}`;
 }
 
 function field(label, control) {
@@ -291,6 +317,10 @@ function renderCard(root, params, ctx) {
         item('archive', c.archived ? 'Przywróć' : 'Archiwizuj', async () => {
             try {
                 await ctx.vault.put({ ...c, archived: !c.archived });
+                if (c.archived) {
+                    // Ryczałt po powrocie liczy się od bieżącego okresu; błąd nie blokuje przywrócenia.
+                    try { await resumeFlatAfterArchive(ctx, c.id); } catch (e) { console.error('[Strefa trenera] ryczałt po powrocie:', e && e.message); }
+                }
                 ctx.toast(c.archived ? 'Klient przywrócony.' : 'Klient w archiwum.');
                 ctx.show('clients', { tab: c.archived ? 'active' : 'archive' }, { reset: true });
             } catch (e) {

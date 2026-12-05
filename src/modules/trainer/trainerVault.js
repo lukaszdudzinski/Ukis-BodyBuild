@@ -288,7 +288,8 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
       return serial(async () => {
         const check = await encryptJson(key, { check: KEY_CHECK_TEXT });
         await writeMeta(exec, { key_check: JSON.stringify(check) });
-        await deviceStore.save(key);
+        // Surowe bajty jako tekst: Safari na iPhonie nie zawsze zapisuje obiekt CryptoKey w IndexedDB.
+        await deviceStore.save(toB64(new Uint8Array(await crypto.subtle.exportKey('raw', key))));
         return true;
       });
     },
@@ -304,7 +305,15 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
         if (session) return true;
         if (!deviceStore) return false;
         let key = null;
-        try { key = await deviceStore.load(); } catch (e) { return false; }
+        try {
+          const stored = await deviceStore.load();
+          // Tekst (od v2026.12.4.03) albo obiekt CryptoKey zapisany przez v2026.12.4.01–02.
+          key = typeof stored === 'string' && stored
+            ? await crypto.subtle.importKey('raw', fromB64(stored), { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'])
+            : stored;
+        } catch (e) {
+          return false;
+        }
         if (!key) return false;
         const meta = await readMeta(exec);
         try {

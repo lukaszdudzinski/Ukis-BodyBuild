@@ -1,5 +1,5 @@
 // Klucz sejfu zapamiętany na tym urządzeniu przy autoblokadzie „Nigdy” (zgłoszenie właściciela 2026-12-04):
-// Strefa otwiera się bez hasła także po zamknięciu aplikacji. Klucz leży tylko w IndexedDB tej aplikacji,
+// Strefa otwiera się bez hasła także po zamknięciu aplikacji. Klucz (surowe bajty jako tekst base64) leży tylko w IndexedDB tej aplikacji,
 // nie w bazie ani w kopii zapasowej. Wybór innej autoblokady, nowy sejf i wymazanie Strefy go usuwają.
 const DB_NAME = 'ukis-bodybuild-strefa';
 const STORE = 'klucz';
