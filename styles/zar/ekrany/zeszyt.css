@@ -3,7 +3,7 @@
    ZESZYT — kartka dnia (spec 8.3, plansza Zeszyt). Znaczniki: src/components/NotebookComponent.js.
    Kartka w kratkę 18 px, margines 44 px z linią w kolorze motywu, „seria” i numery akcentem.
    Wielkość pisma: --nb-scale (×1,2 / ×1,4 / ×1,6) mnoży pismo, nigdy kratki ani marginesu.
-   --nb-kb: wysokość klawiatury ekranowej (NotebookUI.js), dopełnienie pod listą, żeby wiersz był nad nią.
+   --nb-kb: ile klawiatura zasłania z przewijanego obszaru (NotebookUI.js; na telefonie zwykle 0, bo aplikacja kończy się nad nią), dopełnienie pod listą.
    ============================================================ */
 
 #notebook-dashboard .nb {

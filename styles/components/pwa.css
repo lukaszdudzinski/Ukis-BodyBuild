@@ -163,52 +163,6 @@
     color: #aaa;
 }
 
-.install-guide-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    background-color: rgba(255, 255, 255, 0.05);
-    padding: 15px;
-    border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: all 0.3s ease;
-}
-
-.install-guide-header:hover {
-    background-color: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
-}
-
-.install-guide-header h4 {
-    margin: 0 !important;
-    border: none !important;
-    padding: 0 !important;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    font-size: 1em;
-    /* Match settings labels */
-}
-
-.install-guide-content {
-    display: none;
-    margin-top: 0;
-    /* Remove top margin, attach to header */
-    animation: slideDown 0.3s ease;
-    background-color: rgba(0, 0, 0, 0.2);
-    border-radius: 0 0 8px 8px;
-    /* Rounded bottom only */
-    padding: 15px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    border-top: none;
-    /* Connect to header */
-}
-
-.install-guide-content.expanded {
-    display: block;
-}
-
 @keyframes fadeIn {
     from {
         opacity: 0;

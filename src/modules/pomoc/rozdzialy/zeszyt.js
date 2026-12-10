@@ -1,0 +1,159 @@
+// Rozdział pomocy: Zeszyt. Obrazy w img/pomoc/.
+
+const zrzut = (plik, opis, podpis) => ({ typ: 'obraz', obraz: { plik, opis, ...(podpis ? { podpis } : {}) } });
+
+export default {
+    id: 'zeszyt',
+    tytul: 'Zeszyt',
+    opis: 'Prosty zapis treningu, jak w papierowym zeszycie',
+    ikona: 'notebook',
+    sciezka: 'Dolny pasek → ikona zeszytu (trzecia od lewej)',
+    wstep: [
+        { typ: 'akapit', tekst: 'Zeszyt to kartka na każdy dzień. Wpisujesz ćwiczenia, a przy nich serie: ile powtórzeń i ile kilogramów. Nic więcej.' },
+        { typ: 'akapit', tekst: 'Zakładka **Trening** prowadzi Cię przez sesję. Zeszyt służy tylko do zapisywania, więc wpisujesz w nim trening w trakcie albo po fakcie.' }
+    ],
+    sekcje: [
+        {
+            id: 'kartka',
+            tytul: 'Otwórz kartkę i wybierz dzień',
+            bloki: [
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Na dolnym pasku dotknij ikony zeszytu (trzecia od lewej). Opis tej ikony dla czytników ekranu brzmi „Zeszyt”.', obraz: { plik: 'zeszyt-01-pasek.webp', opis: 'Dolny pasek aplikacji z podświetloną ikoną zeszytu', podpis: 'Ikona Zeszytu na dolnym pasku' } },
+                    { tekst: 'Zobaczysz kartkę w kratkę z dzisiejszą datą, np. „Piątek, 4 grudnia · dziś”. Przy pustej kartce aplikacja pisze: „Zapisz dzisiejszy trening: dodaj pierwsze ćwiczenie.”', obraz: { plik: 'zeszyt-02-pusta.webp', opis: 'Pusta kartka Zeszytu z przyciskami plus ćwiczenie i plus SS oraz kołem zębatym', podpis: 'Pusta kartka na dziś' } }
+                ] },
+                { typ: 'akapit', tekst: '**Inny dzień.** Strzałki po bokach daty przenoszą o jeden dzień do tyłu albo do przodu. Gdy dotkniesz samej daty, otworzy się wybór dnia z kalendarza. Możesz więc dopisać trening z wczoraj albo sprzed tygodnia.' },
+                zrzut('zeszyt-03-dzien.webp', 'Nagłówek Zeszytu ze strzałkami zmiany dnia po bokach daty', 'Strzałki zmiany dnia'),
+                { typ: 'akapit', tekst: 'Każdy dzień ma własną kartkę. Zeszyt otwiera się na dzisiejszej kartce.' }
+            ]
+        },
+        {
+            id: 'cwiczenie',
+            tytul: 'Wpisz ćwiczenie',
+            bloki: [
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij **+ ćwiczenie**. Pojawi się pole **Nazwa ćwiczenia**.' },
+                    { tekst: 'Zacznij pisać nazwę, np. „przysi”. Pod polem pojawią się podpowiedzi.', obraz: { plik: 'zeszyt-04-podpowiedzi.webp', opis: 'Pole nazwy ćwiczenia z wpisanym tekstem przysi i listą podpowiedzi przysiadów', podpis: 'Podpowiedzi nazw ćwiczeń' } },
+                    { tekst: 'Dotknij podpowiedzi. Ćwiczenie od razu trafia na kartkę. Możesz też dokończyć nazwę sam i zatwierdzić klawiszem Enter na klawiaturze.' }
+                ] },
+                { typ: 'akapit', tekst: '**Jak działają podpowiedzi:**' },
+                { typ: 'lista', punkty: [
+                    'Pokazuje się do 6 nazw.',
+                    'Najpierw idą ćwiczenia, które już wpisywałeś (te robione najczęściej są wyżej), potem ćwiczenia z katalogu aplikacji.',
+                    'Wystarczy dowolny kawałek nazwy. Polskie litery nie muszą się zgadzać: „lawka” znajdzie też „ławka”.',
+                    'Szukać możesz też po nazwie angielskiej, np. „bench press”, albo po dawnej nazwie z katalogu. Aplikacja podpowie wtedy zwykłą nazwę.'
+                ] },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Podpowiedź nie jest obowiązkowa. Możesz wpisać własną nazwę, np. „Wiosło na linkach”. Wpisana nazwa też się zapisze.' },
+                { typ: 'akapit', tekst: 'Jeśli wpiszesz ćwiczenie, które już jest na kartce, aplikacja nie zrobi drugiego. Doda kolejną serię do istniejącego.' }
+            ]
+        },
+        {
+            id: 'serie',
+            tytul: 'Wpisz serie',
+            bloki: [
+                { typ: 'akapit', tekst: 'Po dodaniu ćwiczenia aplikacja daje jeden wiersz serii i ustawia w nim kursor. Wiersz ma dwa pola: powtórzenia i ciężar w kilogramach.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Wpisz liczbę powtórzeń, np. 10. Enter przenosi do ciężaru.' },
+                    { tekst: 'Wpisz ciężar, np. 60 albo 62,5. Przecinek i kropka działają tak samo.' },
+                    { tekst: 'Dotknij **+ seria**, żeby dodać kolejny wiersz do ostatnio używanego ćwiczenia.', obraz: { plik: 'zeszyt-05-serie.webp', opis: 'Kartka z dwoma ćwiczeniami i czterema seriami, przycisk plus seria jest podświetlony', podpis: 'Kartka z seriami' } }
+                ] },
+                { typ: 'akapit', tekst: 'Nowa seria ma już wpisaną liczbę powtórzeń z poprzedniej. Zostaje Ci wpisać tylko ciężar. To możesz zmienić w ustawieniach (sekcja „Ustawienia Zeszytu”).' },
+                { typ: 'akapit', tekst: '**Co się zapisze:**' },
+                { typ: 'lista', punkty: [
+                    'Powtórzenia: liczba od 1 do 999.',
+                    'Ciężar: od 0 do 999,9 kg. Puste pole ciężaru zapisze się jako 0 kg.',
+                    'Seria bez powtórzeń nie zapisze się. Traktujemy ją jak szkic.',
+                    'Inne wartości (np. litery) aplikacja zignoruje.'
+                ] },
+                { typ: 'akapit', tekst: 'Przy każdym ćwiczeniu w lewym marginesie stoi napis **seria**, a pod nim numery 1, 2, 3. W superserii w marginesie jest **SS**.' }
+            ]
+        },
+        {
+            id: 'poprawki',
+            tytul: 'Popraw albo usuń',
+            bloki: [
+                { typ: 'akapit', tekst: '**Zmiana liczby albo ciężaru:** dotknij pola i wpisz nową wartość. Zapisze się samo.' },
+                { typ: 'akapit', tekst: '**Zmiana nazwy ćwiczenia:** dotknij nazwy. Otworzy się pole z nazwą. Popraw ją i zatwierdź Enterem albo dotknij podpowiedzi.' },
+                { typ: 'akapit', tekst: '**Usunięcie serii:**' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij małego kosza z prawej strony wiersza serii. Kosz zmieni się w czerwony napis **Usunąć?**.', obraz: { plik: 'zeszyt-06-kosz.webp', opis: 'Wiersz serii z uzbrojonym koszem i czerwonym napisem Usunąć', podpis: 'Kosz czeka na drugie dotknięcie' } },
+                    { tekst: 'W ciągu 3 sekund dotknij **Usunąć?** jeszcze raz. Seria zniknie. Jeśli nie dotkniesz, kosz sam wraca do zwykłego i nic się nie stanie.' }
+                ] },
+                { typ: 'akapit', tekst: '**Usunięcie całego ćwiczenia** (z wszystkimi seriami):' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Przytrzymaj nazwę ćwiczenia przez pół sekundy. Otworzy się menu.', obraz: { plik: 'zeszyt-07-menu.webp', opis: 'Menu po przytrzymaniu nazwy ćwiczenia z pozycjami Połącz z następnym w superserię, Zmień ćwiczenie i Usuń ćwiczenie', podpis: 'Menu po przytrzymaniu nazwy' } },
+                    { tekst: 'Dotknij **Usuń ćwiczenie**. Otworzy się pole nazwy z przyciskiem **Na pewno usunąć?**.' },
+                    { tekst: 'Dotknij **Na pewno usunąć?**. Ćwiczenie zniknie z kartki.' }
+                ] },
+                { typ: 'akapit', tekst: 'To samo zrobisz bez menu: dotknij nazwy ćwiczenia, a potem **Usuń** (dwa razy, tak samo jak wyżej). W menu jest też **Zmień ćwiczenie**.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Zeszyt nie ma przycisku „Cofnij”. Usunięte serie i ćwiczenia nie wrócą, dlatego aplikacja pyta dwa razy.' },
+                { typ: 'akapit', tekst: 'Gdy usuniesz wszystko z kartki, sama kartka też znika z zapisu.' }
+            ]
+        },
+        {
+            id: 'superserie',
+            tytul: 'Superserie (+ SS)',
+            bloki: [
+                { typ: 'akapit', tekst: 'Superseria to dwa ćwiczenia robione na zmianę: seria jednego, seria drugiego, i od nowa. W Zeszycie oznaczają je litery A i B oraz plakietka **Superseria**.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij **+ SS**. Jeśli na kartce jest już ćwiczenie, staje się ono ćwiczeniem A. Jeśli kartka jest pusta, wybierasz oba.' },
+                    { tekst: 'Wybierz ćwiczenie w polu **Ćwiczenie A** albo **Ćwiczenie B**. Działa tak samo jak zwykłe wpisywanie nazwy, z podpowiedziami.' },
+                    { tekst: 'Wpisz serie. Wiersze są po kolei: A, potem B, i tak dla każdej rundy (to jedna seria obu ćwiczeń).', obraz: { plik: 'zeszyt-08-superseria.webp', opis: 'Superseria z ćwiczeniami A i B, jedną rundą i przyciskami plus runda oraz plus ćwiczenie do SS', podpis: 'Superseria z jedną rundą' } },
+                    { tekst: 'Dotknij **+ runda**, aby dodać kolejną serię obu ćwiczeń naraz.' }
+                ] },
+                { typ: 'akapit', tekst: '**Inne sposoby i drobiazgi:**' },
+                { typ: 'lista', punkty: [
+                    '**Połącz z następnym w superserię.** Przytrzymaj nazwę ćwiczenia i wybierz tę pozycję w menu. Ćwiczenie i to zaraz pod nim zrobią razem superserię. Pozycja jest tylko wtedy, gdy następne ćwiczenie jest zwykłe.',
+                    '**+ ćwiczenie do SS** dodaje do bloku trzecie ćwiczenie (C), czwarte itd.',
+                    '**+ seria** dodaje całą rundę superserii, gdy ostatnio używane ćwiczenie jest w superserii. W innym razie dodaje serię do ostatnio używanego zwykłego ćwiczenia.',
+                    'Kosz na końcu rundy usuwa całą rundę (dwa dotknięcia, jak przy serii).',
+                    'Gdy A jest już wpisane, a B jeszcze puste, pod blokiem może pojawić się przycisk **Ostatnio w parze: …**. To ćwiczenie, z którym łączyłeś A ostatnim razem. Dotknij, żeby je wpisać. Czasem obok pojawi się plakietka **antagonistyczna**: to znaczy, że ćwiczenia ćwiczą przeciwne partie mięśni.'
+                ] }
+            ]
+        },
+        {
+            id: 'ustawienia',
+            tytul: 'Ustawienia Zeszytu',
+            bloki: [
+                { typ: 'akapit', tekst: 'Koło zębate leży w prawym górnym rogu kartki. Otwiera arkusz **Ustawienia Zeszytu**.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij koła zębatego.', obraz: { plik: 'zeszyt-09-ustawienia.webp', opis: 'Arkusz Ustawienia Zeszytu z opcjami kopiowania serii i wyborem wielkości pisma Mała, Średnia, Duża', podpis: 'Arkusz Ustawienia Zeszytu' } },
+                    { tekst: 'W części **Nowa seria** zaznacz, co **+ seria** ma przepisywać z poprzedniej serii: **Kopiuj liczbę powtórzeń z poprzedniej serii** (na start włączone) i **Kopiuj ciężar z poprzedniej serii** (na start wyłączone).' },
+                    { tekst: 'W części **Wielkość pisma** wybierz **Mała**, **Średnia** albo **Duża**. Niżej widzisz podgląd, jak to będzie wyglądać.' },
+                    { tekst: 'Zamknij arkusz przyciskiem X (**Zamknij**) albo dotknij ciemnego tła poza arkuszem.' }
+                ] },
+                { typ: 'akapit', tekst: 'Zmiany działają od razu i same się zapamiętują na tym telefonie. Nie ma przycisku „Zapisz”.' },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Robisz serie z tym samym ciężarem? Włącz kopiowanie ciężaru. Wtedy **+ seria** da Ci gotowy wiersz i wystarczy go poprawić, gdy coś się zmieni.' }
+            ]
+        },
+        {
+            id: 'zapis',
+            tytul: 'Zapis i historia kartek',
+            bloki: [
+                { typ: 'akapit', tekst: 'Zeszyt zapisuje sam, kilka dziesiątych sekundy po każdej zmianie. Nie szukaj przycisku „Zapisz”. Stan widzisz nad kartką:' },
+                { typ: 'lista', punkty: [
+                    '**zapisywanie…**: zmiana czeka na zapis;',
+                    '**zapisano** (z ptaszkiem): wszystko jest w pamięci aplikacji;',
+                    '**Nie udało się zapisać. Spróbuj ponownie.**: dotknij tego napisu, a aplikacja ponowi zapis. Wpisane dane zostają na ekranie.'
+                ] },
+                { typ: 'akapit', tekst: 'Zapis idzie też przy wyjściu z aplikacji (np. przy zablokowaniu ekranu), więc nie zgubisz wpisu, gdy telefon się wyłączy.' },
+                { typ: 'akapit', tekst: '**Co dzieje się z danymi.** Każda kartka zapisuje się jako zwykły trening w Twojej aplikacji, o nazwie „Zeszyt”. Dlatego:' },
+                { typ: 'lista', punkty: [
+                    'kartkę znajdziesz w **Historii** (na ekranie głównym kafelek **Historia**), z ikoną zeszytu;',
+                    'serie, powtórzenia i ciężary liczą się też w **Analizie**, razem z treningami z zakładki Trening;',
+                    'Zeszyt nie mierzy czasu, więc przy kartce w polu **Czas** jest „—”.'
+                ] },
+                { typ: 'akapit', tekst: 'Wpis w Historii rozwiniesz dotknięciem. Zobaczysz serie, objętość i przycisk **Otwórz w Zeszycie**. Przeniesie Cię on do kartki z tego dnia, gdzie możesz coś poprawić.' },
+                zrzut('zeszyt-10-historia.webp', 'Rozwinięty wpis Zeszyt w Historii z listą ćwiczeń i przyciskiem Otwórz w Zeszycie', 'Kartka w Historii'),
+                { typ: 'akapit', tekst: 'Kartki z Zeszytu widać też w zakładce **Trening**, gdy wybierzesz dzień, w którym je wpisałeś. Jest tam nazwa **Zeszyt**, liczba ćwiczeń i przyciski **Otwórz w Zeszycie** oraz **Usuń**. Kartki Zeszytu nie są podpowiadane na liście ostatnich treningów do skopiowania.' }
+            ]
+        }
+    ],
+    pytania: [
+        { p: 'Czym Zeszyt różni się od Treningu?', o: 'Trening prowadzi Cię przez sesję. Zeszyt tylko zapisuje to, co zrobiłeś, jak papierowy zeszyt: ćwiczenie, serie, powtórzenia i kilogramy.' },
+        { p: 'Nie widzę przycisku „Zapisz”. Czy mój trening się zapisał?', o: 'Tak, jeśli nad kartką widzisz **zapisano**. Zeszyt zapisuje sam po każdej zmianie. Jeśli widzisz **Nie udało się zapisać**, dotknij tego napisu.' },
+        { p: 'Zrobiłem trening wczoraj. Czy mogę go wpisać dziś?', o: 'Tak. Dotknij lewej strzałki przy dacie albo samej daty i wybierz dzień. Kartka z tamtego dnia trafi do Historii pod właściwą datą.' },
+        { p: 'Dodałem serię i nie widzę jej w Historii.', o: 'Seria bez wpisanych powtórzeń to szkic i nie zapisuje się. Wpisz powtórzenia, a po napisie **zapisano** zajrzyj do Historii.' },
+        { p: 'Usunąłem ćwiczenie przez pomyłkę. Czy da się je odzyskać?', o: 'Nie, Zeszyt nie ma cofania. Dopisz ćwiczenie od nowa przez **+ ćwiczenie**.' },
+        { p: 'Mam już dwa ćwiczenia i chcę z nich zrobić superserię.', o: 'Przytrzymaj nazwę pierwszego z nich i wybierz **Połącz z następnym w superserię**. Ćwiczenia muszą stać na kartce jedno pod drugim.' }
+    ]
+};

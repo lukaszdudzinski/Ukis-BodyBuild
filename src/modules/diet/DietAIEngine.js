@@ -1,3 +1,4 @@
+import { assertAiConsent } from '../ai/aiConsent.js';
 const OVERLOAD_MSG = "Serwery Google AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
 const QUOTA_MSG = "Darmowy limit zapytań AI został wyczerpany na dziś. Wróć i spróbuj ponownie jutro!";
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
@@ -83,6 +84,7 @@ export const DietAIEngine = {
     retryJitterMs: 1000,
 
     analyzeImage: async (imagesBase64, contextText) => {
+        assertAiConsent();
         // Z LocalStorage pobieramy URL do naszego Workera Cloudflare (lub używamy domyślnego dla wszystkich klientów)
         if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
             window.PremiumUI.showPremiumPaywall();

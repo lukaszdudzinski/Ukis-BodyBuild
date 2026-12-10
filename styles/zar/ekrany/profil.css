@@ -120,16 +120,6 @@
     transform: rotate(90deg);
 }
 
-/* Wiersze „Instalacja” i „Instrukcja” zachowują klasę .install-guide-header (AppUI.js); bez starego wyglądu z pwa.css. */
-#settings-panel .install-guide-header,
-#settings-panel .install-guide-header:hover {
-    justify-content: flex-start;
-    padding: 12px 16px;
-    border: 0;
-    border-radius: 0;
-    background-color: transparent;
-}
-
 .profil-edytor {
     display: flex;
     flex-direction: column;
@@ -254,40 +244,6 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--ukis-color-accent);
-}
-
-/* ---------- Pomoc (rozwinięcia w miejscu) ---------- */
-.profil-tekst {
-    gap: 6px;
-    font-size: 14px;
-    line-height: 1.55;
-    color: var(--ukis-text-secondary);
-}
-
-.profil-tekst p,
-.profil-tekst ol,
-.profil-tekst ul {
-    margin: 0;
-}
-
-.profil-tekst ol,
-.profil-tekst ul {
-    padding-left: 20px;
-}
-
-.profil-tekst li {
-    margin-bottom: 6px;
-}
-
-.profil-tekst strong {
-    color: var(--ukis-text);
-}
-
-.profil-tekst .profil-pomoc-tyt {
-    margin-top: 8px;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ukis-text);
 }
 
 /* Wersja „Heavy v…” / „Light v…”. */

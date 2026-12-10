@@ -3,6 +3,7 @@ import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
 import { AiAnalyticsEngine } from '../ai/AiAnalyticsEngine.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
+import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { confirmSexThen } from '../body/sexConfirm.js';
 
 // Encje HTML dla tekstów wstawianych przez innerHTML (treść analizy pochodzi z AI).
@@ -273,6 +274,8 @@ export const AiAnalyticsUI = {
             console.warn('Nie udało się sprawdzić treningów przed analizą:', e);
         }
 
+        // Zgoda na AI przed pierwszym wysłaniem danych (aiConsent.js).
+        if (!(await ensureAiConsent())) return;
         if (statusBar) statusBar.style.display = 'block';
         if (weeklyBtn) weeklyBtn.disabled = true;
         if (monthlyBtn) monthlyBtn.disabled = true;
@@ -368,6 +371,7 @@ export const AiAnalyticsUI = {
                 <div class="z-card ai-tresc">
                     ${parsedContent}
                 </div>
+                <p class="z-mut ai-dopisek">${AI_DOPISEK}</p>
                 <div class="ai-czytnik-dol">
                     <button type="button" class="z-btn" onclick="window.AiAnalyticsUI.importPlanToTemplates(${idArg})">${ikona('copy', 20)} Zapisz proponowany trening jako szablon</button>
                     <button type="button" class="z-ghost" onclick="window.AiAnalyticsUI.exportTxt(${idArg})">${ikona('download', 20)} Raport TXT</button>

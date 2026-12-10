@@ -185,3 +185,16 @@
     color: var(--ukis-text-muted);
     text-align: center;
 }
+
+/* Karta „BodyBuild ma nowy adres” (nowyAdres.js), tylko na starym adresie. */
+.nowy-adres {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+}
+.nowy-adres-tytul { margin: 0; font-size: 18px; }
+.nowy-adres .z-sub { margin: 0; }
+.nowy-adres-kroki { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.nowy-adres-akcje { display: flex; flex-wrap: wrap; gap: 8px; }
+.nowy-adres-akcje > * { flex: 1 1 160px; text-align: center; text-decoration: none; }

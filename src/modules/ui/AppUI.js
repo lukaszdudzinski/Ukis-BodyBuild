@@ -2,8 +2,9 @@ import { PremiumUI } from "./PremiumUI.js";
 import { menuTrening, dataMenu, pozdrowienie } from "../wyglad/menuTrening.js";
 import { toIso } from "../trainer/trainerPlan.js";
 import { pokazJesliTrzeba as komunikatKlasyczny } from "../wyglad/komunikatKlasyczny.js";
+import { pokazKarteNowegoAdresu } from "./nowyAdres.js";
 
-export const APP_VERSION = 'v2026.12.4.05'; // Faza 6.2: Katalog z podziałem na partie i Fixy UI
+export const APP_VERSION = 'v2026.12.10.01'; // Faza 6.2: Katalog z podziałem na partie i Fixy UI
 
 // Obsługa błędów globalnych — zdefiniowana w main.js (klucz: uki_error_logs)
 
@@ -88,6 +89,8 @@ export const AppUI = {
 
         // Menu: data, pozdrowienie i karta „Twój trening” (spec 8.3) na starcie i przy każdym powrocie do Menu.
         AppUI.updateWelcomeMessage();
+        // Stary adres (lukaszdudzinski.github.io): karta „BodyBuild ma nowy adres” w Menu (nowyAdres.js).
+        try { pokazKarteNowegoAdresu(); } catch (e) { console.warn('Karta nowego adresu:', e); }
         document.addEventListener('nickUpdated', AppUI.updateWelcomeMessage);
         const startBtn = document.querySelector('#welcome-screen .z-menu-start');
         if (startBtn) startBtn.addEventListener('click', AppUI.startMenuTrening);
@@ -189,6 +192,7 @@ export const AppUI = {
             const NAV_RODZIC = {
                 'template-builder-dashboard': 'training-dashboard',
                 'wyglad-panel': 'settings-panel',
+                'help-screen': 'settings-panel',
                 'analytics-dashboard': 'welcome-screen',
                 'history-dashboard': 'welcome-screen',
                 'measurements-dashboard': 'welcome-screen',
@@ -237,6 +241,20 @@ export const AppUI = {
     },
 
     initPWA: () => {
+        // Przycisk „Instrukcja” na banerze otwiera rozdział Instalacja w Pomocy. Podpinany przed wczesnymi
+        // wyjściami, bo przycisk jest w DOM zawsze (baner pokazuje się tylko w karcie przeglądarki).
+        const openGuideBtn = document.getElementById('pwa-open-guide-btn');
+        if (openGuideBtn) {
+            openGuideBtn.addEventListener('click', () => {
+                const b = document.getElementById('pwa-install-banner');
+                if (b) {
+                    b.classList.remove('visible');
+                    setTimeout(() => { b.style.display = 'none'; }, 500);
+                }
+                if (window.PomocUI) window.PomocUI.otworz('instalacja');
+            });
+        }
+
         if (navigator.webdriver) return;
 
         const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone || document.referrer.includes('android-app://');
@@ -281,29 +299,6 @@ export const AppUI = {
         const closeBtn = document.getElementById('pwa-limit-banner-btn');
         if (closeBtn) {
             closeBtn.addEventListener('click', hideBanner);
-        }
-
-        // Instruction button
-        const openGuideBtn = document.getElementById('pwa-open-guide-btn');
-        if (openGuideBtn) {
-            openGuideBtn.addEventListener('click', () => {
-                hideBanner();
-                // Open Settings panel and scroll to PWA
-                if (window.switchTab) {
-                    window.switchTab('settings-panel');
-                    setTimeout(() => {
-                        const guide = document.getElementById('settings-pwa-guide');
-                        if (guide) {
-                            guide.scrollIntoView({ behavior: 'smooth' });
-                            // Force open guide accordion
-                            const content = document.getElementById('install-guide-content');
-                            if (content && !content.classList.contains('expanded')) {
-                                guide.querySelector('.install-guide-header').click();
-                            }
-                        }
-                    }, 300);
-                }
-            });
         }
     }
 };

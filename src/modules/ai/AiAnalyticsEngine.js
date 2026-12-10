@@ -1,9 +1,11 @@
 import { readBodyProfile } from '../diet/kcalGoal.js';
+import { assertAiConsent } from './aiConsent.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 
 export const AiAnalyticsEngine = {
     generate: async (days, params = {}) => {
+        assertAiConsent();
         if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
             window.PremiumUI.showPremiumPaywall();
             throw new Error("Wymagany dostęp premium.");

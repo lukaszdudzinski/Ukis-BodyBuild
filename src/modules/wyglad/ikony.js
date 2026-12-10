@@ -34,6 +34,11 @@ const WLASNE = {
     delete: [['path', { d: 'M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z' }], ['path', { d: 'm12 9 6 6' }], ['path', { d: 'm18 9-6 6' }]],
     // Rodzaje wpisów w Historii (C1): szablon (Lucide „star”).
     star: [['polygon', { points: '12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2' }]],
+    // Pomoc: rozdziały i ramki (Lucide).
+    smartphone: [['rect', { width: 14, height: 20, x: 5, y: 2, rx: 2, ry: 2 }], ['path', { d: 'M12 18h.01' }]],
+    lightbulb: [['path', { d: 'M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5' }], ['path', { d: 'M9 18h6' }], ['path', { d: 'M10 22h4' }]],
+    'alert-triangle': [['path', { d: 'm21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3' }], ['path', { d: 'M12 9v4' }], ['path', { d: 'M12 17h.01' }]],
+    wallet: [['path', { d: 'M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1' }], ['path', { d: 'M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4' }]],
 };
 
 // Nazwy z zestawu startowego (spec 6.2).
@@ -46,11 +51,15 @@ const ZESTAW = ['chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', '
     // C11: Serwis.
     'database', 'rotate-ccw', 'alert',
     // Zeszyt: superseria (ikona „link” ze Strefy trenera).
-    'link'];
+    'link',
+    // Pomoc.
+    'smartphone', 'lightbulb', 'alert-triangle', 'wallet'];
 
 const KSZTALTY = Object.fromEntries(ZESTAW.map((n) => [n, WLASNE[n] || STREFA[n]]));
 
 const attrs = (o) => Object.entries(o).map(([k, v]) => `${k}="${v}"`).join(' ');
+
+export const NAZWY_IKON = new Set(ZESTAW);
 
 export function ikona(nazwa, rozmiar = 20) {
     const czesci = KSZTALTY[nazwa];

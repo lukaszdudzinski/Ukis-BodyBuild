@@ -1,4 +1,5 @@
 // wyglad: zar
+import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
@@ -20,7 +21,7 @@ export const ChatUI = {
                         <span class="z-chat-ikona" aria-hidden="true">${ikona('bot', 24)}</span>
                         <div class="z-head-txt">
                             <h2 class="z-hd z-chat-tytul">Trener Edward</h2>
-                            <p class="z-sub">Zawsze gotowy do pomocy</p>
+                            <p class="z-sub">Asystent AI (Google Gemini)</p>
                         </div>
                         <button type="button" id="edward-chat-close" class="z-ic z-card" aria-label="Zamknij czat">${ikona('x')}</button>
                     </header>
@@ -28,9 +29,11 @@ export const ChatUI = {
                     <div id="edward-chat-messages" class="z-chat-lista" aria-live="polite">
                         <div class="z-chat-msg z-chat-edward">
                             <div class="z-mut z-chat-autor">Edward</div>
-                            <div class="z-chat-dymek z-card">Cześć! Jestem Edward, Twój wirtualny trener. Masz pytania o trening, dietę czy regenerację? Wal śmiało!</div>
+                            <div class="z-chat-dymek z-card">Cześć! Jestem Edward, wirtualny trener oparty na sztucznej inteligencji (AI). Masz pytania o trening, dietę czy regenerację? Wal śmiało!</div>
                         </div>
                     </div>
+
+                    <p class="z-mut z-chat-dopisek">${AI_DOPISEK}</p>
 
                     <div class="z-chat-pole">
                         <input type="text" id="edward-chat-input" class="z-in z-chat-wejscie" placeholder="Napisz do Edwarda…" aria-label="Wiadomość do Edwarda" autocomplete="off">
@@ -252,6 +255,10 @@ export const ChatUI = {
         const input = document.getElementById('edward-chat-input');
         const text = input.value.trim();
         if (!text) return;
+
+        // Zgoda na AI przed pierwszym wysłaniem (aiConsent.js): bez niej wiadomość zostaje w polu.
+        if (!(await ensureAiConsent())) return;
+        assertAiConsent();
 
         input.value = '';
         ChatUI.appendMessage(text, 'user');

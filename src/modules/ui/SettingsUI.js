@@ -1,4 +1,5 @@
 // wyglad: zar
+import { hasAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
@@ -64,8 +65,8 @@ export const SettingsUI = {
         });
     },
 
-    // Wiersze z aria-controls rozwijają edytor w miejscu. Klasa .expanded na treści zostaje dla AppUI
-    // (baner limitu PWA otwiera „Instalację” kliknięciem w .install-guide-header, gdy treść jej nie ma).
+    // Wiersze z aria-controls rozwijają edytor w miejscu (np. „Zaawansowane”). Klasa .expanded na treści
+    // zostaje jako znacznik stanu.
     initRozwijane: () => {
         document.querySelectorAll('#settings-panel button[aria-controls][aria-expanded]').forEach((btn) => {
             btn.addEventListener('click', () => {
@@ -259,6 +260,12 @@ export const SettingsUI = {
     },
 
     initDietSettings: () => {
+        SettingsUI.renderAiConsent();
+        const wycofaj = document.getElementById('ai-zgoda-wycofaj');
+        if (wycofaj) wycofaj.addEventListener('click', () => {
+            withdrawAiConsent();
+            SettingsUI.renderAiConsent();
+        });
         const workerUrlInput = document.getElementById('diet-worker-url');
 
         if (workerUrlInput) {
@@ -268,6 +275,18 @@ export const SettingsUI = {
                 localStorage.setItem('dietWorkerUrl', e.target.value);
             });
         }
+    },
+
+    // Stan zgody na AI w Profil → Zaawansowane (aiConsent.js); cofnięcie działa od razu.
+    renderAiConsent: () => {
+        const opis = document.getElementById('ai-zgoda-opis-profil');
+        const wycofaj = document.getElementById('ai-zgoda-wycofaj');
+        if (!opis) return;
+        const jest = hasAiConsent();
+        opis.textContent = jest
+            ? 'Udzielona. Czat, analizy i rozpoznawanie posiłków mogą wysyłać dane do Google Gemini.'
+            : 'Brak. Przed pierwszym użyciem AI aplikacja zapyta o zgodę i bez niej nic nie wyśle.';
+        if (wycofaj) wycofaj.hidden = !jest;
     },
 
     initLaboratory: () => {

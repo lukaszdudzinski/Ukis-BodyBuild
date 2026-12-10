@@ -121,3 +121,21 @@ body.z-tlo-tapeta #z-tlo {
 body.zar .app-content > .tab-content-wrapper {
     padding-bottom: calc(56px + 14px + 16px + env(safe-area-inset-bottom, 0px) + var(--ukis-banner-space, 0px)) !important;
 }
+
+/* Klawiatura ekranowa (src/modules/wyglad/klawiatura.js): dopóki jest wysunięta, aplikacja na telefonie zajmuje
+   tylko widoczną część ekranu nad nią. iOS nie zmniejsza układu strony, tylko przesuwa widoczną część do pola
+   z fokusem; bez tej reguły góra aplikacji ucieka nad ekran, a przewijanie nie pozwala do niej wrócić.
+   Pływający pasek dolny i przycisk Edwarda chowają się na ten czas (inaczej po przesunięciu leżałyby na polach). */
+@media (max-width: 768px) {
+    html.ukis-klawiatura .app-wrapper {
+        top: var(--ukis-vv-gora, 0px) !important;
+        bottom: var(--ukis-vv-dol, 0px) !important;
+        height: auto !important;
+    }
+}
+
+html.ukis-klawiatura .bottom-nav-bar,
+html.ukis-klawiatura #edward-chat-toggle,
+html.ukis-klawiatura #edward-contextual-bubble {
+    visibility: hidden;
+}

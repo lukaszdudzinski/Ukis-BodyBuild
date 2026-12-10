@@ -26,6 +26,14 @@ html.ukis-pasek-aktualizacji body #edward-chat-window {
     bottom: var(--ukis-banner-space, 0px);
 }
 
+/* Wysunięta klawiatura (src/modules/wyglad/klawiatura.js): okno zajmuje tylko widoczną część nad nią, więc nagłówek
+   i powitanie zostają na górze, a pole wpisywania tuż nad klawiaturą (iOS przesuwa widoczną część, nie układ).
+   Stoi po regule paska aktualizacji (ta sama moc): pasek jest wtedy pod klawiaturą. */
+html.ukis-klawiatura body #edward-chat-window {
+    top: var(--ukis-vv-gora, 0px);
+    bottom: var(--ukis-vv-dol, 0px);
+}
+
 /* ---------- Nagłówek ---------- */
 .z-chat-head {
     display: flex;
@@ -234,4 +242,13 @@ html.ukis-pasek-aktualizacji body #edward-chat-window {
         transition: none;
         transform: none;
     }
+}
+
+/* Dopisek o AI nad polem wiadomości (AI Act art. 50; aiConsent.js). */
+.z-chat-dopisek {
+    margin: 0;
+    padding: 4px 16px 0;
+    font-size: 12px;
+    line-height: 1.35;
+    flex: 0 0 auto;
 }

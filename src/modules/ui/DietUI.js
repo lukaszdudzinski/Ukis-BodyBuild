@@ -1,4 +1,5 @@
 // wyglad: zar
+import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { DietAIEngine } from '../diet/DietAIEngine.js';
 import { MediaManager } from '../db/MediaManager.js';
@@ -705,6 +706,9 @@ export const DietUI = {
             return;
         }
 
+        // Zgoda na AI przed pierwszym wysłaniem opisu albo zdjęcia (aiConsent.js).
+        if (!(await ensureAiConsent())) return;
+
         const loading = document.getElementById('diet-loading');
         const analyzeBtn = document.getElementById('diet-analyze-btn');
         
@@ -768,6 +772,8 @@ export const DietUI = {
 
                 <div class="diet-okno-makra" role="group" aria-label="Zjedzone makroskładniki">${gramy('bialko', 'Białko', parseInt(result.protein) || 0)}${gramy('wegle', 'Węgle', parseInt(result.carbs) || 0)}${gramy('tluszcze', 'Tłuszcze', parseInt(result.fat) || 0)}
                 </div>
+
+                <p class="z-mut diet-okno-dopisek">${AI_DOPISEK}</p>
 
                 <div class="diet-okno-akcje">
                     <button type="button" id="diet-result-cancel" class="z-ghost">Anuluj</button>

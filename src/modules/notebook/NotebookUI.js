@@ -11,6 +11,7 @@ import {
 import { buildSuggestionSource, suggest, lastPartner } from './exerciseSuggest.js';
 import { areAntagonists } from '../../data/exerciseTraits.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './notebookSettings.js';
+import { wysokoscKlawiatury, widocznaCzesc } from '../wyglad/klawiatura.js';
 
 const TAB = 'notebook-dashboard';
 const SAVE_DELAY = 400;
@@ -128,24 +129,30 @@ function renderList(focus = null) {
 }
 
 // ---------- klawiatura ekranowa: wpisywany wiersz zawsze nad nią ----------
-// iOS Safari (PWA) nie zmniejsza układu strony, gdy wysuwa się klawiatura: zasłania dół, a rozmiar widocznej
-// części podaje tylko visualViewport. Android Chrome zwykle zmniejsza okno (wtedy nakładanie = 0, a przewinięcie
-// robi przeglądarka; nasza korekta działa tylko, gdy pole nadal wystaje, więc nic nie przewija się podwójnie).
-const KB_MIN = 100;   // niższe nakładanie to pasek adresu, nie klawiatura
+// iOS Safari (PWA) nie zmniejsza układu strony, gdy wysuwa się klawiatura: maleje tylko visualViewport, a iOS
+// przesuwa widoczną część do pola z fokusem (offsetTop). Na telefonie wyglad/klawiatura.js dosuwa wtedy całą
+// aplikację do widocznej części, więc przewijany obszar kończy się nad klawiaturą. Wysokość klawiatury liczymy
+// bez tego przesunięcia (dawniej je odejmowaliśmy: po przesunięciu Zeszyt „gubił” klawiaturę i skakał przy
+// wpisywaniu, zgłoszenie 10.12). Android Chrome zwykle zmniejsza okno (wtedy klawiatury nie widać w visualViewport,
+// a przewinięcie robi przeglądarka; nasza korekta działa tylko, gdy pole nadal wystaje).
 const KB_MARGIN = 16; // zapas nad klawiaturą
-
-function keyboardHeight() {
-    const vv = window.visualViewport;
-    if (!vv) return 0;
-    const h = Math.round(window.innerHeight - vv.height - vv.offsetTop);
-    return h >= KB_MIN ? h : 0;
-}
 
 // Element, który faktycznie się przewija (telefon: .tab-content-wrapper, komputer: też on albo strona).
 function scrollParent(el) {
     for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
         const oy = getComputedStyle(n).overflowY;
         if ((oy === 'auto' || oy === 'scroll') && n.scrollHeight > n.clientHeight) return n;
+    }
+    return document.scrollingElement || document.documentElement;
+}
+
+const isPage = (scroller) => scroller === document.scrollingElement || scroller === document.documentElement;
+
+// Obszar przewijania, w którym leży element, także gdy treść jest jeszcze za krótka, żeby się przewijać.
+function scrollBox(el) {
+    for (let n = el.parentElement; n && n !== document.body; n = n.parentElement) {
+        const oy = getComputedStyle(n).overflowY;
+        if (oy === 'auto' || oy === 'scroll') return n;
     }
     return document.scrollingElement || document.documentElement;
 }
@@ -164,17 +171,15 @@ function navTop() {
 function keepVisible(input) {
     const el = input && input.isConnected ? input : document.activeElement;
     if (!el || !root() || !root().contains(el) || !/^(INPUT|TEXTAREA)$/.test(el.tagName)) return;
-    const vv = window.visualViewport;
     const scroller = scrollParent(el);
     const row = el.closest('.nb-row') || el;
-    let bottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    if (scroller !== document.scrollingElement && scroller !== document.documentElement) {
-        bottom = Math.min(bottom, scroller.getBoundingClientRect().bottom);
-    }
+    const widok = widocznaCzesc();
+    let bottom = widok.dol;
+    if (!isPage(scroller)) bottom = Math.min(bottom, scroller.getBoundingClientRect().bottom);
     // Bez klawiatury dół użytecznej części to górna krawędź paska dolnego (z klawiaturą pasek jest pod nią).
-    if (!keyboardHeight()) bottom = Math.min(bottom, navTop());
+    if (!wysokoscKlawiatury()) bottom = Math.min(bottom, navTop());
     const limit = bottom - KB_MARGIN;
-    const topEdge = scroller.getBoundingClientRect ? Math.max(0, scroller.getBoundingClientRect().top) : 0;
+    const topEdge = Math.max(widok.gora, isPage(scroller) ? 0 : scroller.getBoundingClientRect().top);
     const inputRect = el.getBoundingClientRect();
     const rowRect = row.getBoundingClientRect();
     // Cały wiersz nad klawiaturą, ale nigdy kosztem samego pola (wiersz ze zwiniętym polem nazwy bywa wysoki).
@@ -186,16 +191,25 @@ function keepVisible(input) {
     scroller.scrollTop += delta;
 }
 
+// Ile klawiatura zasłania z przewijanego obszaru Zeszytu: tyle dopełnienia pod listą, żeby ostatni wiersz dało się
+// przewinąć nad nią. Na telefonie zwykle 0 (aplikacja kończy się nad klawiaturą), na szerszym ekranie bywa więcej.
+function keyboardOverlap(sheet) {
+    if (!wysokoscKlawiatury()) return 0;
+    const scroller = scrollBox(sheet);
+    const scrollerBottom = isPage(scroller) ? window.innerHeight : scroller.getBoundingClientRect().bottom;
+    return Math.max(0, Math.round(scrollerBottom - widocznaCzesc().dol));
+}
+
 let lastKb = 0;
 function onViewportChange() {
     const sheet = root() && q('.nb-sheet');
     if (!sheet) return;
-    const kb = keyboardHeight();
+    const kb = keyboardOverlap(sheet);
     if (kb !== lastKb) {
         lastKb = kb;
         sheet.style.setProperty('--nb-kb', kb + 'px');
     }
-    if (kb) keepVisible();
+    if (wysokoscKlawiatury()) keepVisible();
 }
 
 // ---------- arkusz „Ustawienia Zeszytu” (koło zębate; poza .nb-list, więc rysowanie listy go nie niszczy) ----------
