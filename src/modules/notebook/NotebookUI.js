@@ -589,10 +589,14 @@ function onDeleteSet(btn) {
     if (exId === undefined) return;
     clearTimeout(state.confirmSetTimer);
     const c = state.confirmSet;
-    const resetBins = () => root().querySelectorAll('.nb-del.nb-armed').forEach((b) => { b.outerHTML = NotebookComponent.setBin(false, b.dataset.testid === 'nb-delete-round'); });
+    const resetBins = () => {
+        root().querySelectorAll('.nb-del.nb-armed').forEach((b) => { b.outerHTML = NotebookComponent.setBin(false, b.dataset.testid === 'nb-delete-round'); });
+        root().querySelectorAll('.nb-row-armed').forEach((x) => x.classList.remove('nb-row-armed')); // czerwonawe tło wiersza/rundy
+    };
     if (!c || c.exerciseId !== exId || c.setIndex !== idx) {
         resetBins();
         state.confirmSet = { exerciseId: exId, setIndex: idx };
+        (isRound ? btn.closest('.nb-round') || row : row).classList.add('nb-row-armed');
         btn.outerHTML = NotebookComponent.setBin(true, isRound);
         state.confirmSetTimer = setTimeout(() => {
             state.confirmSet = null;
@@ -644,6 +648,8 @@ function onDeleteExercise(btn) {
     flush();
 }
 
+const NO_BLUR_CLICK = new Set(['nb-add-round', 'nb-add-member', 'nb-add-set', 'nb-add-ss', 'nb-fill-all', 'nb-last-toggle', 'nb-last-chip']);
+
 function onClick(e) {
     const t = e.target.closest('button[data-testid]') || e.target.closest('[data-testid]'); // napis w przycisku (np. nb-last w nb-last-toggle) nie przesłania przycisku
     if (!t || !(root().contains(t) || (scrimEl && scrimEl.contains(t)))) return;
@@ -654,6 +660,11 @@ function onClick(e) {
             state.menu = null;
             if (id !== 'nb-exercise' || Date.now() - state.longPressAt > 700) { renderList(); return; }
         }
+    }
+    // Przyciski pod polem nazwy nie zabierają mu fokusu (mousedown): wpisany fragment zatwierdzamy tu, przed akcją.
+    if (state.editing && NO_BLUR_CLICK.has(id)) {
+        const input = root().querySelector('[data-testid="nb-name-input"]');
+        commitName(input ? input.value : '');
     }
     if (id === 'nb-settings') {
         setSettingsOpen(!settingsOpen());
@@ -715,6 +726,7 @@ function onClick(e) {
     } else if (id === 'nb-pair-hint') {
         const ss = state.page.exercises.find((e) => String(e.id) === t.dataset.ssId);
         if (!ss || !isSuperset(ss)) return;
+        state.editing = null; // pole nazwy B (jeśli było otwarte) nie zatwierdza pustej nazwy po wstawieniu
         state.page = renameExercise(state.page, ss.exercises[1].id, t.dataset.name);
         state.lastExerciseId = ss.exercises[0].id;
         renderList(ss.exercises[0].sets[0] && ss.exercises[0].sets[0].reps === null ? { exerciseId: ss.exercises[0].id, setIndex: 0, field: 'reps' } : null);
@@ -810,9 +822,10 @@ export const NotebookUI = {
         el.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); });
         ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => el.addEventListener(n, cancelPress));
         el.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-testid="nb-exercise"]')) e.preventDefault(); });
-        // Stuknięcie w podpowiedź lub „Usuń” nie zabiera fokusu polu nazwy (inaczej blur zatwierdziłby wpisany fragment).
+        // Stuknięcie w podpowiedź, „Usuń” lub „Ostatnio w parze” nie zabiera fokusu polu (inaczej blur zatwierdziłby wpisany
+        // fragment, przerysował kartkę i schował klawiaturę, a click nie trafiłby w nowy przycisk: zgłoszenie 38).
         el.addEventListener('mousedown', (e) => {
-            if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"]')) e.preventDefault();
+            if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"], [data-testid="nb-pair-hint"], [data-testid="nb-add-round"], [data-testid="nb-add-member"], [data-testid="nb-add-set"], [data-testid="nb-add-ss"], [data-testid="nb-fill-all"], [data-testid="nb-last-toggle"], [data-testid="nb-last-chip"]')) e.preventDefault();
         });
         el.addEventListener('input', (e) => {
             const id = e.target.dataset.testid;

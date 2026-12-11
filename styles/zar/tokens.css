@@ -45,6 +45,11 @@
 :root {
     /* rdzeń, wspólne dla motywów */
     --ukis-color-danger: #ff6b64;
+    --ukis-danger-solid: #d32f2f;                /* wypełnienie uzbrojonego kosza: biała ikona ma ≥ 4,5 : 1 (sam danger daje ok. 2,8 : 1) */
+    --ukis-on-danger-solid: #ffffff;             /* ikona na --ukis-danger-solid */
+    --ukis-danger-glow: rgba(255,107,100,.65);   /* pulsująca obwódka uzbrojonego kosza */
+    --ukis-danger-glow-0: rgba(255,107,100,0);
+    --ukis-danger-row-bg: rgba(255,107,100,.14); /* tło wiersza/rundy z uzbrojonym koszem */
     --ukis-text: #ffffff;
     --ukis-glass-border: rgba(255,255,255,.22);
     --ukis-glass-blur: 18px;

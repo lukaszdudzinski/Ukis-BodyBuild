@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.11.05",
+    "date": "2026-12-11",
+    "changes": [
+      "🛠 Zeszyt: „Ostatnio w parze”, „+ runda” i inne przyciski pod polem nazwy działają za pierwszym stuknięciem; kosz po pierwszym stuknięciu zmienia się w czerwony przycisk w tym samym miejscu i nie zasłania „kg”."
+    ]
+  },
+  {
     "version": "v2026.12.11.04",
     "date": "2026-12-11",
     "changes": [

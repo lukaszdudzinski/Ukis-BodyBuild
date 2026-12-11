@@ -31,12 +31,12 @@ const badge = (k) => `<span class="nb-ab${k === 0 ? '' : ' nb-ab-o'}" data-testi
 // Ciężar po polsku: przecinek dziesiętny (parsowanie przyjmuje i przecinek, i kropkę).
 const weightText = (w) => (w === null || w === undefined ? '' : String(w).replace('.', ','));
 
-// Kosz serii: pierwsze stuknięcie go uzbraja (napis „Usunąć?”), drugie usuwa.
+// Kosz serii: pierwsze stuknięcie go uzbraja (czerwony, wypełniony kosz w tym samym miejscu i rozmiarze), drugie usuwa.
 // round: kosz całej rundy superserii (usuwa serię o tym numerze u wszystkich ćwiczeń bloku).
 const setBin = (armed, round = false) => {
     const id = round ? 'nb-delete-round' : 'nb-delete-set';
     return armed
-        ? `<button type="button" class="nb-del nb-armed" data-testid="${id}" aria-label="Na pewno usunąć?">${NotebookIcons.trash}<span>Usunąć?</span></button>`
+        ? `<button type="button" class="nb-del nb-armed" data-testid="${id}" aria-label="Na pewno usunąć? Stuknij ponownie">${NotebookIcons.trash}</button>`
         : `<button type="button" class="nb-del" data-testid="${id}" aria-label="${round ? 'Usuń rundę' : 'Usuń serię'}">${NotebookIcons.trash}</button>`;
 };
 

@@ -83,8 +83,8 @@ export default {
                 { typ: 'akapit', tekst: '**Zmiana nazwy ćwiczenia:** dotknij nazwy. Otworzy się pole z nazwą. Popraw ją i zatwierdź Enterem albo dotknij podpowiedzi.' },
                 { typ: 'akapit', tekst: '**Usunięcie serii:**' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij małego kosza z prawej strony wiersza serii. Kosz zmieni się w czerwony napis **Usunąć?**.', obraz: { plik: 'zeszyt-06-kosz.webp', opis: 'Wiersz serii z uzbrojonym koszem i czerwonym napisem Usunąć', podpis: 'Kosz czeka na drugie dotknięcie' } },
-                    { tekst: 'W ciągu 3 sekund dotknij **Usunąć?** jeszcze raz. Seria zniknie. Jeśli nie dotkniesz, kosz sam wraca do zwykłego i nic się nie stanie.' }
+                    { tekst: 'Dotknij małego kosza z prawej strony wiersza serii. Kosz zmieni się w czerwony, wypełniony przycisk, a wiersz zabarwi się na czerwono.', obraz: { plik: 'zeszyt-06-kosz.webp', opis: 'Wiersz serii z uzbrojonym koszem: czerwonym, wypełnionym przyciskiem', podpis: 'Kosz czeka na drugie dotknięcie' } },
+                    { tekst: 'W ciągu 3 sekund dotknij czerwonego kosza jeszcze raz. Seria zniknie. Jeśli nie dotkniesz, kosz sam wraca do zwykłego i nic się nie stanie.' }
                 ] },
                 { typ: 'akapit', tekst: '**Usunięcie całego ćwiczenia** (z wszystkimi seriami):' },
                 { typ: 'kroki', kroki: [
@@ -113,7 +113,7 @@ export default {
                     '**Połącz z następnym w superserię.** Przytrzymaj nazwę ćwiczenia i wybierz tę pozycję w menu. Ćwiczenie i to zaraz pod nim zrobią razem superserię. Pozycja jest tylko wtedy, gdy następne ćwiczenie jest zwykłe.',
                     '**+ ćwiczenie do SS** dodaje do bloku trzecie ćwiczenie (C), czwarte itd.',
                     '**+ seria** dodaje całą rundę superserii, gdy ostatnio używane ćwiczenie jest w superserii. W innym razie dodaje serię do ostatnio używanego zwykłego ćwiczenia.',
-                    'Kosz na końcu rundy usuwa całą rundę (dwa dotknięcia, jak przy serii).',
+                    'Kosz na końcu rundy usuwa całą rundę. Po pierwszym dotknięciu robi się czerwony i wypełniony, a runda zabarwia się na czerwono. Dotknij go jeszcze raz w ciągu 3 sekund (tak samo jak przy serii).',
                     'Gdy A jest już wpisane, a B jeszcze puste, pod blokiem może pojawić się przycisk **Ostatnio w parze: …**. To ćwiczenie, z którym łączyłeś A ostatnim razem. Dotknij, żeby je wpisać. Czasem obok pojawi się plakietka **antagonistyczna**: to znaczy, że ćwiczenia ćwiczą przeciwne partie mięśni.'
                 ] }
             ]
