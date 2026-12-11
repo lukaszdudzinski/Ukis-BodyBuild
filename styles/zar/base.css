@@ -132,6 +132,12 @@ body.zar .app-content > .tab-content-wrapper {
         bottom: var(--ukis-vv-dol, 0px) !important;
         height: auto !important;
     }
+
+    /* Pasek dolny jest wtedy schowany, więc treść nie zostawia pod sobą miejsca na niego (tylko 16 px zapasu):
+       pusta kartka Zeszytu sięga do klawiatury zamiast kończyć się wysoko nad nią (zgłoszenie 11.12). */
+    html.ukis-klawiatura body.zar .app-content > .tab-content-wrapper {
+        padding-bottom: calc(16px + var(--ukis-banner-space, 0px)) !important;
+    }
 }
 
 html.ukis-klawiatura .bottom-nav-bar,

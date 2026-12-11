@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.11.06",
+    "date": "2026-12-11",
+    "changes": [
+      "🛠 Zeszyt: pusta kartka sięga do klawiatury, gdy wpisujesz nazwę ćwiczenia (bez pustej przerwy nad klawiaturą)."
+    ]
+  },
+  {
     "version": "v2026.12.11.05",
     "date": "2026-12-11",
     "changes": [
