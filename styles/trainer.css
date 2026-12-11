@@ -1712,3 +1712,22 @@ body.tz-tylko:not(.tz-on) .tz-return {
     font: 700 14px/1 'Inter', sans-serif;
     cursor: pointer;
 }
+
+/* Edytor planu: żetony dolnej i górnej granicy z celu (powtórzenia, przerwa). */
+.tz .tz-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+}
+
+.tz .tz-hint-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.tz .tz-hint {
+    min-width: 44px;
+    justify-content: center;
+}

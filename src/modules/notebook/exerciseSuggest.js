@@ -128,3 +128,20 @@ export function formatLast(last) {
     const sets = last.sets.map((s) => (s.weight ? `${s.reps}×${String(s.weight).replace('.', ',')}` : `${s.reps}`));
     return `${d}.${m}: ${sets.join(' · ')}`;
 }
+
+const WEEKDAYS = ['niedz', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
+
+// „pon 7.12” — skrót dnia tygodnia i data (bez zera z przodu), do nagłówka karty „Ostatnio”.
+export function formatLastDay(date) {
+    const [y, m, d] = String(date).split('-').map(Number);
+    return `${WEEKDAYS[new Date(y, m - 1, d).getDay()]} ${d}.${m}`;
+}
+
+// Ciężar jak w aplikacji (przecinek); 0 (masa ciała) → '' .
+export const formatWeight = (w) => (w ? String(w).replace('.', ',') : '');
+
+// Wynik na kafelku: „15×80”, a bez ciężaru samo „12”.
+export function formatChip(set) {
+    const w = formatWeight(set.weight);
+    return w ? `${set.reps}×${w}` : `${set.reps}`;
+}

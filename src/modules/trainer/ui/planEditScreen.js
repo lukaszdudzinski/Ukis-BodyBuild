@@ -12,6 +12,7 @@ import { formatNumber } from '../trainerMeasurements.js';
 import {
     DAYS, MUSCLE_GROUPS, newPlan, newWorkout, newExercise, weekValues, setWeekValues, resizeWeeks,
     normalizeReps, normalizeTempo, parseKg, effortRange, mondayOf, validatePlan,
+    parseRest, formatRest, goalHints,
 } from '../trainerPlan.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
@@ -49,6 +50,13 @@ function kgOrRaw(raw) {
     return kg === undefined ? String(raw).trim() : kg;
 }
 
+// Przerwa w minutach: poprawny wpis → sekundy, błędny zostaje tekstem (walidacja go oznaczy).
+function restOrRaw(raw) {
+    const sec = parseRest(raw);
+    return sec === undefined ? String(raw).trim() : sec;
+}
+
+const showRest = (sec) => (typeof sec === 'number' ? formatRest(sec) : sec ?? '');
 const showKg = (kg) => (typeof kg === 'number' ? formatNumber(kg) : kg ?? '');
 const showVal = (v) => (v === null || v === undefined ? '' : String(v));
 
@@ -173,7 +181,7 @@ function renderPlanEdit(root, params, ctx) {
         name.addEventListener('input', () => { plan.name = name.value; });
 
         const goalChips = GOALS.map((g) => h('button', {
-            type: 'button', class: 'chip', onclick: () => { plan.goal = plan.goal === g.id ? null : g.id; paintGoal(); },
+            type: 'button', class: 'chip', onclick: () => { plan.goal = plan.goal === g.id ? null : g.id; paintGoal(); paintWorkouts(); },
         }, g.label));
         const paintGoal = () => goalChips.forEach((chip, i) => {
             const on = GOALS[i].id === plan.goal;
@@ -263,8 +271,25 @@ function renderPlanEdit(root, params, ctx) {
             const t = normalizeTempo(tempo.value);
             if (t !== null && t !== tempo.value) { tempo.value = t; ex.tempo = t; }
         });
-        const rest = h('input', { class: 'in', type: 'text', inputmode: 'numeric', autocomplete: 'off', value: showVal(ex.restSec) });
-        rest.addEventListener('input', () => { ex.restSec = intOrRaw(rest.value); });
+        const rest = h('input', { class: 'in', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: '1:30', value: showRest(ex.restSec) });
+        rest.addEventListener('input', () => { ex.restSec = restOrRaw(rest.value); });
+        rest.addEventListener('change', () => {
+            if (typeof ex.restSec === 'number' && rest.value !== formatRest(ex.restSec)) rest.value = formatRest(ex.restSec);
+        });
+
+        // Żetony z celu planu: dolna i górna granica. Stuknięcie wpisuje wartość jak ręczny wpis (także czyści błąd pola).
+        const hints = goalHints(plan.goal);
+        const hint = (input, label, text) => h('button', {
+            type: 'button', class: 'chip tz-hint', 'aria-label': `${label} ${text}`, onclick: () => {
+                input.value = text;
+                input.dispatchEvent(new Event('input'));
+                input.dispatchEvent(new Event('change'));
+            },
+        }, text);
+        const hintRow = hints ? h('div', { class: 'tz-hints' },
+            h('span', { class: 'sub' }, 'Z celu:'),
+            h('span', { class: 'tz-hint-group' }, h('span', { class: 'mut' }, 'Powt.'), hints.reps.map((r) => hint(reps, 'Powtórzenia', r))),
+            h('span', { class: 'tz-hint-group' }, h('span', { class: 'mut' }, 'Przerwa'), hints.rest.map((sec) => hint(rest, 'Przerwa', formatRest(sec))))) : null;
         const note = h('input', { class: 'in', type: 'text', autocomplete: 'off', maxlength: 500, value: ex.note || '' });
         note.addEventListener('input', () => { ex.note = note.value; });
 
@@ -307,7 +332,8 @@ function renderPlanEdit(root, params, ctx) {
             errorFor(`${p}.weeks.0`),
             h('div', { class: 'tz-ex-grid tz-ex-grid2' },
                 field('Tempo', tempo, `${p}.tempo`),
-                field('Przerwa (s)', rest, `${p}.restSec`)),
+                field('Przerwa (min)', rest, `${p}.restSec`)),
+            hintRow,
             field('Uwaga', note, null),
             h('label', { class: 'tz-check' }, superset, icon('link'), h('span', {}, 'Superseria z następnym')),
             h('div', { class: 'tz-row' },

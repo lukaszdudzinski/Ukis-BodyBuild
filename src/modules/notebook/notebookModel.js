@@ -15,7 +15,13 @@ export function sameName(a, b) {
   return String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 }
 
-const cloneSet = (s) => (s.type ? { reps: s.reps, weight: s.weight, type: s.type } : { reps: s.reps, weight: s.weight });
+// `fromLast` (opcjonalnie): numer serii z ostatniego treningu, którą ta seria wpisała (kafelek „Ostatnio” jest wtedy włączony).
+const cloneSet = (s) => {
+  const c = { reps: s.reps, weight: s.weight };
+  if (s.type) c.type = s.type;
+  if (Number.isInteger(s.fromLast)) c.fromLast = s.fromLast;
+  return c;
+};
 const cloneMember = (e) => ({ id: e.id, name: e.name, sets: e.sets.map(cloneSet) });
 export const isSuperset = (e) => !!e && e.type === 'superset';
 const cloneExercise = (e) => (isSuperset(e)
@@ -66,27 +72,55 @@ export function addSet(page, exerciseId, options = DEFAULT_COPY) {
   return { page: next, exerciseId, setIndex: ex.sets.length - 1 };
 }
 
-// „Wpisz” wyniki z ostatniego treningu (last = { sets: [{ reps, weight }] }): puste pola istniejących serii
-// dostają wartości z historii, brakujące serie są dopisywane. Wpisanych wartości nie nadpisujemy.
+// Kafelki „Ostatnio” (last = { sets: [{ reps, weight }] }): każda seria z historii to włącznik. Wpisana seria
+// pamięta swoje źródło w `fromLast`, więc stan kafelków przetrwa przeładowanie. Wpisanych wartości nie nadpisujemy.
 // Ćwiczenie w superserii zostaje bez zmian.
 export function canFillFromLast(ex, last) {
   if (!ex || isSuperset(ex) || !last || !Array.isArray(last.sets)) return false;
-  return last.sets.some((s, i) => !ex.sets[i] || ex.sets[i].reps === null || ex.sets[i].weight === null);
+  return last.sets.some((_, i) => !isLastOn(ex, i));
 }
 
+// Czy seria z ostatniego treningu o numerze i (od 0) jest już wpisana (któraś seria ćwiczenia ma fromLast === i).
+export const isLastOn = (ex, i) => !!ex && Array.isArray(ex.sets) && ex.sets.some((s) => s.fromLast === i);
+
+// Wpisuje serię i z ostatniego treningu: do pierwszej pustej serii (bez powtórzeń, nie wpisanej z kafelka)
+// albo, gdy pustej nie ma, jako nową serię na końcu. Zwraca true, gdy coś zmieniono. Mutuje ex.
+function turnOn(ex, last, i) {
+  const src = last.sets[i];
+  if (!src || isLastOn(ex, i)) return false;
+  const slot = ex.sets.find((s) => (s.reps === null || s.reps === undefined) && !Number.isInteger(s.fromLast));
+  if (slot) {
+    slot.reps = src.reps;
+    if (slot.weight === null || slot.weight === undefined) slot.weight = src.weight;
+    slot.fromLast = i;
+  } else {
+    ex.sets.push({ reps: src.reps, weight: src.weight, fromLast: i });
+  }
+  return true;
+}
+
+// Stuknięcie kafelka: wyłączony — wpisuje serię, włączony — usuwa serię, którą wpisał (ćwiczenie zostaje,
+// nawet gdy była to jego jedyna seria: wtedy wraca pusty szkic).
+export function toggleFromLast(page, exerciseId, last, i) {
+  const loc = locate(page, exerciseId);
+  if (!loc || loc.parent || !last || !Array.isArray(last.sets) || !last.sets[i]) return { page, changed: false };
+  const next = clonePage(page);
+  const ex = locate(next, exerciseId).ex;
+  const at = ex.sets.findIndex((s) => s.fromLast === i);
+  if (at >= 0) {
+    ex.sets.splice(at, 1);
+    if (!ex.sets.length) ex.sets.push({ reps: null, weight: null });
+  } else turnOn(ex, last, i);
+  return { page: next, changed: true };
+}
+
+// „Wpisz wszystkie”: włącza wszystkie wyłączone kafelki po kolei (najpierw puste serie, potem nowe).
 export function fillFromLast(page, exerciseId, last) {
   const loc = locate(page, exerciseId);
   if (!loc || loc.parent || !canFillFromLast(loc.ex, last)) return { page, changed: false };
   const next = clonePage(page);
   const ex = locate(next, exerciseId).ex;
-  last.sets.forEach((s, i) => {
-    const set = ex.sets[i];
-    if (!set) ex.sets.push({ reps: s.reps, weight: s.weight });
-    else {
-      if (set.reps === null) set.reps = s.reps;
-      if (set.weight === null) set.weight = s.weight;
-    }
-  });
+  last.sets.forEach((_, i) => turnOn(ex, last, i));
   return { page: next, changed: true };
 }
 
@@ -261,7 +295,7 @@ export function toExercisesJson(page) {
     }
     const sets = e.sets
       .filter((s) => s.reps !== null && s.reps !== undefined)
-      .map((s) => ({ weight: s.weight ?? 0, reps: s.reps, type: s.type || 'normal' }));
+      .map((s) => ({ weight: s.weight ?? 0, reps: s.reps, type: s.type || 'normal', ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}) }));
     if (sets.length) out.push({ id: e.id, type: 'strength', name: e.name, sets });
   }
   if (page.extra) out.push(...page.extra);
@@ -271,6 +305,7 @@ export function toExercisesJson(page) {
 const toSet = (s) => {
   const set = { reps: s.reps ?? null, weight: s.weight ?? null };
   if (s.type && s.type !== 'normal') set.type = s.type;
+  if (Number.isInteger(s.fromLast) && s.fromLast >= 0) set.fromLast = s.fromLast;
   return set;
 };
 const toMember = (e) => ({

@@ -1,5 +1,19 @@
 [
   {
+    "version": "v2026.12.11.03",
+    "date": "2026-12-11",
+    "changes": [
+      "🏋️ W planie klienta przerwę wpisujesz w minutach, np. 1:30, a cel klienta podpowiada dolną i górną granicę powtórzeń i przerwy jednym stuknięciem."
+    ]
+  },
+  {
+    "version": "v2026.12.11.02",
+    "date": "2026-12-11",
+    "changes": [
+      "📒 Zeszyt: karta „Ostatnio” z kafelkami serii — stuknięcie wpisuje serię z ostatniego treningu, drugie ją usuwa; „Wpisz wszystkie”. 🛠 iPhone: Edward od razu pokazuje nagłówek i powitanie, Zeszyt nie skacze przy przechodzeniu między polami, superseria z równym podświetleniem całej rundy."
+    ]
+  },
+  {
     "version": "v2026.12.11.01",
     "date": "2026-12-11",
     "changes": [

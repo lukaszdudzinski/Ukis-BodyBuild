@@ -4,11 +4,11 @@ import { NotebookComponent, NotebookIcons } from '../../components/NotebookCompo
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
-    emptyPage, sameName, fillFromLast, canFillFromLast, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
+    emptyPage, sameName, fillFromLast, toggleFromLast, isLastOn, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
     isSuperset, locate, addSuperset, addRound, addMember, removeRound, joinWithNext,
     parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
-import { buildSuggestionSource, suggest, lastPartner, lastResult, formatLast } from './exerciseSuggest.js';
+import { buildSuggestionSource, suggest, lastPartner, lastResult, formatLastDay, formatChip, formatWeight } from './exerciseSuggest.js';
 import { areAntagonists } from '../../data/exerciseTraits.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './notebookSettings.js';
 import { wysokoscKlawiatury, widocznaCzesc } from '../wyglad/klawiatura.js';
@@ -34,6 +34,7 @@ const state = {
     longPressAt: 0,        // kiedy menu otwarto przytrzymaniem (puszczenie palca nie jest stuknięciem)
     trainings: [],         // historia: podpowiedź pary do superserii i „Ostatnio …” (odświeżana przy każdym wczytaniu dnia)
     confirmTimer: null,
+    lastOpen: new Set(),   // id ćwiczeń, których karta „Ostatnio” użytkownik rozwinął (zwinięta jest tylko, gdy wszystkie kafelki włączone)
     confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
     confirmSetTimer: null,
     seenOn: null,          // lokalna data (dziś) z chwili ostatniego wczytania kartki
@@ -70,13 +71,25 @@ const ensureIds = (page) => page.exercises.forEach((e) => {
     if (isSuperset(e)) e.exercises.forEach((m) => { if (m.id === undefined || m.id === null) m.id = newId(); });
 });
 
-// „Ostatnio …” pod zwykłymi ćwiczeniami: wynik z ostatniego treningu przed dniem kartki.
+// Karta „Ostatnio” pod zwykłymi ćwiczeniami: serie z ostatniego treningu przed dniem kartki jako kafelki-włączniki.
 function lastResults() {
     const out = {};
     for (const e of state.page && state.loadedDate ? state.page.exercises : []) {
         if (isSuperset(e) || !e.name) continue;
         const last = lastResult(e.name, state.trainings, state.loadedDate);
-        if (last) out[e.id] = { last, text: formatLast(last), canFill: canFillFromLast(e, last) };
+        if (!last) continue;
+        const dayLabel = formatLastDay(last.date);
+        const short = last.date.split('-').slice(1).map(Number).reverse().join('.');
+        const chips = last.sets.map((s, i) => {
+            const w = formatWeight(s.weight);
+            return {
+                text: formatChip(s),
+                on: isLastOn(e, i),
+                label: `Seria ${i + 1} z ${short}: ${s.reps} powtórzeń${w ? ` × ${w} kg` : ''}`,
+            };
+        });
+        const allOn = chips.every((c) => c.on);
+        out[e.id] = { last, dayLabel, chips, allOn, collapsed: allOn && !state.lastOpen.has(e.id) };
     }
     return out;
 }
@@ -490,7 +503,7 @@ function commitName(raw) {
         // Przełącznik „Wpisuj wyniki z ostatniego treningu”: nowe ćwiczenie od razu dostaje serie z historii (bez kursora).
         const last = r.exerciseId === id && state.settings.autoFillLast && lastResult(name, state.trainings, state.loadedDate);
         const filled = last ? fillFromLast(state.page, id, last) : { changed: false };
-        if (filled.changed) state.page = filled.page;
+        if (filled.changed) { state.page = filled.page; state.lastOpen.add(id); }
         const ex = r.page.exercises.find((e) => e.id === r.exerciseId);
         if (!filled.changed && r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
     } else if (name && (locate(state.page, ed.id) || {}).parent) {
@@ -681,16 +694,24 @@ function onClick(e) {
         onAddRound(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
     } else if (id === 'nb-add-member') {
         onAddMember(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
-    } else if (id === 'nb-fill-last') {
+    } else if (id === 'nb-fill-all' || id === 'nb-last-chip') {
         const exId = exIdFrom(t.dataset.exerciseId);
         const ex = (locate(state.page, exId) || {}).ex;
         const last = ex && lastResult(ex.name, state.trainings, state.loadedDate);
-        const r = last ? fillFromLast(state.page, exId, last) : { changed: false };
+        const r = !last ? { changed: false }
+            : id === 'nb-fill-all' ? fillFromLast(state.page, exId, last)
+                : toggleFromLast(state.page, exId, last, Number(t.dataset.lastIndex));
         if (!r.changed) return renderList();
         state.page = r.page;
         state.lastExerciseId = exId;
+        // „Wpisz wszystkie” zwija kartę do jednej linii; stuknięcie pojedynczego kafelka zostawia ją otwartą.
+        if (id === 'nb-fill-all') state.lastOpen.delete(exId); else state.lastOpen.add(exId);
         renderList();
         scheduleSave();
+    } else if (id === 'nb-last-toggle') {
+        const exId = exIdFrom(t.dataset.exerciseId);
+        if (state.lastOpen.has(exId)) state.lastOpen.delete(exId); else state.lastOpen.add(exId);
+        renderList();
     } else if (id === 'nb-pair-hint') {
         const ss = state.page.exercises.find((e) => String(e.id) === t.dataset.ssId);
         if (!ss || !isSuperset(ss)) return;
@@ -812,6 +833,8 @@ export const NotebookUI = {
             window.visualViewport.addEventListener('resize', onViewportChange);
             window.visualViewport.addEventListener('scroll', onViewportChange);
         }
+        // wyglad/klawiatura.js poprawił stan klawiatury bez zdarzenia visualViewport (iOS 26 przy zmianie pola).
+        window.addEventListener('ukis-klawiatura', onViewportChange);
         el.addEventListener('focusin', (e) => {
             // Klawiatura wysuwa się chwilę po fokusie: poprawiamy od razu i po jej animacji (resize też to zrobi).
             const t = e.target;

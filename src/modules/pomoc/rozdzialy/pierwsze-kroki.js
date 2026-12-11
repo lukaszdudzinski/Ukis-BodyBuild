@@ -150,6 +150,7 @@ export default {
         { p: 'Na Menu jest „Wolne od planu”, a miałem trenować.', o: 'Karta pokazuje plan z kalendarza w Treningu. Jeśli nie przypiszesz szablonu do dnia tygodnia, na Menu nie będzie planu. Trening możesz zacząć i tak przyciskiem **ROZPOCZNIJ**.' },
         { p: 'Jak zmienić imię, którym zwraca się Edward?', o: 'Wejdź w Profil i dotknij wiersza **Nick**. Możesz też użyć **Zobacz ponownie powitanie** i wpisać imię od nowa.' },
         { p: 'Gdzie jest przycisk Edwarda?', o: 'Przycisk jest nad dolnym paskiem. W sesji treningowej, w katalogu ćwiczeń, w Szablonach, w kreatorze szablonów i w Strefie trenera przycisk jest schowany. W sesji treningowej Edwarda znajdziesz w menu „Więcej”. Jeśli Ci przeszkadza, przesuń go palcem.' },
+        { p: 'Jak ustawić przerwę w planie klienta w Strefie trenera?', o: 'W edytorze planu wpisz przerwę w minutach, np. **1:30**, **2** albo **1,5**. Po wyjściu z pola aplikacja pokaże ją jako minuty i sekundy. Gdy plan ma cel (siła, moc, hipertrofia, wytrzymałość), pod polami są podpowiedzi **Z celu** z dolną i górną granicą powtórzeń i przerwy. Stuknij podpowiedź, by ją wpisać. Wartość możesz potem zmienić.' },
         { p: 'Czy Postaw kawę jest obowiązkowe?', o: 'Nie. To dobrowolne wsparcie autora. Kafelek tylko otwiera stronę w przeglądarce.' }
     ]
 };

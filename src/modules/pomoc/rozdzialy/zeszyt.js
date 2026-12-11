@@ -57,12 +57,14 @@ export default {
                     { tekst: 'Dotknij **+ seria**, żeby dodać kolejny wiersz do ostatnio używanego ćwiczenia.', obraz: { plik: 'zeszyt-05-serie.webp', opis: 'Kartka z dwoma ćwiczeniami i czterema seriami, przycisk plus seria jest podświetlony', podpis: 'Kartka z seriami' } }
                 ] },
                 { typ: 'akapit', tekst: 'Nowa seria ma już wpisaną liczbę powtórzeń z poprzedniej. Zostaje Ci wpisać tylko ciężar. To możesz zmienić w ustawieniach (sekcja „Ustawienia Zeszytu”).' },
-                { typ: 'akapit', tekst: '**Wyniki z ostatniego treningu.** Gdy ćwiczenie było już w którymś wcześniejszym treningu, pod jego nazwą pojawi się linia, np. „Ostatnio 1.12: 12×80 · 10×90 · 8×100”. To serie z ostatniego razu: powtórzenia × kilogramy. Przy ćwiczeniu z masą ciała widać same powtórzenia.' },
+                { typ: 'akapit', tekst: '**Wyniki z ostatniego treningu.** Gdy ćwiczenie było już w którymś wcześniejszym treningu, pod jego nazwą pojawi się karta **Ostatnio**, np. „Ostatnio · pon 7.12 · 7 serii”. Pod nagłówkiem jest po jednym kafelku na każdą serię z ostatniego razu: nad wynikiem mała etykieta „1. seria”, pod nią powtórzenia × kilogramy, np. 15×80. Przy ćwiczeniu z masą ciała widać same powtórzenia.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij **Wpisz** obok tej linii. Aplikacja wpisze serie z ostatniego razu i doda brakujące wiersze.', obraz: { plik: 'zeszyt-11-ostatnio.webp', opis: 'Ćwiczenie w Zeszycie z linią Ostatnio i wynikami serii z poprzedniego treningu oraz przyciskiem Wpisz', podpis: 'Wyniki z ostatniego treningu' } },
-                    { tekst: 'Popraw to, co dziś zrobisz inaczej, a niepotrzebne serie usuń koszem.' }
+                    { tekst: 'Dotknij kafelka, żeby wpisać tę serię. Trafi do pierwszej pustej serii, a gdy pustej nie ma, aplikacja doda nowy wiersz. Kafelek zaświeci się na czerwono i dostanie znaczek zaznaczenia.', obraz: { plik: 'zeszyt-11-ostatnio.webp', opis: 'Ćwiczenie w Zeszycie z kartą Ostatnio, kafelkami serii z poprzedniego treningu i przyciskiem Wpisz wszystkie', podpis: 'Wyniki z ostatniego treningu' } },
+                    { tekst: 'Dotknij zapalonego kafelka jeszcze raz, a seria, którą wpisał, zostanie usunięta (także gdy ją po drodze poprawiłeś).' },
+                    { tekst: 'Chcesz wpisać wszystko naraz? Dotknij **Wpisz wszystkie**. Karta zwinie się wtedy do jednej linii „Ostatnio · pon 7.12, wpisane”. Dotknij jej, żeby rozwinąć kafelki, np. by wyłączyć jedną serię. W rozwiniętej karcie przycisk **Zwiń** chowa ją z powrotem.' },
+                    { tekst: 'Popraw to, co dziś zrobisz inaczej.' }
                 ] },
-                { typ: 'akapit', tekst: '**Wpisz** uzupełnia tylko puste pola. Tego, co już wpisałeś, nie zmienia. Liczy się ostatni trening sprzed dnia otwartej kartki. W superserii tej podpowiedzi na razie nie ma.' },
+                { typ: 'akapit', tekst: 'Kafelki wpisują tylko do pustych serii i niczego, co już wpisałeś, nie nadpisują. Zapalone kafelki zostają po ponownym otwarciu dnia, a serie dopisane ręcznie kafelków nie zapalają. Liczy się ostatni trening sprzed dnia otwartej kartki. W superserii tej karty na razie nie ma.' },
                 { typ: 'akapit', tekst: '**Co się zapisze:**' },
                 { typ: 'lista', punkty: [
                     'Powtórzenia: liczba od 1 do 999.',
@@ -124,7 +126,7 @@ export default {
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij koła zębatego.', obraz: { plik: 'zeszyt-09-ustawienia.webp', opis: 'Arkusz Ustawienia Zeszytu z opcjami kopiowania serii, wpisywania wyników z ostatniego treningu i wyborem wielkości pisma Mała, Średnia, Duża', podpis: 'Arkusz Ustawienia Zeszytu' } },
                     { tekst: 'W części **Nowa seria** zaznacz, co **+ seria** ma przepisywać z poprzedniej serii: **Kopiuj liczbę powtórzeń z poprzedniej serii** (na start włączone) i **Kopiuj ciężar z poprzedniej serii** (na start wyłączone).' },
-                    { tekst: 'W części **Nowe ćwiczenie** możesz włączyć **Wpisuj wyniki z ostatniego treningu** (na start wyłączone). Wtedy po dodaniu ćwiczenia serie z ostatniego razu wpiszą się same, bez dotykania **Wpisz**.' },
+                    { tekst: 'W części **Nowe ćwiczenie** możesz włączyć **Wpisuj wyniki z ostatniego treningu** (na start wyłączone). Wtedy po dodaniu ćwiczenia serie z ostatniego razu wpiszą się same, a ich kafelki w karcie **Ostatnio** będą zapalone.' },
                     { tekst: 'W części **Wielkość pisma** wybierz **Mała**, **Średnia** albo **Duża**. Niżej widzisz podgląd, jak to będzie wyglądać.' },
                     { tekst: 'Zamknij arkusz przyciskiem X (**Zamknij**) albo dotknij ciemnego tła poza arkuszem.' }
                 ] },

@@ -140,6 +140,16 @@ export function goalPrefill(goalId) {
     return { reps, restSec };
 }
 
+// Żetony z celu: dolna i górna granica powtórzeń i przerwy (w sekundach). „15+” ma tylko dolną granicę.
+export function goalHints(goalId) {
+    const c = continuumForGoal(goalId);
+    if (!c) return null;
+    const reps = c.reps.split(' ')[0].replace('+', '').split('–');
+    const m = /^(\d+(?:,\d+)?)\s*–\s*(\d+(?:,\d+)?)\s*(min|s)$/.exec(c.rest);
+    const sec = (v) => Math.round(Number(v.replace(',', '.')) * (m[3] === 'min' ? 60 : 1));
+    return { reps, rest: m ? [sec(m[1]), sec(m[2])] : [] };
+}
+
 export function newPlan({ client, settings, today } = {}) {
     const day = isoOf(today);
     const monday = mondayOf(day);
@@ -305,6 +315,16 @@ export function formatEffort(intensity, effort) {
     return intensity === 'rpe' ? `RPE ${formatNumber(effort)}` : `RIR ${effort}`;
 }
 
+// Przerwa wpisana w minutach: „1:30”, „2” albo „1,5” → sekundy. null dla pustego, undefined dla błędnego.
+export function parseRest(input) {
+    const s = String(input ?? '').trim();
+    if (s === '') return null;
+    const mmss = /^(\d{1,2}):([0-5]\d)$/.exec(s);
+    if (mmss) return Number(mmss[1]) * 60 + Number(mmss[2]);
+    if (!/^\d{1,2}([.,]\d+)?$/.test(s)) return undefined;
+    return Math.round(Number(s.replace(',', '.')) * 60);
+}
+
 export function formatRest(sec) {
     if (sec === null || sec === undefined || sec === '') return '';
     const s = Math.round(Number(sec));
@@ -364,7 +384,7 @@ export function validatePlan(plan) {
             if (!String(ex.name ?? '').trim()) errors[`${ep}.name`] = 'Podaj nazwę ćwiczenia.';
             if (normalizeTempo(ex.tempo) === null) errors[`${ep}.tempo`] = 'Tempo: 4 znaki, cyfry albo X, np. 3010.';
             if (!isBlank(ex.restSec) && !(Number.isInteger(ex.restSec) && ex.restSec >= 0 && ex.restSec <= MAX_REST)) {
-                errors[`${ep}.restSec`] = 'Przerwa: od 0 do 600 s.';
+                errors[`${ep}.restSec`] = 'Przerwa: od 0:00 do 10:00.';
             }
             const weeks = ex.weeks || [];
             if (!weeks[0]) errors[`${ep}.weeks.0`] = 'Uzupełnij tydzień 1.';

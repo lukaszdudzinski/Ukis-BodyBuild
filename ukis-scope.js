@@ -44,7 +44,9 @@
         'ukis.bodybuild.wyglad.rozmycie',
         'ukis.bodybuild.wyglad.tapeta',
         'ukis.bodybuild.wyglad.tlo',
-        'ukis.bodybuild.wyglad.z-klasycznego'
+        'ukis.bodybuild.wyglad.z-klasycznego',
+        // Przypomnienie o nowym adresie (ukibodybuild.pl) na starym hoście: tymczasowy stan banera.
+        'ukis.bodybuild.nowy-adres.ukryte'
     ];
 
     // Klucze, których nigdy nie usuwamy: uprawnienia (data instalacji, token PRO, ostatni paywall),
@@ -76,7 +78,13 @@
         'uki-bodybuild-gender',
         'ukis.bodybuild.trener.wlaczony',
         'ukis.bodybuild.trener.kod',
-        'ukis.bodybuild.trener.ostatnia-kopia'
+        'ukis.bodybuild.trener.ostatnia-kopia',
+        // Dane i ustawienia użytkownika (awatar, sekcje Strefy trenera, Zeszyt i szkic, zgoda na AI).
+        'ukis.bodybuild.avatar-sylwetka',
+        'ukis.bodybuild.trener.sekcje',
+        'ukis.bodybuild.zeszyt.ustawienia',
+        'ukis.bodybuild.zeszyt.niezapisane',
+        'ukis.bodybuild.ai.zgoda'
     ];
 
     // Prefiksy kluczy chronionych (baza sqlite w trybie kvvfs).
