@@ -102,6 +102,10 @@ export const NotebookComponent = {
                             <label class="z-check nb-opt"><span>Kopiuj liczbę powtórzeń z poprzedniej serii</span><input type="checkbox" data-testid="nb-opt-copy-reps" data-option="copyReps"></label>
                             <label class="z-check nb-opt"><span>Kopiuj ciężar z poprzedniej serii</span><input type="checkbox" data-testid="nb-opt-copy-weight" data-option="copyWeight"></label>
                         </div>
+                        <div class="nb-panel-title" id="nb-new-ex-title">Nowe ćwiczenie</div>
+                        <div role="group" aria-labelledby="nb-new-ex-title">
+                            <label class="z-check nb-opt"><span>Wpisuj wyniki z ostatniego treningu</span><input type="checkbox" data-testid="nb-opt-auto-last" data-option="autoFillLast"></label>
+                        </div>
                         <hr class="z-sep">
                         <div class="nb-panel-title" id="nb-font-title">Wielkość pisma</div>
                         <div class="z-tabs nb-font-choice" role="group" aria-labelledby="nb-font-title">
@@ -125,7 +129,8 @@ export const NotebookComponent = {
     // w render(), żeby ponowne rysowanie listy przy opuszczeniu pola nazwy nie zjadało stuknięcia w nie).
     // view: { page, editing: null | { id: string|null, value }, confirmDeleteId }
     // confirmSet: { exerciseId, setIndex } uzbrojonego kosza serii; isToday: czy kartka jest dzisiejsza.
-    renderSheet: ({ page, editing, confirmDeleteId, confirmSet, isToday, menu, hints }) => {
+    // lasts: { [exerciseId]: { text, canFill } } — „Ostatnio …” pod zwykłym ćwiczeniem i przycisk „Wpisz”.
+    renderSheet: ({ page, editing, confirmDeleteId, confirmSet, isToday, menu, hints, lasts }) => {
         if (!page) return '';
         const parts = [];
         const armedAt = (id, i) => !!confirmSet && confirmSet.exerciseId === id && confirmSet.setIndex === i;
@@ -175,6 +180,12 @@ export const NotebookComponent = {
         <button type="button" role="menuitem" class="nb-mi nb-mi-danger" data-testid="nb-menu-delete" data-exercise-id="${escapeHtml(ex.id)}">${NotebookIcons.trashMenu}<span>Usuń ćwiczenie</span></button>
     </div></div></div>`);
                 }
+            }
+            const last = lasts && lasts[ex.id];
+            if (last && !(editing && editing.id === ex.id)) {
+                parts.push(`<div class="nb-row nb-last-row"><span class="nb-margin"></span><div class="nb-body">
+        <span class="nb-last z-mut" data-testid="nb-last">Ostatnio ${escapeHtml(last.text)}</span>${last.canFill ? `<button type="button" class="nb-fill-btn z-ghost" data-testid="nb-fill-last" data-exercise-id="${escapeHtml(ex.id)}">Wpisz</button>` : ''}
+    </div></div>`);
             }
             ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i))));
         }

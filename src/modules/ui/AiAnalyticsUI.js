@@ -1,5 +1,5 @@
 // wyglad: zar
-import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
+import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { AiAnalyticsEngine } from '../ai/AiAnalyticsEngine.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';

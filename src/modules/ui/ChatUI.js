@@ -1,6 +1,6 @@
 // wyglad: zar
 import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
-import { marked } from 'https://cdn.jsdelivr.net/npm/marked/lib/marked.esm.js';
+import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
 

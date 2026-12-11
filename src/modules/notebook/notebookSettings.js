@@ -1,7 +1,7 @@
-// Zeszyt: zapamiętane ustawienia kopiowania do nowej serii (localStorage, każdy dostęp w try/catch).
+// Zeszyt: zapamiętane ustawienia (kopiowanie do nowej serii, wpisywanie wyników z ostatniego treningu, pismo) (localStorage, każdy dostęp w try/catch).
 
 export const SETTINGS_KEY = 'ukis.bodybuild.zeszyt.ustawienia';
-export const DEFAULT_SETTINGS = Object.freeze({ copyReps: true, copyWeight: false, fontSize: 'normal' });
+export const DEFAULT_SETTINGS = Object.freeze({ copyReps: true, copyWeight: false, fontSize: 'normal', autoFillLast: false });
 export const FONT_SIZES = Object.freeze(['normal', 'large', 'xlarge']);
 
 // `storage` bez wartości domyślnej w parametrze: sam odczyt `localStorage` może rzucić błąd
@@ -14,6 +14,7 @@ export function loadSettings(storage) {
     if (parsed && typeof parsed === 'object') {
       if (typeof parsed.copyReps === 'boolean') settings.copyReps = parsed.copyReps;
       if (typeof parsed.copyWeight === 'boolean') settings.copyWeight = parsed.copyWeight;
+      if (typeof parsed.autoFillLast === 'boolean') settings.autoFillLast = parsed.autoFillLast;
       if (FONT_SIZES.includes(parsed.fontSize)) settings.fontSize = parsed.fontSize;
     }
   } catch {
@@ -28,6 +29,7 @@ export function saveSettings(settings, storage) {
     s.setItem(SETTINGS_KEY, JSON.stringify({
       copyReps: !!settings.copyReps,
       copyWeight: !!settings.copyWeight,
+      autoFillLast: !!settings.autoFillLast,
       fontSize: FONT_SIZES.includes(settings.fontSize) ? settings.fontSize : 'normal',
     }));
   } catch {

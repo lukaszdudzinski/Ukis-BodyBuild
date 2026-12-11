@@ -66,6 +66,30 @@ export function addSet(page, exerciseId, options = DEFAULT_COPY) {
   return { page: next, exerciseId, setIndex: ex.sets.length - 1 };
 }
 
+// „Wpisz” wyniki z ostatniego treningu (last = { sets: [{ reps, weight }] }): puste pola istniejących serii
+// dostają wartości z historii, brakujące serie są dopisywane. Wpisanych wartości nie nadpisujemy.
+// Ćwiczenie w superserii zostaje bez zmian.
+export function canFillFromLast(ex, last) {
+  if (!ex || isSuperset(ex) || !last || !Array.isArray(last.sets)) return false;
+  return last.sets.some((s, i) => !ex.sets[i] || ex.sets[i].reps === null || ex.sets[i].weight === null);
+}
+
+export function fillFromLast(page, exerciseId, last) {
+  const loc = locate(page, exerciseId);
+  if (!loc || loc.parent || !canFillFromLast(loc.ex, last)) return { page, changed: false };
+  const next = clonePage(page);
+  const ex = locate(next, exerciseId).ex;
+  last.sets.forEach((s, i) => {
+    const set = ex.sets[i];
+    if (!set) ex.sets.push({ reps: s.reps, weight: s.weight });
+    else {
+      if (set.reps === null) set.reps = s.reps;
+      if (set.weight === null) set.weight = s.weight;
+    }
+  });
+  return { page: next, changed: true };
+}
+
 export function addExercise(page, name, newId, options) {
   const existing = page.exercises.find((e) => !isSuperset(e) && sameName(e.name, name));
   if (existing) return addSet(page, existing.id, options);

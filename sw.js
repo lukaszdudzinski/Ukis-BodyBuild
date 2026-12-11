@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.10.01'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.11.01'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 const CORE_ASSETS = [
@@ -80,6 +80,7 @@ const CORE_ASSETS = [
     './img/pomoc/zeszyt-08-superseria.webp',
     './img/pomoc/zeszyt-09-ustawienia.webp',
     './img/pomoc/zeszyt-10-historia.webp',
+    './img/pomoc/zeszyt-11-ostatnio.webp',
     './manifest.json',
     './src/main.js',
     './src/version_check.js',
@@ -246,6 +247,7 @@ const CORE_ASSETS = [
     './src/modules/ui/nowyAdres.js',
     './src/modules/data/LogbookDB.js',
     './src/modules/data/CalendarDB.js',
+    './libs/marked/marked.esm.js',
     './libs/sqlite/sqlite3.mjs',
     './libs/sqlite/sqlite3-worker1-promiser.js',
     './libs/sqlite/sqlite3-worker1.js',

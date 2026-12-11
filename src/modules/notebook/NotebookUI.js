@@ -4,11 +4,11 @@ import { NotebookComponent, NotebookIcons } from '../../components/NotebookCompo
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
-    emptyPage, sameName, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
+    emptyPage, sameName, fillFromLast, canFillFromLast, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
     isSuperset, locate, addSuperset, addRound, addMember, removeRound, joinWithNext,
     parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
-import { buildSuggestionSource, suggest, lastPartner } from './exerciseSuggest.js';
+import { buildSuggestionSource, suggest, lastPartner, lastResult, formatLast } from './exerciseSuggest.js';
 import { areAntagonists } from '../../data/exerciseTraits.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './notebookSettings.js';
 import { wysokoscKlawiatury, widocznaCzesc } from '../wyglad/klawiatura.js';
@@ -32,7 +32,7 @@ const state = {
     confirmDeleteId: null,
     menu: null,            // { exerciseId, canJoin }: menu po przytrzymaniu nazwy ćwiczenia
     longPressAt: 0,        // kiedy menu otwarto przytrzymaniem (puszczenie palca nie jest stuknięciem)
-    trainings: [],         // historia: podpowiedź pary do superserii
+    trainings: [],         // historia: podpowiedź pary do superserii i „Ostatnio …” (odświeżana przy każdym wczytaniu dnia)
     confirmTimer: null,
     confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
     confirmSetTimer: null,
@@ -69,6 +69,17 @@ const ensureIds = (page) => page.exercises.forEach((e) => {
     if (e.id === undefined || e.id === null) e.id = newId();
     if (isSuperset(e)) e.exercises.forEach((m) => { if (m.id === undefined || m.id === null) m.id = newId(); });
 });
+
+// „Ostatnio …” pod zwykłymi ćwiczeniami: wynik z ostatniego treningu przed dniem kartki.
+function lastResults() {
+    const out = {};
+    for (const e of state.page && state.loadedDate ? state.page.exercises : []) {
+        if (isSuperset(e) || !e.name) continue;
+        const last = lastResult(e.name, state.trainings, state.loadedDate);
+        if (last) out[e.id] = { last, text: formatLast(last), canFill: canFillFromLast(e, last) };
+    }
+    return out;
+}
 
 // Podpowiedź pary: gdy A bloku jest wpisane, a B puste, szukamy w historii, z czym A było w superserii.
 function pairHints() {
@@ -108,7 +119,7 @@ function setBusy(busy) {
 function renderList(focus = null) {
     clearTimeout(state.confirmSetTimer);
     state.confirmSet = null; // po każdej zmianie listy indeksy serii mogą się przesunąć
-    q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: state.loadedDate === localDateStr(), hints: pairHints() });
+    q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: state.loadedDate === localDateStr(), hints: pairHints(), lasts: lastResults() });
     q('[data-testid="nb-add-set"]').hidden = !(state.page && state.page.exercises.length);
     setBusy(!state.page);
     if (state.editing) {
@@ -435,10 +446,19 @@ async function refreshSource() {
     }
 }
 
+// Kartka, potem historia: load() najpierw zapisuje zmiany poprzedniego dnia, więc świeża historia je zawiera
+// („Ostatnio …” nie pokaże starszego treningu). Po historii lista rysuje się ponownie, chyba że ktoś właśnie pisze.
+function loadWithHistory(date) {
+    return load(date).then(refreshSource).then(() => {
+        const active = document.activeElement;
+        if (state.page && !state.editing && !(active && root() && root().contains(active) && active.tagName === 'INPUT')) renderList();
+    });
+}
+
 function changeDay(date) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return state.loadPromise;
     state.followToday = date === localDateStr();
-    state.loadPromise = load(date);
+    state.loadPromise = loadWithHistory(date);
     return state.loadPromise;
 }
 
@@ -449,7 +469,7 @@ function enter() {
         state.date = today;
         state.followToday = true;
     }
-    state.loadPromise = Promise.all([load(state.date), refreshSource()]).then(() => {});
+    state.loadPromise = loadWithHistory(state.date);
     return state.loadPromise;
 }
 
@@ -463,11 +483,16 @@ function commitName(raw) {
     const name = String(raw ?? '').trim();
     let focus = null;
     if (name && ed.id === null) {
-        const r = addExercise(state.page, name, newId(), state.settings);
+        const id = newId();
+        const r = addExercise(state.page, name, id, state.settings);
         state.page = r.page;
         state.lastExerciseId = r.exerciseId;
+        // Przełącznik „Wpisuj wyniki z ostatniego treningu”: nowe ćwiczenie od razu dostaje serie z historii (bez kursora).
+        const last = r.exerciseId === id && state.settings.autoFillLast && lastResult(name, state.trainings, state.loadedDate);
+        const filled = last ? fillFromLast(state.page, id, last) : { changed: false };
+        if (filled.changed) state.page = filled.page;
         const ex = r.page.exercises.find((e) => e.id === r.exerciseId);
-        if (r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
+        if (!filled.changed && r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
     } else if (name && (locate(state.page, ed.id) || {}).parent) {
         // Ćwiczenie w superserii: sama zmiana nazwy (nazw w bloku się nie scala).
         state.page = renameExercise(state.page, ed.id, name);
@@ -656,6 +681,16 @@ function onClick(e) {
         onAddRound(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
     } else if (id === 'nb-add-member') {
         onAddMember(state.page.exercises.find((e) => String(e.id) === t.dataset.ssId)?.id);
+    } else if (id === 'nb-fill-last') {
+        const exId = exIdFrom(t.dataset.exerciseId);
+        const ex = (locate(state.page, exId) || {}).ex;
+        const last = ex && lastResult(ex.name, state.trainings, state.loadedDate);
+        const r = last ? fillFromLast(state.page, exId, last) : { changed: false };
+        if (!r.changed) return renderList();
+        state.page = r.page;
+        state.lastExerciseId = exId;
+        renderList();
+        scheduleSave();
     } else if (id === 'nb-pair-hint') {
         const ss = state.page.exercises.find((e) => String(e.id) === t.dataset.ssId);
         if (!ss || !isSuperset(ss)) return;

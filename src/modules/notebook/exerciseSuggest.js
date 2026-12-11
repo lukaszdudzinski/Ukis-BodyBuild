@@ -93,3 +93,38 @@ export function lastPartner(name, trainings) {
     }
     return null;
 }
+
+// Wyniki ćwiczenia z ostatniego treningu przed dniem `beforeDate` (RRRR-MM-DD; trening z tego dnia się nie liczy).
+// Ćwiczenie zwykłe albo z superserii, nazwy jak w podpowiedziach (dawne nazwy z katalogu też).
+// Zwraca { date, sets: [{ reps, weight }] } (tylko serie z powtórzeniami) albo null. Czysta logika.
+export function lastResult(name, trainings, beforeDate) {
+    const key = normalize(canonicalExerciseName(name));
+    if (!key || !beforeDate) return null;
+    const sorted = (trainings || []).filter((t) => t && String(t.date) < beforeDate).sort((a, b) =>
+        String(b.date).localeCompare(String(a.date)) || (Number(b.id) || 0) - (Number(a.id) || 0));
+    const matches = (ex) => ex && ex.type === 'strength' && typeof ex.name === 'string'
+        && normalize(canonicalExerciseName(ex.name)) === key;
+    for (const t of sorted) {
+        const list = [];
+        for (const ex of Array.isArray(t.exercises) ? t.exercises : []) {
+            if (ex && ex.type === 'superset' && Array.isArray(ex.exercises)) list.push(...ex.exercises);
+            else list.push(ex);
+        }
+        for (const ex of list) {
+            if (!matches(ex)) continue;
+            const sets = (Array.isArray(ex.sets) ? ex.sets : [])
+                .filter((s) => s && Number(s.reps) > 0)
+                .map((s) => ({ reps: Number(s.reps), weight: Number(s.weight) || 0 }));
+            if (sets.length) return { date: String(t.date), sets };
+        }
+    }
+    return null;
+}
+
+// „1.12: 12×80 · 10×62,5 · 15” — ciężar 0 (masa ciała) pokazujemy jako same powtórzenia.
+export function formatLast(last) {
+    if (!last) return '';
+    const [, m, d] = String(last.date).split('-').map(Number);
+    const sets = last.sets.map((s) => (s.weight ? `${s.reps}×${String(s.weight).replace('.', ',')}` : `${s.reps}`));
+    return `${d}.${m}: ${sets.join(' · ')}`;
+}

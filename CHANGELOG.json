@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.11.01",
+    "date": "2026-12-11",
+    "changes": [
+      "📝 Zeszyt podpowiada wyniki z ostatniego treningu: pod ćwiczeniem widzisz serie z poprzedniego razu, a przycisk „Wpisz” przepisuje je na kartkę do poprawki. W ustawieniach Zeszytu możesz włączyć wpisywanie automatyczne.",
+      "📶 Aplikacja uruchamia się także bez internetu: czat z Edwardem i Analizy AI nie pobierają już biblioteki z obcego serwera przy starcie."
+    ]
+  },
+  {
     "version": "v2026.12.10.01",
     "date": "2026-12-10",
     "changes": [
