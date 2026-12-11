@@ -19,6 +19,7 @@ export const NotebookIcons = {
     plus: ikona('plus', 16),
     settings: ikona('settings', 22),
     close: ikona('x', 22),
+    chevronDown: ikona('chevron-down', 20),
     link: ikona('link', 14),
     linkMenu: ikona('link', 18),
     plusMenu: ikona('plus', 18),
@@ -40,32 +41,30 @@ const setBin = (armed, round = false) => {
 };
 
 // ss (tylko w superserii): { letter, first, last } — wiersz rundy: numer rundy tylko w pierwszym wierszu, kosz rundy w ostatnim.
-// Karta „Ostatnio”: nagłówek z przyciskiem „Wpisz wszystkie” i kafelki-włączniki (po jednym na serię z ostatniego treningu).
-// Gdy wszystkie są włączone, karta zwija się do jednej linii (stuknięcie rozwija); „Zwiń” w rozwiniętej karcie.
+// Karta „Ostatnio”: domyślnie zwinięta do jednej linii (przycisk-przełącznik: napis + strzałka) z „Wpisz wszystkie” po prawej
+// (gdy wszystkie serie są już wpisane z karty: „✓ wpisane”). Po rozwinięciu pod linią siatka kafelków-włączników.
 const lastCard = (id, last) => {
     const eid = escapeHtml(id);
-    const wrap = (inner) => `<div class="nb-row nb-last-row"><span class="nb-margin"></span><div class="nb-body">${inner}</div></div>`;
-    if (last.collapsed) {
-        return wrap(`<button type="button" class="nb-last-fold z-ghost" data-testid="nb-last-toggle" data-exercise-id="${eid}" aria-expanded="false">Ostatnio · ${escapeHtml(last.dayLabel)} <span class="nb-last-ok">✓ wpisane</span></button>`);
-    }
+    const count = `${last.chips.length} ${last.chips.length === 1 ? 'seria' : last.chips.length < 5 ? 'serie' : 'serii'}`;
     const action = last.allOn
-        ? `<button type="button" class="nb-fill-btn z-ghost" data-testid="nb-last-toggle" data-exercise-id="${eid}" aria-expanded="true">Zwiń</button>`
-        : `<button type="button" class="nb-fill-btn z-ghost" data-testid="nb-fill-all" data-exercise-id="${eid}">Wpisz wszystkie</button>`;
-    const chips = last.chips.map((c, i) => `<button type="button" class="nb-chip${c.on ? ' nb-chip-on' : ''}" data-testid="nb-last-chip" data-exercise-id="${eid}" data-last-index="${i}" aria-pressed="${c.on ? 'true' : 'false'}" aria-label="${escapeHtml(c.label)}"><i>${i + 1}. seria${c.on ? ' ✓' : ''}</i><b>${escapeHtml(c.text)}</b></button>`).join('');
-    return wrap(`<div class="nb-last-card" data-testid="nb-last-card">
-        <div class="nb-last-head"><span class="nb-last-title" data-testid="nb-last">Ostatnio · <b>${escapeHtml(last.dayLabel)}</b> · ${last.chips.length} ${last.chips.length === 1 ? 'seria' : last.chips.length < 5 ? 'serie' : 'serii'}</span>${action}</div>
-        <div class="nb-chips">${chips}</div>
-    </div>`);
+        ? '<span class="nb-last-ok" data-testid="nb-last-done">✓ wpisane</span>'
+        : `<button type="button" class="nb-fill-btn z-ghost" data-testid="nb-fill-all" data-exercise-id="${eid}" aria-label="Wpisz wszystkie serie z ${escapeHtml(last.short)}">Wpisz<span class="nb-fill-more"> wszystkie</span></button>`;
+    const toggle = `<button type="button" class="nb-last-fold" data-testid="nb-last-toggle" data-exercise-id="${eid}" aria-expanded="${last.open ? 'true' : 'false'}" aria-label="${last.open ? 'Ukryj' : 'Pokaż'} serie z ${escapeHtml(last.short)}"><span class="nb-last-title" data-testid="nb-last">Ostatnio · <b>${escapeHtml(last.dayLabel).replace(' ', '&nbsp;')}</b>&nbsp;·&nbsp;${count.replace(' ', '&nbsp;')}</span><span class="nb-last-arrow" aria-hidden="true">${NotebookIcons.chevronDown}</span></button>`;
+    const chips = last.open ? `<div class="nb-chips">${last.chips.map((c, i) => `<button type="button" class="nb-chip${c.on ? ' nb-chip-on' : ''}" data-testid="nb-last-chip" data-exercise-id="${eid}" data-last-index="${i}" aria-pressed="${c.on ? 'true' : 'false'}" aria-label="${escapeHtml(c.label)}"><i>${i + 1}. seria${c.on ? ' ✓' : ''}</i><b>${escapeHtml(c.text)}</b></button>`).join('')}</div>` : '';
+    return `<div class="nb-row nb-last-row"><span class="nb-margin"></span><div class="nb-body"><div class="nb-last-card${last.open ? ' nb-last-open' : ''}" data-testid="nb-last-card">
+        <div class="nb-last-head">${toggle}${action}</div>
+        ${chips}
+    </div></div></div>`;
 };
 
-const setRow = (ex, set, i, armed, ss = null) => `
+const setRow = (ex, set, i, armed, ss = null, hint = null) => `
     <div class="nb-row nb-set${ss ? ' nb-round-row' : ''}" data-testid="nb-set" data-exercise-id="${escapeHtml(ex.id)}" data-set-index="${i}">
         ${ss && !ss.first ? '<span class="nb-margin"></span>' : `<span class="nb-margin" data-testid="nb-set-no">${i + 1}</span>`}
         <div class="nb-body">
             ${ss ? badge(ss.letter) : ''}
-            <input class="nb-num z-in" data-testid="nb-reps" data-field="reps" type="text" inputmode="numeric" autocomplete="off" aria-label="Powtórzenia" value="${escapeHtml(set.reps ?? '')}">
+            <input class="nb-num z-in" data-testid="nb-reps" data-field="reps" type="text" inputmode="numeric" autocomplete="off" aria-label="Powtórzenia" value="${escapeHtml(set.reps ?? '')}"${hint && hint.reps ? ` placeholder="${escapeHtml(hint.reps)}"` : ''}>
             <span class="nb-x">×</span>
-            <input class="nb-num z-in" data-testid="nb-weight" data-field="weight" type="text" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${escapeHtml(weightText(set.weight))}">
+            <input class="nb-num z-in" data-testid="nb-weight" data-field="weight" type="text" inputmode="decimal" autocomplete="off" aria-label="Ciężar w kg" value="${escapeHtml(weightText(set.weight))}"${hint && hint.weight ? ` placeholder="${escapeHtml(hint.weight)}"` : ''}>
             <span class="nb-unit">kg</span>
             ${!ss ? setBin(armed) : ss.last ? setBin(armed, true) : ''}
         </div>
@@ -204,7 +203,7 @@ export const NotebookComponent = {
             }
             const last = lasts && lasts[ex.id];
             if (last && !(editing && editing.id === ex.id)) parts.push(lastCard(ex.id, last));
-            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i))));
+            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i), null, last && last.hints[i])));
         }
         if (editing && editing.id === null) parts.push(nameEditor(editing.value, null, false));
         if (!page.exercises.length && !editing) {

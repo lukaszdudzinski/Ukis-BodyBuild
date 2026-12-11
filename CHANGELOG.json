@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.11.04",
+    "date": "2026-12-11",
+    "changes": [
+      "📒 Zeszyt: karta „Ostatnio” zwinięta do jednej linii — stuknij, żeby rozwinąć serie z ostatniego treningu; w pustych polach szare podpowiedzi z poprzedniego razu.",
+      "📏 Zeszyt: wiersz serii zawsze w jednej linii — „kg” nie spada już niżej, a większe pismo rośnie tylko tyle, ile się mieści; „Ostatnio w parze” to duży, wygodny przycisk."
+    ]
+  },
+  {
     "version": "v2026.12.11.03",
     "date": "2026-12-11",
     "changes": [

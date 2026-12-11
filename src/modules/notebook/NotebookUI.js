@@ -34,7 +34,7 @@ const state = {
     longPressAt: 0,        // kiedy menu otwarto przytrzymaniem (puszczenie palca nie jest stuknięciem)
     trainings: [],         // historia: podpowiedź pary do superserii i „Ostatnio …” (odświeżana przy każdym wczytaniu dnia)
     confirmTimer: null,
-    lastOpen: new Set(),   // id ćwiczeń, których karta „Ostatnio” użytkownik rozwinął (zwinięta jest tylko, gdy wszystkie kafelki włączone)
+    lastOpen: new Set(),   // id ćwiczeń, których karta „Ostatnio” jest rozwinięta (tylko w pamięci, domyślnie zwinięta)
     confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
     confirmSetTimer: null,
     seenOn: null,          // lokalna data (dziś) z chwili ostatniego wczytania kartki
@@ -89,7 +89,9 @@ function lastResults() {
             };
         });
         const allOn = chips.every((c) => c.on);
-        out[e.id] = { last, dayLabel, chips, allOn, collapsed: allOn && !state.lastOpen.has(e.id) };
+        // Szare podpowiedzi w pustych polach serii nr i: wartości i-tej serii z ostatniego treningu (nie zapisują się).
+        const hints = last.sets.map((s) => ({ reps: s.reps === null || s.reps === undefined ? '' : String(s.reps), weight: formatWeight(s.weight) }));
+        out[e.id] = { last, dayLabel, short, chips, allOn, hints, open: state.lastOpen.has(e.id) };
     }
     return out;
 }
@@ -503,7 +505,7 @@ function commitName(raw) {
         // Przełącznik „Wpisuj wyniki z ostatniego treningu”: nowe ćwiczenie od razu dostaje serie z historii (bez kursora).
         const last = r.exerciseId === id && state.settings.autoFillLast && lastResult(name, state.trainings, state.loadedDate);
         const filled = last ? fillFromLast(state.page, id, last) : { changed: false };
-        if (filled.changed) { state.page = filled.page; state.lastOpen.add(id); }
+        if (filled.changed) state.page = filled.page;
         const ex = r.page.exercises.find((e) => e.id === r.exerciseId);
         if (!filled.changed && r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
     } else if (name && (locate(state.page, ed.id) || {}).parent) {
@@ -643,7 +645,7 @@ function onDeleteExercise(btn) {
 }
 
 function onClick(e) {
-    const t = e.target.closest('[data-testid]');
+    const t = e.target.closest('button[data-testid]') || e.target.closest('[data-testid]'); // napis w przycisku (np. nb-last w nb-last-toggle) nie przesłania przycisku
     if (!t || !(root().contains(t) || (scrimEl && scrimEl.contains(t)))) return;
     const id = t.dataset.testid;
     if (state.menu) {
@@ -704,8 +706,6 @@ function onClick(e) {
         if (!r.changed) return renderList();
         state.page = r.page;
         state.lastExerciseId = exId;
-        // „Wpisz wszystkie” zwija kartę do jednej linii; stuknięcie pojedynczego kafelka zostawia ją otwartą.
-        if (id === 'nb-fill-all') state.lastOpen.delete(exId); else state.lastOpen.add(exId);
         renderList();
         scheduleSave();
     } else if (id === 'nb-last-toggle') {

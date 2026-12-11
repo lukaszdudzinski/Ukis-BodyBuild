@@ -98,6 +98,29 @@
 #notebook-dashboard .nb-sheet[data-font="large"] { --nb-scale: 1.4; }
 #notebook-dashboard .nb-sheet[data-font="xlarge"] { --nb-scale: 1.6; }
 
+/* Pismo wiersza serii: wybrana wielkość (--nb-scale) to GÓRNA granica. Faktyczne pismo = min(wybrane, tyle, ile mieści
+   się w szerokości kartki), więc wiersz zawsze stoi w jednej linii i nic nie jest ucinane (zgłoszenie 37).
+   Szerokość = 100cqi listy (kontener .nb-list). Wiersz = margines 44 + wcięcie 12 + treść; treść to pola (2,6 em + 3,6 em),
+   „×” i „kg” (ok. 2 em), odstępy 6 px oraz stałe elementy: kosz 44 px (+ znaczek A/B 22 px w superserii).
+   8 em = 2,6 + 3,6 + 1,8; stałe: zwykły 56 + 44 + 16, superseria 56 + 44 + 22 + 20. Bez cqi: pismo = wybrane. */
+#notebook-dashboard .nb-sheet {
+    --nb-fs: calc(17px * var(--nb-scale));
+    --nb-fs-ss: calc(17px * var(--nb-scale));
+    --nb-fs-btn: calc(14px * var(--nb-scale));
+}
+
+@supports (width: 1cqi) {
+    #notebook-dashboard .nb-list {
+        container-type: inline-size;
+    }
+
+    #notebook-dashboard .nb-sheet {
+        --nb-fs: min(calc(17px * var(--nb-scale)), calc((100cqi - 116px) / 8));
+        --nb-fs-ss: min(calc(17px * var(--nb-scale)), calc((100cqi - 142px) / 8));
+        --nb-fs-btn: min(calc(14px * var(--nb-scale)), calc((100cqi - 56px) / 14));
+    }
+}
+
 /* Margines: pionowa linia 2 px w kolorze motywu z poświatą. */
 #notebook-dashboard .nb-sheet::before {
     content: "";
@@ -172,17 +195,20 @@
 }
 
 /* ---------- Wiersz serii: numer, „powtórzenia × kg”, kosz ---------- */
-/* Numer serii na wysokości pól przy każdej wielkości pisma: margines i treść wiersza stoją na linii bazowej pól
-   (to samo pismo i rozmiar co numer), nie na środku całego wiersza. Przy dużym piśmie treść zawija się
-   (kosz spada do drugiej linii) i środek wiersza leżałby pod polami. Pola wyznaczają linię bazową treści także
-   w superserii, gdzie pierwsza w wierszu jest litera A/B. Pola mają min. 44 px jak kosz, więc nie zmieniają miejsca. */
+/* Numer serii, znaczek A/B, pola, „×”, „kg” i kosz mają wspólny środek w pionie (jedna linia przy każdej wielkości pisma). */
 #notebook-dashboard .nb-set {
-    flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
+    font-size: var(--nb-fs);
 }
 
-#notebook-dashboard .nb-set .nb-num {
-    align-self: baseline;
+#notebook-dashboard .nb-round-row {
+    font-size: var(--nb-fs-ss);
+}
+
+/* Wiersz serii zawsze w jednej linii: treść bez zawijania, pola i etykiety w em (skalują się z pismem wiersza). */
+#notebook-dashboard .nb-set .nb-body {
+    flex-wrap: nowrap;
+    gap: 4px;
 }
 
 #notebook-dashboard .nb-set:focus-within {
@@ -191,15 +217,17 @@
 
 #notebook-dashboard .nb-num {
     display: inline-block;
-    flex: 0 0 auto;
-    width: calc(56px * var(--nb-scale));
-    padding: 6px 8px;
-    font-size: calc(17px * var(--nb-scale));
+    flex: 0 1 auto;
+    min-width: 2.6em;
+    width: 3.2917em; /* 56 px przy 17 px: gdy jest miejsce, pola mają dawną szerokość; zwężają się do 2,6 em */
+    padding: 0.35em 0.3em;
+    font-size: 1em;
     text-align: right;
 }
 
 #notebook-dashboard .nb-num[data-field="weight"] {
-    width: calc(72px * var(--nb-scale));
+    min-width: 3.6em;
+    width: 4.2353em; /* 72 px przy 17 px; zwężają się do 3,6 em */
 }
 
 #notebook-dashboard .nb-num:focus {
@@ -214,8 +242,9 @@
 
 #notebook-dashboard .nb-x,
 #notebook-dashboard .nb-unit {
+    flex: 0 0 auto;
     color: var(--ukis-text-secondary);
-    font-size: calc(17px * var(--nb-scale));
+    font-size: 1em;
 }
 
 /* Kosz serii: pierwsze stuknięcie uzbraja („Usunąć?”), drugie usuwa. */
@@ -541,9 +570,10 @@
 
 #notebook-dashboard .nb-round-row .nb-del {
     position: absolute;
-    top: 0;
+    top: 50%;
     right: 0;
     margin: 0;
+    transform: translateY(-50%);
 }
 
 /* Uzbrojony kosz rundy: ikona nad „Usunąć?”, żeby zmieścił się w miejscu kosza i nie zasłaniał pól. */
@@ -555,14 +585,30 @@
     line-height: 1.1;
 }
 
+/* „Ostatnio w parze”: osobna linia pod polem B, szeroki przycisk (min. 44 px) z odstępem od pola B i od wiersza 1;
+   długa nazwa ćwiczenia ucina się wielokropkiem, znaczek „antagonistyczna” schodzi pod przycisk. */
+#notebook-dashboard .nb-pair {
+    padding: calc(8px * var(--nb-scale)) 0;
+}
+
 #notebook-dashboard .nb-pair .nb-body {
+    flex-direction: column;
+    align-items: flex-start;
     gap: 8px;
 }
 
 #notebook-dashboard .nb-pair-btn {
-    min-height: 32px;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 100%;
+    min-height: var(--ukis-touch);
     padding: 0 12px;
-    font-size: calc(12px * var(--nb-scale));
+    overflow: hidden;
+    font-size: var(--nb-fs-btn);
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 #notebook-dashboard .nb-ss-actions {
@@ -622,26 +668,40 @@
 }
 
 #notebook-dashboard .nb-last-card {
+    container-type: inline-size;
     flex: 1 1 100%;
     min-width: 0;
     box-sizing: border-box;
-    padding: 10px 10px 12px;
-    margin-bottom: calc(12px * var(--nb-scale));
+    padding: 2px 6px 2px 10px;
+    margin-bottom: calc(8px * var(--nb-scale));
     border: 1px solid var(--ukis-ghost-border);
     border-radius: var(--ukis-radius-sm);
     background: rgba(255,255,255,.04);
 }
 
+/* Na wąskiej karcie przycisk pokazuje samo „Wpisz” (pełna nazwa w aria-label); progi rosną z wielkością pisma. */
+@container (max-width: 300px) { #notebook-dashboard .nb-fill-more { display: none; } }
+@container (max-width: 340px) { #notebook-dashboard .nb-sheet[data-font="large"] .nb-fill-more { display: none; } }
+@container (max-width: 385px) { #notebook-dashboard .nb-sheet[data-font="xlarge"] .nb-fill-more { display: none; } }
+
+#notebook-dashboard .nb-last-open {
+    padding-bottom: 10px;
+}
+
+/* Jedna linia: przycisk-przełącznik (napis + strzałka) i po prawej „Wpisz wszystkie” / „✓ wpisane”; zawija się przy dużym piśmie. */
 #notebook-dashboard .nb-last-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 8px;
+    gap: 4px 8px;
 }
 
 #notebook-dashboard .nb-last-title {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     font-size: calc(12px * var(--nb-scale));
     line-height: 1.3;
     color: var(--ukis-text-muted, inherit);
@@ -652,10 +712,10 @@
     font-weight: 600;
 }
 
-#notebook-dashboard .nb-fill-btn,
-#notebook-dashboard .nb-last-fold {
+#notebook-dashboard .nb-fill-btn {
+    flex: none;
     min-height: max(var(--ukis-touch, 44px), 44px);
-    padding: 0 12px;
+    padding: 0 10px;
     font-size: calc(12px * var(--nb-scale));
     white-space: nowrap;
     border: 1px solid var(--ukis-color-accent);
@@ -668,17 +728,58 @@
 }
 
 #notebook-dashboard .nb-last-fold {
-    white-space: normal;
+    flex: 1 1 calc(106px * var(--nb-scale)); /* gdy nie mieści się nawet „Ostatnio wt 1.12”, przycisk przechodzi do drugiej linii */
+    min-width: 0;
+    min-height: max(var(--ukis-touch, 44px), 44px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-family: inherit;
     text-align: left;
+    cursor: pointer;
+}
+
+#notebook-dashboard .nb-last-arrow {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
     color: var(--ukis-text);
-    border-color: var(--ukis-ghost-border);
+}
+
+#notebook-dashboard .nb-last-arrow svg {
+    width: calc(16px * var(--nb-scale));
+    height: calc(16px * var(--nb-scale));
+    transition: transform .15s;
+}
+
+#notebook-dashboard .nb-last-fold[aria-expanded="true"] .nb-last-arrow svg {
+    transform: rotate(180deg);
 }
 
 #notebook-dashboard .nb-last-ok {
+    flex: 0 0 auto;
+    padding: 0 6px;
+    font-size: calc(12px * var(--nb-scale));
+    font-weight: 600;
     color: var(--ukis-color-accent);
 }
 
+#notebook-dashboard .nb-num::placeholder {
+    color: var(--ukis-text-muted, inherit);
+    opacity: .55;
+    font-style: italic;
+}
+
+/* Pochylona cyfra wystaje w prawo poza swoje pole tekstu; przy wyrównaniu do prawej jej koniec byłby ucięty. */
+#notebook-dashboard .nb-num:placeholder-shown {
+    padding-right: 0.55em;
+}
+
 #notebook-dashboard .nb-chips {
+    margin-top: 4px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(62px * var(--nb-scale)), 1fr));
     gap: 6px;
