@@ -1,12 +1,13 @@
 /* wyglad: zar */
 /* ============================================================
    ZESZYT — kartka dnia (spec 8.3, plansza Zeszyt). Znaczniki: src/components/NotebookComponent.js.
+   Ta sama kartka w zakładce Zeszytu (#notebook-dashboard) i w Zeszycie klienta w Strefie trenera (.nb-klient).
    Kartka w kratkę 18 px, margines 44 px z linią w kolorze motywu, „seria” i numery akcentem.
    Wielkość pisma: --nb-scale (×1,2 / ×1,4 / ×1,6) mnoży pismo, nigdy kratki ani marginesu.
-   --nb-kb: ile klawiatura zasłania z przewijanego obszaru (NotebookUI.js; na telefonie zwykle 0, bo aplikacja kończy się nad nią), dopełnienie pod listą.
+   --nb-kb: ile klawiatura zasłania z przewijanego obszaru (kartka.js; na telefonie zwykle 0, bo aplikacja kończy się nad nią), dopełnienie pod listą.
    ============================================================ */
 
-#notebook-dashboard .nb {
+:is(#notebook-dashboard, .nb-klient) .nb {
     max-width: 640px;
     margin: 0 auto;
     padding-bottom: 90px;
@@ -14,7 +15,7 @@
 }
 
 /* ---------- Nagłówek: strzałki dnia, data, stan zapisu ---------- */
-#notebook-dashboard .nb-head {
+:is(#notebook-dashboard, .nb-klient) .nb-head {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -22,7 +23,7 @@
     padding-top: env(safe-area-inset-top, 0px);
 }
 
-#notebook-dashboard .nb-day {
+:is(#notebook-dashboard, .nb-klient) .nb-day {
     position: relative;
     flex: 1;
     min-width: 0;
@@ -33,19 +34,19 @@
     text-align: center;
 }
 
-#notebook-dashboard .nb-day-label {
+:is(#notebook-dashboard, .nb-klient) .nb-day-label {
     display: block;
     font-size: 22px;
     text-transform: none;
 }
 
 /* „sobota, 21 listopada” → „Sobota, 21 listopada” (tekst w DOM bez zmian). */
-#notebook-dashboard .nb-day-label::first-letter {
+:is(#notebook-dashboard, .nb-klient) .nb-day-label::first-letter {
     text-transform: uppercase;
 }
 
 /* Pole daty leży niewidoczne na całym napisie: stuknięcie otwiera kalendarz systemu. */
-#notebook-dashboard .nb-day input[type="date"] {
+:is(#notebook-dashboard, .nb-klient) .nb-day input[type="date"] {
     position: absolute;
     inset: 0;
     width: 100%;
@@ -56,7 +57,7 @@
     font-size: 16px;
 }
 
-#notebook-dashboard .nb-status {
+:is(#notebook-dashboard, .nb-klient) .nb-status {
     min-height: 18px;
     margin: 0 0 10px;
     display: flex;
@@ -68,17 +69,17 @@
     color: var(--ukis-text-secondary);
 }
 
-#notebook-dashboard .nb-status.nb-ok {
+:is(#notebook-dashboard, .nb-klient) .nb-status.nb-ok {
     color: var(--ukis-color-success);
 }
 
-#notebook-dashboard .nb-status.nb-error {
+:is(#notebook-dashboard, .nb-klient) .nb-status.nb-error {
     color: var(--ukis-color-danger);
     cursor: pointer;
 }
 
 /* ---------- Kartka ---------- */
-#notebook-dashboard .nb-sheet {
+:is(#notebook-dashboard, .nb-klient) .nb-sheet {
     --nb-scale: 1.2;
     position: relative;
     min-height: 216px;
@@ -95,26 +96,26 @@
     box-sizing: border-box;
 }
 
-#notebook-dashboard .nb-sheet[data-font="large"] { --nb-scale: 1.4; }
-#notebook-dashboard .nb-sheet[data-font="xlarge"] { --nb-scale: 1.6; }
+:is(#notebook-dashboard, .nb-klient) .nb-sheet[data-font="large"] { --nb-scale: 1.4; }
+:is(#notebook-dashboard, .nb-klient) .nb-sheet[data-font="xlarge"] { --nb-scale: 1.6; }
 
 /* Pismo wiersza serii: wybrana wielkość (--nb-scale) to GÓRNA granica. Faktyczne pismo = min(wybrane, tyle, ile mieści
    się w szerokości kartki), więc wiersz zawsze stoi w jednej linii i nic nie jest ucinane (zgłoszenie 37).
    Szerokość = 100cqi listy (kontener .nb-list). Wiersz = margines 44 + wcięcie 12 + treść; treść to pola (2,6 em + 3,6 em),
    „×” i „kg” (ok. 2 em), odstępy 6 px oraz stałe elementy: kosz 44 px (+ znaczek A/B 22 px w superserii).
    8 em = 2,6 + 3,6 + 1,8; stałe: zwykły 56 + 44 + 16, superseria 56 + 44 + 22 + 20. Bez cqi: pismo = wybrane. */
-#notebook-dashboard .nb-sheet {
+:is(#notebook-dashboard, .nb-klient) .nb-sheet {
     --nb-fs: calc(17px * var(--nb-scale));
     --nb-fs-ss: calc(17px * var(--nb-scale));
     --nb-fs-btn: calc(14px * var(--nb-scale));
 }
 
 @supports (width: 1cqi) {
-    #notebook-dashboard .nb-list {
+    :is(#notebook-dashboard, .nb-klient) .nb-list {
         container-type: inline-size;
     }
 
-    #notebook-dashboard .nb-sheet {
+    :is(#notebook-dashboard, .nb-klient) .nb-sheet {
         --nb-fs: min(calc(17px * var(--nb-scale)), calc((100cqi - 116px) / 8));
         --nb-fs-ss: min(calc(17px * var(--nb-scale)), calc((100cqi - 142px) / 8));
         --nb-fs-btn: min(calc(14px * var(--nb-scale)), calc((100cqi - 56px) / 14));
@@ -122,7 +123,7 @@
 }
 
 /* Margines: pionowa linia 2 px w kolorze motywu z poświatą. */
-#notebook-dashboard .nb-sheet::before {
+:is(#notebook-dashboard, .nb-klient) .nb-sheet::before {
     content: "";
     position: absolute;
     top: 0;
@@ -134,13 +135,13 @@
     pointer-events: none;
 }
 
-#notebook-dashboard .nb-row {
+:is(#notebook-dashboard, .nb-klient) .nb-row {
     display: flex;
     align-items: center;
     min-height: 36px;
 }
 
-#notebook-dashboard .nb-margin {
+:is(#notebook-dashboard, .nb-klient) .nb-margin {
     flex: 0 0 44px;
     width: 44px;
     text-align: center;
@@ -149,7 +150,7 @@
     font-weight: 700;
 }
 
-#notebook-dashboard .nb-margin-head {
+:is(#notebook-dashboard, .nb-klient) .nb-margin-head {
     align-self: stretch;
     display: flex;
     align-items: flex-end;
@@ -158,14 +159,14 @@
     box-sizing: border-box;
 }
 
-#notebook-dashboard .nb-series-label {
+:is(#notebook-dashboard, .nb-klient) .nb-series-label {
     font-size: calc(12px * var(--nb-scale));
     font-weight: 600;
     line-height: 1;
     letter-spacing: 0.02em;
 }
 
-#notebook-dashboard .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-body {
     flex: 1;
     min-width: 0;
     padding-left: 12px;
@@ -176,7 +177,7 @@
 }
 
 /* Nazwa ćwiczenia: przycisk (stuknięcie = zmiana nazwy), Barlow kursywa jak nagłówki. */
-#notebook-dashboard .nb-ex-name {
+:is(#notebook-dashboard, .nb-klient) .nb-ex-name {
     min-width: var(--ukis-touch);
     min-height: var(--ukis-touch);
     padding: 6px 0;
@@ -196,26 +197,26 @@
 
 /* ---------- Wiersz serii: numer, „powtórzenia × kg”, kosz ---------- */
 /* Numer serii, znaczek A/B, pola, „×”, „kg” i kosz mają wspólny środek w pionie (jedna linia przy każdej wielkości pisma). */
-#notebook-dashboard .nb-set {
+:is(#notebook-dashboard, .nb-klient) .nb-set {
     align-items: center;
     font-size: var(--nb-fs);
 }
 
-#notebook-dashboard .nb-round-row {
+:is(#notebook-dashboard, .nb-klient) .nb-round-row {
     font-size: var(--nb-fs-ss);
 }
 
 /* Wiersz serii zawsze w jednej linii: treść bez zawijania, pola i etykiety w em (skalują się z pismem wiersza). */
-#notebook-dashboard .nb-set .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-set .nb-body {
     flex-wrap: nowrap;
     gap: 4px;
 }
 
-#notebook-dashboard .nb-set:focus-within {
+:is(#notebook-dashboard, .nb-klient) .nb-set:focus-within {
     background: var(--ukis-primary-tint);
 }
 
-#notebook-dashboard .nb-num {
+:is(#notebook-dashboard, .nb-klient) .nb-num {
     display: inline-block;
     flex: 0 1 auto;
     min-width: 2.6em;
@@ -225,30 +226,30 @@
     text-align: right;
 }
 
-#notebook-dashboard .nb-num[data-field="weight"] {
+:is(#notebook-dashboard, .nb-klient) .nb-num[data-field="weight"] {
     min-width: 3.6em;
     width: 4.2353em; /* 72 px przy 17 px; zwężają się do 3,6 em */
 }
 
-#notebook-dashboard .nb-num:focus {
+:is(#notebook-dashboard, .nb-klient) .nb-num:focus {
     outline: none;
     border-color: var(--ukis-color-primary);
 }
 
-#notebook-dashboard .nb-num.nb-invalid {
+:is(#notebook-dashboard, .nb-klient) .nb-num.nb-invalid {
     border-color: var(--ukis-color-danger);
     box-shadow: 0 0 0 1px var(--ukis-color-danger);
 }
 
-#notebook-dashboard .nb-x,
-#notebook-dashboard .nb-unit {
+:is(#notebook-dashboard, .nb-klient) .nb-x,
+:is(#notebook-dashboard, .nb-klient) .nb-unit {
     flex: 0 0 auto;
     color: var(--ukis-text-secondary);
     font-size: 1em;
 }
 
 /* Kosz serii: pierwsze stuknięcie uzbraja („Usunąć?”), drugie usuwa. */
-#notebook-dashboard .nb-del {
+:is(#notebook-dashboard, .nb-klient) .nb-del {
     margin-left: auto;
     min-width: var(--ukis-touch);
     min-height: var(--ukis-touch);
@@ -265,14 +266,14 @@
     opacity: 0.55;
 }
 
-#notebook-dashboard .nb-set:focus-within .nb-del {
+:is(#notebook-dashboard, .nb-klient) .nb-set:focus-within .nb-del {
     opacity: 1;
     color: var(--ukis-color-danger);
 }
 
 /* Uzbrojony kosz: to samo miejsce i rozmiar co zwykły (cel dotyku min. 44 px), bez napisu: czerwone wypełnione koło
    z białą ikoną i pulsującą obwódką. Zgłoszenie 39: napis „Usunąć?” nachodził na „kg”. */
-#notebook-dashboard .nb-del.nb-armed {
+:is(#notebook-dashboard, .nb-klient) .nb-del.nb-armed {
     opacity: 1;
     padding: 0;
     border-radius: 50%;
@@ -287,20 +288,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    #notebook-dashboard .nb-del.nb-armed {
+    :is(#notebook-dashboard, .nb-klient) .nb-del.nb-armed {
         animation: none;
         box-shadow: 0 0 0 2px var(--ukis-color-danger);
     }
 }
 
 /* Wiersz (lub runda), której dotyczy uzbrojony kosz, dostaje czerwonawe tło: widać, co zniknie. */
-#notebook-dashboard .nb-row-armed {
+:is(#notebook-dashboard, .nb-klient) .nb-row-armed {
     background: var(--ukis-danger-row-bg);
     border-radius: var(--ukis-radius-sm);
 }
 
 /* ---------- Edycja nazwy: pole, „Usuń”, podpowiedzi ---------- */
-#notebook-dashboard .nb-name {
+:is(#notebook-dashboard, .nb-klient) .nb-name {
     flex: 1;
     width: auto;
     min-width: 0;
@@ -309,7 +310,7 @@
     font-size: calc(17px * var(--nb-scale));
 }
 
-#notebook-dashboard .nb-del-ex {
+:is(#notebook-dashboard, .nb-klient) .nb-del-ex {
     padding: 6px 12px;
     font-size: calc(14px * var(--nb-scale));
 }
@@ -317,16 +318,16 @@
 /* Wiersz edycji nazwy: pole zabiera całą szerokość, „Usuń” to sam kosz (napis tylko dla czytnika ekranu),
    a podpowiedzi schodzą do nowego wiersza pod polem. Zgłoszenie 2026-12-03: przy dużym piśmie podpowiedzi
    stały obok pola i ściskały je do kreski. */
-#notebook-dashboard .nb-name-row .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-name-row .nb-body {
     flex-wrap: wrap;
     row-gap: 6px;
 }
 
-#notebook-dashboard .nb-name-row .nb-name {
+:is(#notebook-dashboard, .nb-klient) .nb-name-row .nb-name {
     flex: 1 1 0;
 }
 
-#notebook-dashboard .nb-name-row .nb-del-ex {
+:is(#notebook-dashboard, .nb-klient) .nb-name-row .nb-del-ex {
     flex: 0 0 auto;
     min-width: var(--ukis-touch);
     min-height: var(--ukis-touch);
@@ -334,7 +335,7 @@
     justify-content: center;
 }
 
-#notebook-dashboard .nb-name-row .nb-del-ex span {
+:is(#notebook-dashboard, .nb-klient) .nb-name-row .nb-del-ex span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -343,18 +344,18 @@
     white-space: nowrap;
 }
 
-#notebook-dashboard .nb-suggestions {
+:is(#notebook-dashboard, .nb-klient) .nb-suggestions {
     flex-basis: 100%;
     display: flex;
     flex-direction: column;
     gap: 4px;
 }
 
-#notebook-dashboard .nb-suggestions:empty {
+:is(#notebook-dashboard, .nb-klient) .nb-suggestions:empty {
     display: none;
 }
 
-#notebook-dashboard .nb-suggestion {
+:is(#notebook-dashboard, .nb-klient) .nb-suggestion {
     min-height: var(--ukis-touch);
     padding: 8px 12px;
     border: 1px solid var(--ukis-ghost-border);
@@ -369,32 +370,39 @@
     cursor: pointer;
 }
 
-#notebook-dashboard .nb-empty {
+:is(#notebook-dashboard, .nb-klient) .nb-empty {
     padding: 6px 0 6px 12px;
     color: var(--ukis-text-secondary);
     font-size: calc(17px * var(--nb-scale));
 }
 
 /* ---------- „+ seria” (z-btn) i „+ ćwiczenie” (z-ghost) ---------- */
-#notebook-dashboard .nb-actions {
+:is(#notebook-dashboard, .nb-klient) .nb-actions {
     gap: 8px; /* „+ seria”, „+ ćwiczenie” i „+ SS” w jednym rzędzie na telefonie */
     padding-top: 12px;
 }
 
-#notebook-dashboard .nb-btn {
+:is(#notebook-dashboard, .nb-klient) .nb-btn {
     gap: 4px;
     padding: 9px 10px;
     font-size: calc(15px * var(--nb-scale));
     font-weight: 600;
 }
 
-/* z-btn/z-ghost mają display: inline-flex, który zakryłby atrybut hidden. */
-#notebook-dashboard .nb-btn[hidden] {
+/* z-btn/z-ghost mają display: inline-flex, który zakryłby atrybut hidden; pole daty znika przy liście stron (Zeszyt klienta). */
+:is(#notebook-dashboard, .nb-klient) .nb-btn[hidden],
+:is(#notebook-dashboard, .nb-klient) .nb-day input[type="date"][hidden] {
     display: none;
 }
 
+/* Strzałka dnia bez dalszego dnia (Zeszyt klienta: pierwszy i ostatni trening na liście). */
+:is(#notebook-dashboard, .nb-klient) .nb-arrow:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
 /* ---------- Koło zębate (otwiera arkusz ustawień) ---------- */
-#notebook-dashboard .nb-gear {
+:is(#notebook-dashboard, .nb-klient) .nb-gear {
     position: absolute;
     top: 5px;
     right: 5px;
@@ -403,7 +411,7 @@
     background: var(--ukis-ghost-bg);
 }
 
-#notebook-dashboard .nb-gear[aria-expanded="true"] {
+:is(#notebook-dashboard, .nb-klient) .nb-gear[aria-expanded="true"] {
     border-color: var(--ukis-color-accent);
     background: var(--ukis-primary-tint);
     color: var(--ukis-color-accent);
@@ -411,7 +419,7 @@
 
 /* ---------- Arkusz „Ustawienia Zeszytu” (z-sheet, spec 8.3, plansza ZeszytUstawienia) ----------
    Zasłona i arkusz z components.css (.z-sheet-scrim, .z-sheet); tu tylko układ treści.
-   NotebookUI.js przenosi zasłonę do <body> (nad paskiem dolnym i przyciskiem Edwarda), stąd selektory bez #notebook-dashboard. */
+   kartka.js przenosi zasłonę do <body> (nad paskiem dolnym i przyciskiem Edwarda), stąd selektory bez #notebook-dashboard. */
 .nb-settings-scrim[hidden] {
     display: none;
 }
@@ -487,7 +495,7 @@
         padding-bottom: 0 !important;
     }
 
-    #notebook-dashboard .nb {
+    :is(#notebook-dashboard, .nb-klient) .nb {
         flex: 1 0 auto;
         display: flex;
         flex-direction: column;
@@ -496,14 +504,14 @@
     }
 
     /* 90 px u dołu (5 kratek): koniec listy da się przewinąć nad pływający przycisk Edwarda. */
-    #notebook-dashboard .nb-sheet {
+    :is(#notebook-dashboard, .nb-klient) .nb-sheet {
         flex: 1 0 auto;
         padding-bottom: calc(90px + var(--nb-kb, 0px));
     }
 }
 
 /* ---------- Superseria: znacznik bloku, litery A/B/C, rundy, menu po przytrzymaniu (bez klamry i ramki) ---------- */
-#notebook-dashboard .nb-ss-chip {
+:is(#notebook-dashboard, .nb-klient) .nb-ss-chip {
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -517,12 +525,12 @@
     text-transform: uppercase;
 }
 
-#notebook-dashboard .nb-ss-head {
+:is(#notebook-dashboard, .nb-klient) .nb-ss-head {
     min-height: 32px;
     padding-top: 6px;
 }
 
-#notebook-dashboard .nb-ab {
+:is(#notebook-dashboard, .nb-klient) .nb-ab {
     display: inline-grid;
     place-items: center;
     flex: 0 0 auto;
@@ -535,26 +543,26 @@
     font-weight: 700;
 }
 
-#notebook-dashboard .nb-ab-o {
+:is(#notebook-dashboard, .nb-klient) .nb-ab-o {
     background: var(--ukis-ghost-bg);
     border: 1px solid var(--ukis-ghost-border);
 }
 
-#notebook-dashboard .nb-ss-name .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-ss-name .nb-body {
     flex-wrap: nowrap;
     gap: 8px;
 }
 
-#notebook-dashboard .nb-name-row .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-name-row .nb-body {
     gap: 8px;
 }
 
-#notebook-dashboard .nb-ss-name .nb-ex-name {
+:is(#notebook-dashboard, .nb-klient) .nb-ss-name .nb-ex-name {
     min-height: 36px;
     padding: 2px 0;
 }
 
-#notebook-dashboard .nb-ex-empty {
+:is(#notebook-dashboard, .nb-klient) .nb-ex-empty {
     color: var(--ukis-text-muted);
     font-family: var(--ukis-font);
     font-style: normal;
@@ -562,33 +570,33 @@
     font-size: calc(15px * var(--nb-scale));
 }
 
-#notebook-dashboard .nb-round-row {
+:is(#notebook-dashboard, .nb-klient) .nb-round-row {
     min-height: 36px;
 }
 
 /* Runda superserii (wiersze A, B… w .nb-round, NotebookComponent.js): fokus w dowolnym polu podświetla całą rundę,
    a nie sam wiersz (zgłoszenie 36: podświetlony był wiersz B z pustą linią kosza, jakby przesunięty w dół). */
-#notebook-dashboard .nb-round:focus-within {
+:is(#notebook-dashboard, .nb-klient) .nb-round:focus-within {
     background: var(--ukis-primary-tint);
 }
 
-#notebook-dashboard .nb-round .nb-set:focus-within {
+:is(#notebook-dashboard, .nb-klient) .nb-round .nb-set:focus-within {
     background: none;
 }
 
-#notebook-dashboard .nb-round:focus-within .nb-del {
+:is(#notebook-dashboard, .nb-klient) .nb-round:focus-within .nb-del {
     opacity: 1;
     color: var(--ukis-color-danger);
 }
 
 /* Kosz rundy stoi w linii pierwszego rzędu pól B, w zarezerwowanym miejscu po prawej (to samo miejsce w każdym wierszu
    rundy, więc pola A i B stoją równo). Pola zawijają się wcześniej, kosz nigdy nie spada do osobnej linii. */
-#notebook-dashboard .nb-round-row .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-round-row .nb-body {
     position: relative;
     padding-right: var(--ukis-touch);
 }
 
-#notebook-dashboard .nb-round-row .nb-del {
+:is(#notebook-dashboard, .nb-klient) .nb-round-row .nb-del {
     position: absolute;
     top: 50%;
     right: 0;
@@ -598,17 +606,17 @@
 
 /* „Ostatnio w parze”: osobna linia pod polem B, szeroki przycisk (min. 44 px) z odstępem od pola B i od wiersza 1;
    długa nazwa ćwiczenia ucina się wielokropkiem, znaczek „antagonistyczna” schodzi pod przycisk. */
-#notebook-dashboard .nb-pair {
+:is(#notebook-dashboard, .nb-klient) .nb-pair {
     padding: calc(8px * var(--nb-scale)) 0;
 }
 
-#notebook-dashboard .nb-pair .nb-body {
+:is(#notebook-dashboard, .nb-klient) .nb-pair .nb-body {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
 }
 
-#notebook-dashboard .nb-pair-btn {
+:is(#notebook-dashboard, .nb-klient) .nb-pair-btn {
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -622,16 +630,16 @@
     white-space: nowrap;
 }
 
-#notebook-dashboard .nb-ss-actions {
+:is(#notebook-dashboard, .nb-klient) .nb-ss-actions {
     padding-top: 8px;
 }
 
-#notebook-dashboard .nb-btn-ss {
+:is(#notebook-dashboard, .nb-klient) .nb-btn-ss {
     font-weight: 700;
 }
 
 /* Menu po przytrzymaniu nazwy ćwiczenia */
-#notebook-dashboard .nb-menu {
+:is(#notebook-dashboard, .nb-klient) .nb-menu {
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -642,7 +650,7 @@
     background: var(--ukis-sheet-bg);
 }
 
-#notebook-dashboard .nb-mi {
+:is(#notebook-dashboard, .nb-klient) .nb-mi {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -657,16 +665,16 @@
     cursor: pointer;
 }
 
-#notebook-dashboard .nb-mi:focus-visible,
-#notebook-dashboard .nb-mi:hover {
+:is(#notebook-dashboard, .nb-klient) .nb-mi:focus-visible,
+:is(#notebook-dashboard, .nb-klient) .nb-mi:hover {
     border-color: var(--ukis-color-accent);
 }
 
-#notebook-dashboard .nb-mi-danger {
+:is(#notebook-dashboard, .nb-klient) .nb-mi-danger {
     color: var(--ukis-color-danger);
 }
 
-#notebook-dashboard .nb-ex-name {
+:is(#notebook-dashboard, .nb-klient) .nb-ex-name {
     -webkit-touch-callout: none;
     -webkit-user-select: none;
     user-select: none;
@@ -674,11 +682,11 @@
 
 /* Karta „Ostatnio”: nagłówek, przycisk „Wpisz wszystkie” i kafelki-włączniki (po jednym na serię z ostatniego treningu).
    Wszystkie rozmiary mnożone przez --nb-scale; nagłówek zawija się w całości, wyniki nie łamią się w środku. */
-#notebook-dashboard .nb-last-row {
+:is(#notebook-dashboard, .nb-klient) .nb-last-row {
     padding: 4px 0;
 }
 
-#notebook-dashboard .nb-last-card {
+:is(#notebook-dashboard, .nb-klient) .nb-last-card {
     container-type: inline-size;
     flex: 1 1 100%;
     min-width: 0;
@@ -691,16 +699,16 @@
 }
 
 /* Na wąskiej karcie przycisk pokazuje samo „Wpisz” (pełna nazwa w aria-label); progi rosną z wielkością pisma. */
-@container (max-width: 300px) { #notebook-dashboard .nb-fill-more { display: none; } }
-@container (max-width: 340px) { #notebook-dashboard .nb-sheet[data-font="large"] .nb-fill-more { display: none; } }
-@container (max-width: 385px) { #notebook-dashboard .nb-sheet[data-font="xlarge"] .nb-fill-more { display: none; } }
+@container (max-width: 300px) { :is(#notebook-dashboard, .nb-klient) .nb-fill-more { display: none; } }
+@container (max-width: 340px) { :is(#notebook-dashboard, .nb-klient) .nb-sheet[data-font="large"] .nb-fill-more { display: none; } }
+@container (max-width: 385px) { :is(#notebook-dashboard, .nb-klient) .nb-sheet[data-font="xlarge"] .nb-fill-more { display: none; } }
 
-#notebook-dashboard .nb-last-open {
+:is(#notebook-dashboard, .nb-klient) .nb-last-open {
     padding-bottom: 10px;
 }
 
 /* Jedna linia: przycisk-przełącznik (napis + strzałka) i po prawej „Wpisz wszystkie” / „✓ wpisane”; zawija się przy dużym piśmie. */
-#notebook-dashboard .nb-last-head {
+:is(#notebook-dashboard, .nb-klient) .nb-last-head {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -708,7 +716,7 @@
     gap: 4px 8px;
 }
 
-#notebook-dashboard .nb-last-title {
+:is(#notebook-dashboard, .nb-klient) .nb-last-title {
     min-width: 0;
     overflow: hidden;
     white-space: nowrap;
@@ -718,12 +726,12 @@
     color: var(--ukis-text-muted, inherit);
 }
 
-#notebook-dashboard .nb-last-title b {
+:is(#notebook-dashboard, .nb-klient) .nb-last-title b {
     color: var(--ukis-text);
     font-weight: 600;
 }
 
-#notebook-dashboard .nb-fill-btn {
+:is(#notebook-dashboard, .nb-klient) .nb-fill-btn {
     flex: none;
     min-height: max(var(--ukis-touch, 44px), 44px);
     padding: 0 10px;
@@ -738,7 +746,7 @@
     cursor: pointer;
 }
 
-#notebook-dashboard .nb-last-fold {
+:is(#notebook-dashboard, .nb-klient) .nb-last-fold {
     flex: 1 1 calc(106px * var(--nb-scale)); /* gdy nie mieści się nawet „Ostatnio wt 1.12”, przycisk przechodzi do drugiej linii */
     min-width: 0;
     min-height: max(var(--ukis-touch, 44px), 44px);
@@ -753,24 +761,24 @@
     cursor: pointer;
 }
 
-#notebook-dashboard .nb-last-arrow {
+:is(#notebook-dashboard, .nb-klient) .nb-last-arrow {
     flex: none;
     display: inline-flex;
     align-items: center;
     color: var(--ukis-text);
 }
 
-#notebook-dashboard .nb-last-arrow svg {
+:is(#notebook-dashboard, .nb-klient) .nb-last-arrow svg {
     width: calc(16px * var(--nb-scale));
     height: calc(16px * var(--nb-scale));
     transition: transform .15s;
 }
 
-#notebook-dashboard .nb-last-fold[aria-expanded="true"] .nb-last-arrow svg {
+:is(#notebook-dashboard, .nb-klient) .nb-last-fold[aria-expanded="true"] .nb-last-arrow svg {
     transform: rotate(180deg);
 }
 
-#notebook-dashboard .nb-last-ok {
+:is(#notebook-dashboard, .nb-klient) .nb-last-ok {
     flex: 0 0 auto;
     padding: 0 6px;
     font-size: calc(12px * var(--nb-scale));
@@ -778,25 +786,25 @@
     color: var(--ukis-color-accent);
 }
 
-#notebook-dashboard .nb-num::placeholder {
+:is(#notebook-dashboard, .nb-klient) .nb-num::placeholder {
     color: var(--ukis-text-muted, inherit);
     opacity: .55;
     font-style: italic;
 }
 
 /* Pochylona cyfra wystaje w prawo poza swoje pole tekstu; przy wyrównaniu do prawej jej koniec byłby ucięty. */
-#notebook-dashboard .nb-num:placeholder-shown {
+:is(#notebook-dashboard, .nb-klient) .nb-num:placeholder-shown {
     padding-right: 0.55em;
 }
 
-#notebook-dashboard .nb-chips {
+:is(#notebook-dashboard, .nb-klient) .nb-chips {
     margin-top: 4px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(62px * var(--nb-scale)), 1fr));
     gap: 6px;
 }
 
-#notebook-dashboard .nb-chip {
+:is(#notebook-dashboard, .nb-klient) .nb-chip {
     min-width: 0;
     min-height: max(var(--ukis-touch, 44px), 44px);
     padding: 4px 2px 5px;
@@ -809,7 +817,7 @@
     cursor: pointer;
 }
 
-#notebook-dashboard .nb-chip i {
+:is(#notebook-dashboard, .nb-klient) .nb-chip i {
     display: block;
     font-style: normal;
     font-size: calc(10.5px * var(--nb-scale));
@@ -817,7 +825,7 @@
     white-space: nowrap;
 }
 
-#notebook-dashboard .nb-chip b {
+:is(#notebook-dashboard, .nb-klient) .nb-chip b {
     display: block;
     font-size: calc(14.5px * var(--nb-scale));
     font-weight: 600;
@@ -825,19 +833,19 @@
     font-variant-numeric: tabular-nums;
 }
 
-#notebook-dashboard .nb-chip-on {
+:is(#notebook-dashboard, .nb-klient) .nb-chip-on {
     border-color: var(--ukis-color-accent);
     background: var(--ukis-primary-tint);
 }
 
-#notebook-dashboard .nb-chip-on i {
+:is(#notebook-dashboard, .nb-klient) .nb-chip-on i {
     opacity: 1;
     color: var(--ukis-color-accent);
 }
 
-#notebook-dashboard .nb-chip:focus-visible,
-#notebook-dashboard .nb-fill-btn:focus-visible,
-#notebook-dashboard .nb-last-fold:focus-visible {
+:is(#notebook-dashboard, .nb-klient) .nb-chip:focus-visible,
+:is(#notebook-dashboard, .nb-klient) .nb-fill-btn:focus-visible,
+:is(#notebook-dashboard, .nb-klient) .nb-last-fold:focus-visible {
     outline: 2px solid var(--ukis-color-accent);
     outline-offset: 2px;
 }

@@ -6,7 +6,7 @@ import { h, icon } from './dom.js';
 import { pickExercise } from './exercisePicker.js';
 import { findExercise } from '../../../data/ExerciseCatalog.js';
 import { movementPatternLabel } from '../../../data/movementPatterns.js';
-import { activatePlan, formatDateWords } from './planScreens.js';
+import { activatePlan, plansReplacedBy, formatDateWords } from './planScreens.js';
 import { GOALS } from '../trainerModel.js';
 import { formatNumber } from '../trainerMeasurements.js';
 import {
@@ -36,6 +36,28 @@ async function clearDrafts(ctx, clientId, planId) {
     for (const d of ctx.vault.list(DRAFT_KIND, clientId)) {
         if ((d.planId || null) === planId) await ctx.vault.remove(d.id);
     }
+}
+
+// Szkic starszy niż zapisany plan (np. po „Kopiuj tydzień” albo zapisie z innego miejsca) nie może nadpisać planu (R4).
+// Dotyczy też szkicu nowego planu, który zdążył się zapisać pod swoim id przed nieudanym dokończeniem zapisu.
+function isStaleDraft(ctx, draft) {
+    const rec = draft && draft.plan.id ? ctx.vault.get(draft.plan.id) : null;
+    return !!rec && rec.kind === 'plan' && String(rec.updatedAt || '') > String(draft.updatedAt || '');
+}
+
+// Szkic planu przygotowany poza edytorem (Zeszyt klienta: „Zapisz jako nowy plan”, „Dodaj do planu”).
+// Edytor otwiera go jak własny szkic; planId null = nowy plan. Jeden szkic na plan: starsze tego planu znikają.
+// planDraftFor zwraca tylko szkic aktualny (nie starszy niż zapisany plan), inaczej null.
+export function planDraftFor(ctx, clientId, planId) {
+    const draft = findDraft(ctx, clientId, planId);
+    return draft && !isStaleDraft(ctx, draft) ? draft : null;
+}
+
+export async function putPlanDraft(ctx, clientId, planId, plan) {
+    const old = ctx.vault.list(DRAFT_KIND, clientId).filter((d) => (d.planId || null) === planId);
+    const saved = await ctx.vault.put({ kind: DRAFT_KIND, id: old[0] ? old[0].id : undefined, clientId, planId, plan });
+    for (const d of old.slice(1)) await ctx.vault.remove(d.id);
+    return saved;
 }
 
 // Pole liczby całkowitej: puste → null, cyfry → liczba, reszta zostaje tekstem (walidacja ją oznaczy).
@@ -78,10 +100,7 @@ function renderPlanEdit(root, params, ctx) {
     const planKey = existing ? existing.id : null;
 
     let draft = findDraft(ctx, client.id, planKey);
-    // Szkic starszy niż zapisany plan (np. po „Kopiuj tydzień” albo zapisie z innego miejsca) nie nadpisuje planu (R4).
-    // Dotyczy też szkicu nowego planu, który zdążył się zapisać pod swoim id przed nieudanym dokończeniem zapisu.
-    const draftRecord = draft && draft.plan.id ? ctx.vault.get(draft.plan.id) : null;
-    if (draftRecord && draftRecord.kind === 'plan' && String(draftRecord.updatedAt || '') > String(draft.updatedAt || '')) {
+    if (isStaleDraft(ctx, draft)) {
         const staleId = draft.id;
         draft = null;
         ctx.vault.remove(staleId).catch((e) => console.error('[Strefa trenera] szkic planu:', e && e.message));
@@ -551,6 +570,17 @@ function renderPlanEdit(root, params, ctx) {
         }
         errors = {};
         showSummary = false;
+        // Nowy plan zastępuje aktywny plan klienta tylko po pytaniu (decyzja właściciela 12.12); zastąpiony plan
+        // trafia do Archiwum (sam status: jego treningi, sesje, Postępy i płatności zostają). „Anuluj”: nic się nie zapisuje.
+        const replaced = !existing && candidate.status === 'aktywny' ? plansReplacedBy(ctx, { ...candidate, clientId: client.id }) : [];
+        if (replaced.length) {
+            const ok = await ctx.confirm({
+                title: `Ten plan zastąpi aktywny plan «${replaced[0].name}» od dziś. Zastąpić?`,
+                text: 'Poprzedni plan trafi do Archiwum. Treningi klienta, Postępy i płatności zostają bez zmian.',
+                okLabel: 'Zastąp',
+            });
+            if (!ok || !root.isConnected) return;
+        }
         // Id nadane przed pierwszym zapisem zostaje w kopii roboczej: gdy zapis planu się uda, a dalszy krok nie
         // (np. wyłączenie poprzedniego aktywnego planu), ponowne „Zapisz” nadpisze ten sam rekord (R4).
         if (!plan.id) plan.id = crypto.randomUUID();
@@ -561,7 +591,9 @@ function renderPlanEdit(root, params, ctx) {
         leave();
         let saved;
         try {
-            saved = candidate.status === 'aktywny' ? await activatePlan(ctx, candidate) : await ctx.vault.put(candidate);
+            saved = candidate.status === 'aktywny'
+                ? await activatePlan(ctx, candidate, replaced.length ? { replacedStatus: 'archiwum' } : undefined)
+                : await ctx.vault.put(candidate);
         } catch (e) {
             console.error('[Strefa trenera] zapis planu:', e && e.message);
             if (root.isConnected) leave = ctx.onLeave(root, saveDraft);

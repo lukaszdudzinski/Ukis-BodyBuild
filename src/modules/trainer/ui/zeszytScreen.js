@@ -1,0 +1,381 @@
+// Zeszyt klienta (zgłoszenia 17 + 4): ta sama kartka co Zeszyt w dolnym menu (notebook/kartka.js), ale zapis idzie
+// do sesji klienta w sejfie (kind 'session', source 'zeszyt'). Trasy: zeszyt { clientId, sessionId? } i
+// zeszyt-koniec { clientId, sessionId } („Zakończ trening”: tylko zapisz, nowy plan albo trening w aktywnym planie).
+// Każda sesja klienta to jedna strona (strzałki); wcześniejsze treningi da się poprawić po pytaniu (decyzja właściciela 12.12).
+// Dane klienta nie trafiają do localStorage ani sessionStorage. Dane klienta do DOM tylko przez h() (kartka escapuje sama).
+import { h, icon } from './dom.js';
+import { utworzKartke } from '../../notebook/kartka.js';
+import { newSession, finishSession, inProgressSession } from '../trainerSession.js';
+import { sessionToExercises, withExercises, sessionsToTrainings, sessionSummary, planFromSession, addWorkoutToPlan, canAddWorkout } from '../trainerZeszyt.js';
+import { activePlan, newWorkout, toIso } from '../trainerPlan.js';
+import { formatDayLabel } from '../../notebook/notebookModel.js';
+import { plural } from '../trainerModel.js';
+import { syncClient } from '../trainerPaymentsStore.js';
+import { putPlanDraft, planDraftFor } from './planEditScreen.js';
+import { activatePlan, plansReplacedBy } from './planScreens.js';
+
+const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
+// Przerwa między tyknięciami zegara dłuższa niż to oznacza uśpioną kartę: tego czasu nie liczymy (jak w sesji, decyzja 9).
+const MAX_TICK_GAP_MS = 5000;
+const WEEK_CHOICES = [1, 4, 6, 8];
+
+export const isZeszytSession = (s) => !!s && s.source === 'zeszyt';
+
+// Trasa sesji w toku: Zeszyt dla sesji z Zeszytu, ekran sesji dla pozostałych.
+export function sessionRoute(session) {
+    return [isZeszytSession(session) ? 'zeszyt' : 'session', { clientId: session.clientId, sessionId: session.id }];
+}
+
+// „Marek N.”: imię i inicjał nazwiska w tytule kartki.
+export function shortName(client) {
+    const first = String(client.firstName || '').trim();
+    const last = String(client.lastName || '').trim();
+    return [first, last ? `${last[0]}.` : ''].filter(Boolean).join(' ');
+}
+
+function clockText(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+// Przycisk wejścia z karty klienta (i z wyboru treningu): ta sama ikona i nazwa co Zeszyt w dolnym menu.
+export function zeszytButton(ctx, clientId, main = false) {
+    return h('button', { type: 'button', class: `${main ? 'btn' : 'ghost'} tz-zeszyt-btn`, onclick: () => ctx.show('zeszyt', { clientId }) },
+        icon('notebook'),
+        h('span', { class: 'tz-zeszyt-txt' },
+            h('span', {}, 'Zeszyt'),
+            h('span', { class: 'tz-zeszyt-sub' }, 'szybki trening z klientem')));
+}
+
+// ---------- Kartka (trasa zeszyt) ----------
+
+const byStart = (a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startedAt || '').localeCompare(String(b.startedAt || ''));
+
+// Sesja, którą Zeszyt otwiera jako bieżącą: w toku z Zeszytu albo dzisiejsza zakończona (każdego rodzaju).
+function openable(session, clientId, today) {
+    if (!session || session.kind !== 'session' || session.clientId !== clientId) return false;
+    if (session.status === 'w_toku') return isZeszytSession(session);
+    return session.status === 'zakonczona' && session.date === today;
+}
+
+function renderZeszyt(root, params, ctx) {
+    const client = params.clientId ? ctx.vault.get(params.clientId) : null;
+    if (!client) { ctx.show('clients', {}, { reset: true }); return; }
+    const today = toIso(new Date());
+    const all = () => ctx.vault.list('session', client.id);
+    let current = params.sessionId ? ctx.vault.get(params.sessionId) : null;
+    if (params.sessionId && !openable(current, client.id, today)) {
+        ctx.show('client', { id: client.id });
+        return;
+    }
+    if (!current) {
+        // Sesja w toku klienta otwiera się zamiast drugiej (jak przy „Rozpocznij trening”).
+        const open = inProgressSession(all(), client.id);
+        if (open) {
+            ctx.show('client', { id: client.id });
+            ctx.show(...sessionRoute(open));
+            return;
+        }
+        // Dzisiejszy trening już zakończony: Zeszyt otwiera go do dalszego wpisywania, a nie nową pustą kartkę.
+        current = all().filter((s) => s.status === 'zakonczona' && s.date === today).sort(byStart).pop() || null;
+        if (current) params.sessionId = current.id;
+    }
+    let currentId = current ? current.id : null;
+    const currentDate = current ? current.date : today;
+
+    // --- Strony: każda sesja klienta osobno, po kolei; klucz to data, a gdy jednego dnia jest kilka sesji, „data~id”.
+    // Bieżąca strona bez sesji (pierwszy wpis dopiero ją utworzy) ma klucz z datą.
+    const pages = () => {
+        const list = all().sort(byStart);
+        if (!currentId) list.push({ id: null, date: currentDate });
+        const perDay = new Map();
+        for (const s of list) perDay.set(s.date, (perDay.get(s.date) || 0) + 1);
+        const seen = new Map();
+        return list.map((s) => {
+            const n = (seen.get(s.date) || 0) + 1;
+            seen.set(s.date, n);
+            const many = perDay.get(s.date) > 1;
+            return { key: many ? `${s.date}~${s.id || 'nowy'}` : s.date, id: s.id, date: s.date, n, many };
+        });
+    };
+    const pageOf = (key) => pages().find((p) => p.key === key) || null;
+    const currentKey = () => (pages().find((p) => p.id === currentId) || { key: currentDate }).key;
+
+    // --- Czas: liczy się tylko, gdy kartkę widać (jak w ekranie sesji); dotyczy tylko bieżącej sesji. ---
+    let activeSec = current ? current.activeSec || 0 : 0;
+    let pendingMs = 0;
+    let lastTick = Date.now();
+    let savedActive = activeSec;
+    const visible = () => root.isConnected && document.visibilityState !== 'hidden' && root.getClientRects().length > 0;
+    const tick = () => {
+        const now = Date.now();
+        const gap = now - lastTick;
+        lastTick = now;
+        if (gap > 0 && gap <= MAX_TICK_GAP_MS && visible()) pendingMs += gap;
+        const secs = Math.floor(pendingMs / 1000);
+        activeSec += secs;
+        pendingMs -= secs * 1000;
+    };
+    const clock = h('span', { class: 'tz-clock' }, clockText(activeSec));
+    const clockBox = h('span', { class: 'tz-clockbox' }, h('span', { class: 'tz-sr' }, 'Czas sesji'), clock);
+
+    // --- Zapisy po kolei: kartka i czas nie nadpisują się nawzajem starszą wersją rekordu. ---
+    let chain = Promise.resolve();
+    const serial = (fn) => {
+        const p = chain.then(fn);
+        chain = p.catch(() => {});
+        return p;
+    };
+    // Zapis rekordu; bieżąca sesja dostaje przy tym naliczony czas, wcześniejsze treningi zostają ze swoim czasem.
+    const put = async (rec) => {
+        if (rec.id !== currentId) return ctx.vault.put(rec);
+        tick();
+        const saved = await ctx.vault.put({ ...rec, activeSec });
+        savedActive = saved.activeSec;
+        return saved;
+    };
+
+    const zrodlo = {
+        nazwa: shortName(client),
+        wczytaj: async (key) => {
+            const page = pageOf(key);
+            const rec = page && page.id ? ctx.vault.get(page.id) : null;
+            return rec ? { id: rec.id, exercises: sessionToExercises(rec) } : null;
+        },
+        // Pierwszy zapis bieżącej strony tworzy sesję klienta (jak „Rozpocznij sesję”), kolejne podmieniają ćwiczenia.
+        zapisz: ({ date: key, exercises }) => serial(async () => {
+            const page = pageOf(key);
+            const rec = page && page.id ? ctx.vault.get(page.id) : null;
+            if (rec) return (await put(withExercises(rec, exercises))).id;
+            if (key !== currentKey()) throw new Error('BRAK_TRENINGU');
+            const base = { ...newSession({ clientId: client.id, now: new Date() }), date: currentDate, source: 'zeszyt' };
+            const saved = await ctx.vault.put({ ...withExercises(base, exercises), activeSec: (tick(), activeSec) });
+            savedActive = saved.activeSec;
+            currentId = saved.id;
+            params.sessionId = saved.id; // „Wstecz” z końca treningu wraca do tej sesji
+            return saved.id;
+        }),
+        // Pusta kartka: rozpoczęta sesja w toku znika (jak „Odrzuć sesję”), a zakończony trening zostaje bez ćwiczeń
+        // (jego płatność i miejsce w historii się nie zmieniają).
+        usun: (id) => serial(async () => {
+            const rec = ctx.vault.get(id);
+            if (!rec) return;
+            if (id === currentId && rec.status === 'w_toku') {
+                await ctx.vault.remove(id);
+                currentId = null;
+                delete params.sessionId;
+            } else {
+                await put(withExercises(rec, []));
+            }
+        }),
+        historia: async () => sessionsToTrainings(all()),
+        daty: () => pages().map((p) => p.key),
+        etykieta: (key) => {
+            const page = pageOf(key);
+            const label = formatDayLabel(String(key).slice(0, 10), today);
+            return page && page.many ? `${label} · trening ${page.n}` : label;
+        },
+        // Wcześniejszy trening (inny dzień niż dziś, poza bieżącą sesją): pierwsza zmiana dopiero po pytaniu.
+        pytacPrzedEdycja: (key) => String(key).slice(0, 10) !== today && key !== currentKey(),
+        zapytajOEdycje: () => ctx.confirm({ title: 'Poprawić wcześniejszy trening?', text: 'Dane z treningu są brane do analiz.', okLabel: 'Popraw' }),
+    };
+
+    const saveTime = () => serial(async () => {
+        tick();
+        if (!currentId || activeSec === savedActive || !ctx.vault.isUnlocked()) return;
+        const rec = ctx.vault.get(currentId);
+        if (rec) await put(rec);
+    });
+
+    const finishBtn = h('button', { type: 'button', class: 'btn tz-wide' }, icon('check'), 'Zakończ trening');
+    const sheetBox = h('div', { class: 'nb-klient' });
+    const kartka = utworzKartke(sheetBox, zrodlo, {
+        sygnal: ctx.viewSignal(root),
+        widoczna: () => root.isConnected,
+        sledzDzis: false,
+        idp: 'nbk',
+        dodatekNaglowka: clockBox,
+        poZmianieDnia: (key) => { finishBtn.hidden = key !== currentKey(); },
+    });
+    // Kartka i czas zapisane w sejfie; błąd (np. baza odmówiła zapisu) wychodzi na zewnątrz: router przy „Wstecz”
+    // i blokadzie pokazuje wtedy „Nie udało się zapisać szkicu.”, a „Zakończ trening” zostaje na kartce.
+    const saveAll = async () => {
+        await kartka.zapiszWszystko();
+        await saveTime();
+    };
+    let leave = ctx.onLeave(root, saveAll);
+
+    const interval = setInterval(() => {
+        if (!root.isConnected) { stop(); return; }
+        tick();
+        clock.textContent = clockText(activeSec);
+    }, 1000);
+    // iOS potrafi zamknąć aplikację w tle bez żadnego zdarzenia: czas zapisujemy przy przejściu w tło (kartka zapisuje się sama).
+    const onVisibility = () => {
+        if (document.visibilityState === 'hidden') { if (root.isConnected) saveTime().catch(() => {}); }
+        else lastTick = Date.now();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    function stop() {
+        clearInterval(interval);
+        document.removeEventListener('visibilitychange', onVisibility);
+    }
+
+    finishBtn.addEventListener('click', async () => {
+        finishBtn.disabled = true;
+        try {
+            await saveAll();
+        } catch (e) {
+            // Nie kończymy treningu na starszej wersji: trener zostaje na kartce, a kartka ponowi zapis.
+            console.error('[Strefa trenera] zapis Zeszytu:', e && e.message);
+            finishBtn.disabled = false;
+            if (root.isConnected) ctx.toast(SAVE_FAILED);
+            return;
+        }
+        finishBtn.disabled = false;
+        if (!root.isConnected) return;
+        if (!currentId) { ctx.toast('Kartka jest pusta. Wpisz pierwszą serię.'); return; }
+        leave();
+        leave = () => {};
+        ctx.show('zeszyt-koniec', { clientId: client.id, sessionId: currentId });
+    });
+
+    root.append(h('div', { class: 'tz-stack' }, sheetBox, h('div', { class: 'tz-row' }, finishBtn)));
+    kartka.otworzDzien(currentKey());
+    kartka.wejdz();
+}
+
+// ---------- Koniec treningu (trasa zeszyt-koniec) ----------
+
+function renderKoniec(root, params, ctx) {
+    const client = params.clientId ? ctx.vault.get(params.clientId) : null;
+    if (!client) { ctx.show('clients', {}, { reset: true }); return; }
+    const today = toIso(new Date());
+    const session = params.sessionId ? ctx.vault.get(params.sessionId) : null;
+    if (!openable(session, client.id, today)) {
+        ctx.show('client', { id: client.id });
+        return;
+    }
+    const sum = sessionSummary(session);
+    const plan = activePlan(ctx.vault.list('plan', client.id), today);
+    // „Dodaj do planu”: baza to aktualny zapisany plan (przegląd W3); nazwa nowego treningu i limit liczone z niego.
+    const addable = plan && canAddWorkout(plan) ? plan : null;
+    const [, m, d] = String(session.date).split('-').map(Number);
+    const options = [
+        { id: 'zapisz', title: 'Tylko zapisz', sub: 'Trafi do historii i Postępów.' },
+        { id: 'nowy', title: 'Zapisz jako nowy plan', sub: `Plan „Plan z ${d}.${m}”, 1 trening, ćwiczenia z seriami i ciężarami.` },
+        addable ? { id: 'dodaj', title: `Dodaj do planu „${addable.name}”`, sub: `Jako nowy ${newWorkout(addable).name}.` } : null,
+    ].filter(Boolean);
+    let choice = 'zapisz';
+    let weeks = 4;
+
+    const radios = options.map((o) => h('button', {
+        type: 'button', class: 'tz-zk-opt', role: 'radio', dataset: { opt: o.id },
+        onclick: () => { choice = o.id; paint(); },
+    }, h('span', { class: 'tz-zk-dot', 'aria-hidden': 'true' }),
+    h('span', { class: 'tz-zk-txt' }, h('span', { class: 'tz-zk-title' }, o.title), h('span', { class: 'tz-zk-sub' }, o.sub))));
+    const weekChips = WEEK_CHOICES.map((n) => h('button', {
+        type: 'button', class: 'chip tz-zk-week', onclick: () => { weeks = n; paint(); },
+    }, String(n)));
+    const weeksBox = h('div', { class: 'tz-stack tz-tight' },
+        h('span', { class: 'sub', id: 'tz-zk-weeks' }, 'Ile tygodni'),
+        h('div', { class: 'tz-row', role: 'group', 'aria-labelledby': 'tz-zk-weeks' }, weekChips),
+        h('p', { class: 'mut' }, 'Kolejne tygodnie jak pierwszy; progresję ustawisz w edytorze planu.'));
+    const paint = () => {
+        radios.forEach((r, i) => {
+            const on = options[i].id === choice;
+            r.setAttribute('aria-checked', String(on));
+            r.classList.toggle('tz-zk-on', on);
+        });
+        weekChips.forEach((c, i) => {
+            const on = WEEK_CHOICES[i] === weeks;
+            c.classList.toggle('chipon', on);
+            c.setAttribute('aria-pressed', String(on));
+        });
+        weeksBox.hidden = choice !== 'nowy';
+    };
+    paint();
+
+    const save = h('button', { type: 'button', class: 'btn tz-wide' }, icon('check'), 'Zakończ i zapisz');
+    save.addEventListener('click', async () => {
+        save.disabled = true;
+        const fresh = ctx.vault.get(session.id) || session;
+        // Nowy plan zapisuje się od razu (decyzja właściciela 12.12). Gdy zastąpi aktywny plan klienta, najpierw pytanie;
+        // zastąpiony plan trafia do Archiwum (tylko status: treningi, Postępy i płatności zostają). „Anuluj”: nic się nie dzieje.
+        let newPlanRec = null;
+        let replaced = [];
+        if (choice === 'nowy') {
+            const settings = ctx.vault.list('trainer_settings')[0] || null;
+            newPlanRec = planFromSession(fresh, { client, settings, today: new Date(), weeks });
+            replaced = plansReplacedBy(ctx, newPlanRec);
+            if (replaced.length) {
+                const ok = await ctx.confirm({
+                    title: `Ten plan zastąpi aktywny plan «${replaced[0].name}» od dziś. Zastąpić?`,
+                    text: 'Poprzedni plan trafi do Archiwum. Treningi klienta, Postępy i płatności zostają bez zmian.',
+                    okLabel: 'Zastąp',
+                });
+                if (!ok || !root.isConnected) { save.disabled = false; return; }
+            }
+        }
+        try {
+            await ctx.vault.put(finishSession(fresh));
+        } catch (e) {
+            console.error('[Strefa trenera] zakończenie treningu:', e && e.message);
+            ctx.toast(SAVE_FAILED);
+            save.disabled = false;
+            return;
+        }
+        try {
+            await syncClient(ctx, client.id);
+        } catch (e) {
+            console.error('[Strefa trenera] płatności po treningu:', e && e.message);
+        }
+        let planId = null;
+        try {
+            if (choice === 'nowy') {
+                planId = (await activatePlan(ctx, newPlanRec, replaced.length ? { replacedStatus: 'archiwum' } : undefined)).id;
+            } else if (choice === 'dodaj') {
+                // Szkic edytora tego planu (jeśli aktualny) dostaje ten sam trening, żeby nie zgubić ani szkicu, ani treningu.
+                const draft = planDraftFor(ctx, client.id, addable.id);
+                const base = ctx.vault.get(addable.id) || addable;
+                planId = (await ctx.vault.put(addWorkoutToPlan(base, fresh))).id;
+                if (draft && canAddWorkout(draft.plan)) await putPlanDraft(ctx, client.id, addable.id, addWorkoutToPlan(draft.plan, fresh));
+            }
+        } catch (e) {
+            console.error('[Strefa trenera] plan z treningu:', e && e.message);
+            ctx.toast('Trening zapisany, ale planu nie udało się zapisać.');
+            planId = null;
+        }
+        if (!root.isConnected) return;
+        ctx.show('clients', {}, { reset: true });
+        ctx.show('client', { id: client.id });
+        if (planId) {
+            // Plan już jest zapisany; edytor otwiera się do poprawek („Wstecz” wraca do planu).
+            ctx.toast('Trening i plan zapisane.');
+            ctx.show('plans', { clientId: client.id });
+            ctx.show('plan', { clientId: client.id, planId });
+            ctx.show('plan-edit', { clientId: client.id, planId });
+        } else if (choice === 'zapisz') {
+            ctx.toast('Trening zapisany.');
+        }
+    });
+
+    root.append(h('div', { class: 'tz-stack' },
+        h('section', { class: 'card tz-stack' },
+            h('h2', { class: 'hd' }, 'Zakończ trening'),
+            h('p', { class: 'sub' }, `Zeszyt · ${shortName(client)}`),
+            h('div', { class: 'tz-zk-sum' },
+                h('div', {}, h('b', {}, `${sum.minutes} min`), h('span', {}, 'czas')),
+                h('div', {}, h('b', {}, String(sum.exercises)), h('span', {}, plural(sum.exercises, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń').replace(/^\S+ /, ''))),
+                h('div', {}, h('b', {}, String(sum.sets)), h('span', {}, plural(sum.sets, 'seria', 'serie', 'serii').replace(/^\S+ /, ''))))),
+        h('section', { class: 'card tz-stack' },
+            h('h3', { class: 'hd tz-set-hd', id: 'tz-zk-co' }, 'Co zrobić z tym treningiem?'),
+            h('div', { class: 'tz-stack tz-tight', role: 'radiogroup', 'aria-labelledby': 'tz-zk-co' }, radios),
+            weeksBox,
+            save)));
+}
+
+export function registerZeszytScreens(register) {
+    register('zeszyt', renderZeszyt);
+    register('zeszyt-koniec', renderKoniec);
+}

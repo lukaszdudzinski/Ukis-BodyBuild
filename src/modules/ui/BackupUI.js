@@ -1,4 +1,5 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
+import { shouldPromptBackup } from './backupPolicy.js';
 
 export const BackupUI = {
     init: () => {
@@ -14,29 +15,26 @@ export const BackupUI = {
         const today = new Date().toISOString().split('T')[0];
         const lastBackup = localStorage.getItem('uki_last_backup_date');
         
-        let shouldPrompt = false;
-        
-        if (!lastBackup) {
-            shouldPrompt = true;
-        } else {
-            const lastDate = new Date(lastBackup);
-            const currDate = new Date(today);
-            const diffDays = Math.floor((currDate - lastDate) / (1000 * 60 * 60 * 24));
-            
-            if (freq === 'daily' && diffDays >= 1) shouldPrompt = true;
-            else if (freq === 'weekly' && diffDays >= 7) shouldPrompt = true;
-            else if (freq === 'monthly' && diffDays >= 30) shouldPrompt = true;
-            else if (freq === 'bimonthly' && diffDays >= 60) shouldPrompt = true;
-            else if (freq === 'activity' && diffDays >= 1) {
+        let hasData = false;
+        let hadActivity = false;
+        try {
+            if (!lastBackup) {
+                // Bez daty kopii pytamy tylko, gdy w aplikacji są już jakieś dane. Błąd odczytu = nie pytamy.
+                const [trainings, measurements, dietLogs] = await Promise.all([
+                    DatabaseManager.getTrainings(),
+                    DatabaseManager.getMeasurements(),
+                    DatabaseManager.getDietLogs()
+                ]);
+                hasData = trainings.length > 0 || measurements.length > 0 || dietLogs.length > 0;
+            } else if (freq === 'activity') {
                 // Sprawdź czy po dacie ostatniego backupu był jakiś trening
-                try {
-                    const trainings = await DatabaseManager.getTrainings();
-                    const hadActivity = trainings.some(t => t.date >= lastBackup && t.date < today);
-                    if (hadActivity) shouldPrompt = true;
-                } catch(e) {}
+                const trainings = await DatabaseManager.getTrainings();
+                hadActivity = trainings.some(t => t.date >= lastBackup && t.date < today);
             }
-        }
-        
+        } catch(e) {}
+
+        const shouldPrompt = shouldPromptBackup({ lastBackup, freq, today, hasData, hadActivity });
+
         if (shouldPrompt) {
             const nickname = localStorage.getItem('uki-nickname') || 'Uki';
             if (confirm(`Witaj ${nickname}! Zauważyłem, że przydałaby się nowa kopia zapasowa (archiwum bazy danych). Czy utworzyć archiwum teraz?`)) {

@@ -99,6 +99,8 @@ export const ICONS = {
     'arrow-up': [['path', { d: 'm5 12 7-7 7 7' }], ['path', { d: 'M12 19V5' }]],
     'arrow-down': [['path', { d: 'M12 5v14' }], ['path', { d: 'm19 12-7 7-7-7' }]],
     link: [['path', { d: 'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71' }], ['path', { d: 'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71' }]],
+    // Zeszyt: ta sama ikona co w dolnym menu aplikacji (index.html).
+    notebook: [['rect', { x: 5, y: 3, width: 14, height: 18, rx: 2 }], ['path', { d: 'M9 3v18M3 8h3M3 12h3M3 16h3' }]],
     play: [['polygon', { points: '6 3 20 12 6 21 6 3' }]],
     mic: [['path', { d: 'M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z' }], ['path', { d: 'M19 10v2a7 7 0 0 1-14 0v-2' }], ['line', { x1: 12, x2: 12, y1: 19, y2: 22 }]],
     square: [['rect', { width: 18, height: 18, x: 3, y: 3, rx: 2 }]],

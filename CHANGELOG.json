@@ -1,5 +1,19 @@
 [
   {
+    "version": "v2026.12.12.04",
+    "date": "2026-12-12",
+    "changes": [
+      "📒 Zeszyt z klientem: na karcie klienta w Strefie trenera przycisk „Zeszyt” otwiera tę samą kartkę co Twój Zeszyt, a trening zapisuje się u klienta. „Zakończ trening” zapisze go też jako nowy plan albo nowy trening w planie, z ciężarem każdej serii."
+    ]
+  },
+  {
+    "version": "v2026.12.12.03",
+    "date": "2026-12-12",
+    "changes": [
+      "💾 Po świeżej instalacji aplikacja nie pyta od razu o kopię zapasową — zapyta dopiero, gdy będą w niej Twoje dane (trening, pomiar albo dieta)."
+    ]
+  },
+  {
     "version": "v2026.12.12.02",
     "date": "2026-12-12",
     "changes": [

@@ -14,6 +14,7 @@ import { registerPlanScreens } from './planScreens.js';
 import { registerPlanEditScreen } from './planEditScreen.js';
 import { registerPlanExportScreen } from './planExportScreen.js';
 import { registerSessionScreens } from './sessionScreen.js';
+import { registerZeszytScreens } from './zeszytScreen.js';
 import { registerProgressScreen } from './progressScreen.js';
 import { registerWorkoutScreens } from './workoutScreens.js';
 import { registerBillingScreen } from './billingScreen.js';
@@ -43,6 +44,8 @@ const NAV = [
     { route: 'settings', label: 'Ustawienia', icon: 'settings', match: (r) => r === 'settings' || r.startsWith('settings-') },
 ];
 
+// Ekrany treningu z klientem: autoblokada w trybie sesji (decyzja 10), także w Zeszycie klienta i na końcu jego treningu.
+const SESSION_ROUTES = new Set(['session', 'workout-run', 'zeszyt', 'zeszyt-koniec']);
 const routes = new Map();
 let stack = [];
 let els = null;
@@ -203,7 +206,7 @@ function render() {
     els.main.scrollTop = 0;
     updateChrome(route);
     // Tryb sesji autoblokady (decyzja 10): włączony dokładnie wtedy, gdy otwarty jest ekran sesji.
-    ctx.lock?.setSessionActive?.(route === 'session' || route === 'workout-run');
+    ctx.lock?.setSessionActive?.(SESSION_ROUTES.has(route));
     const fn = routes.get(route) || renderPlaceholder;
     try {
         Promise.resolve(fn(view, params, ctx)).catch((e) => reportError(route, e));
@@ -573,6 +576,7 @@ export function init() {
     registerPlanEditScreen(register);
     registerPlanExportScreen(register);
     registerSessionScreens(register);
+    registerZeszytScreens(register);
     registerProgressScreen(register);
     registerWorkoutScreens(register);
     registerBillingScreen(register);
@@ -588,7 +592,7 @@ export function init() {
         document.body.classList.toggle('tz-on', onZone);
         // Poza kartą Strefy ekran sesji nie jest otwarty: wracają zwykłe progi autoblokady (decyzja 10).
         const top = stack[stack.length - 1];
-        ctx.lock?.setSessionActive?.(onZone && !!top && (top.route === 'session' || top.route === 'workout-run'));
+        ctx.lock?.setSessionActive?.(onZone && !!top && SESSION_ROUTES.has(top.route));
         queueMicrotask(applyAppSections);
     });
     document.body.append(h('button', { type: 'button', id: 'tz-return', class: 'tz-return', onclick: () => returnToZone() },

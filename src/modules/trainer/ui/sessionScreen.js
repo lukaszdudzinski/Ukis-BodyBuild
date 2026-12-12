@@ -13,6 +13,7 @@ import {
     setSessionNote, setSessionRpe, sessionStats, finishSession, inProgressSession, fillLikeLast, loadPlanWorkout,
 } from '../trainerSession.js';
 import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
+import { sessionRoute, isZeszytSession, zeszytButton } from './zeszytScreen.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Decyzja 8: zapis po zmianie z opóźnieniem, najwyżej jeden naraz.
@@ -51,7 +52,7 @@ export function startSession(ctx, { clientId, planId = null, workoutId = null, w
     const run = (async () => {
         const open = inProgressSession(ctx.vault.list('session', clientId), clientId);
         if (open) {
-            await ctx.show('session', { clientId, sessionId: open.id });
+            await ctx.show(...sessionRoute(open));
             return;
         }
         const plan = planId ? ctx.vault.get(planId) : null;
@@ -76,13 +77,14 @@ export function startSession(ctx, { clientId, planId = null, workoutId = null, w
     return run;
 }
 
-// Przycisk główny w karcie klienta: dokończenie sesji w toku, trening na dziś z aktywnego planu albo wybór.
+// Przyciski w karcie klienta: dokończenie sesji w toku (Zeszyt albo ekran sesji), trening na dziś z aktywnego planu
+// albo wybór, a obok zawsze „Zeszyt” (szybki trening z klientem); bez planu „Zeszyt” jest głównym przyciskiem.
 export function sessionCard(ctx, client) {
     const iso = toIso(new Date());
     const open = inProgressSession(ctx.vault.list('session', client.id), client.id);
     if (open) {
         return h('section', { class: 'card tz-stack' },
-            h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('session', { clientId: client.id, sessionId: open.id }) },
+            h('button', { type: 'button', class: 'btn', onclick: () => ctx.show(...sessionRoute(open)) },
                 icon('play'), `Dokończ sesję (${sessionDateLabel(open.date)})`));
     }
     const plan = activePlan(ctx.vault.list('plan', client.id), iso);
@@ -92,12 +94,17 @@ export function sessionCard(ctx, client) {
             h('p', { class: 'sub' }, `${client.firstName || fullName(client)}: dziś ${today.workout.name} · tydz. ${today.week}/${plan.weeks}`),
             h('button', { type: 'button', class: 'btn', onclick: () => startSession(ctx, { clientId: client.id, planId: plan.id, workoutId: today.workout.id }) },
                 icon('play'), startLabel(today.workout.name)),
+            zeszytButton(ctx, client.id),
             h('div', { class: 'tz-links' },
                 h('button', { type: 'button', class: 'tz-link', onclick: () => ctx.show('session-start', { clientId: client.id }) }, 'Inny trening')));
     }
-    return h('section', { class: 'card tz-stack' },
-        h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('session-start', { clientId: client.id }) },
-            icon('play'), 'Rozpocznij sesję z klientem'));
+    if (plan) {
+        return h('section', { class: 'card tz-stack' },
+            h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('session-start', { clientId: client.id }) },
+                icon('play'), 'Rozpocznij sesję z klientem'),
+            zeszytButton(ctx, client.id));
+    }
+    return h('section', { class: 'card tz-stack' }, zeszytButton(ctx, client.id, true));
 }
 
 // Przycisk „Rozpocznij trening A” przy treningu w przeglądzie planu; week = tydzień wybrany żetonami przeglądu.
@@ -127,7 +134,7 @@ function renderStart(root, params, ctx) {
             h('h2', { class: 'hd' }, 'Sesja w toku'),
             h('p', { class: 'sub' }, 'Najpierw dokończ albo odrzuć sesję, która jest w toku.'),
             h('div', { class: 'tz-row' },
-                h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('session', { clientId: client.id, sessionId: open.id }) },
+                h('button', { type: 'button', class: 'btn', onclick: () => ctx.show(...sessionRoute(open)) },
                     icon('play'), `Dokończ sesję (${sessionDateLabel(open.date)})`))));
         return;
     }
@@ -168,10 +175,8 @@ function renderStart(root, params, ctx) {
             h('h2', { class: 'hd' }, 'Sesja z klientem'),
             h('p', { class: 'sub' }, fullName(client))),
         planCard,
-        h('section', { class: 'card tz-stack' },
-            h('div', { class: 'tz-row' },
-                h('button', { type: 'button', class: 'ghost', onclick: () => start({}) }, icon('plus'), 'Pusta sesja')),
-            h('p', { class: 'mut' }, 'Ćwiczenia dodasz w trakcie sesji.'))));
+        // Trening bez planu: Zeszyt klienta (dawna „Pusta sesja”).
+        h('section', { class: 'card tz-stack' }, zeszytButton(ctx, client.id, !plan))));
 }
 
 // ---------- Ekran sesji (trasa session { clientId, sessionId }) ----------
@@ -182,6 +187,12 @@ function renderSession(root, params, ctx) {
     let session = params.sessionId ? ctx.vault.get(params.sessionId) : null;
     if (!session || session.kind !== 'session' || session.clientId !== client.id || session.status !== 'w_toku') {
         ctx.show('client', { id: client.id });
+        return;
+    }
+    // Sesja z Zeszytu klienta otwiera się w Zeszycie (ta sama kartka, nie drugi ekran treningu).
+    if (isZeszytSession(session)) {
+        ctx.show('client', { id: client.id });
+        ctx.show(...sessionRoute(session));
         return;
     }
     // Plan sesji może pojawić się po wczytaniu treningu z planu, więc czytamy go przy każdym rysowaniu.
@@ -264,7 +275,7 @@ function renderSession(root, params, ctx) {
     const subText = () => {
         const plan = sessionPlan();
         const weekText = session.week ? (plan && plan.weeks ? ` · tydz. ${session.week}/${plan.weeks}` : ` · tydz. ${session.week}`) : '';
-        return `${session.workoutName || 'Pusta sesja'}${weekText}`;
+        return `${session.workoutName || 'Sesja bez planu'}${weekText}`;
     };
     const subtitle = h('p', { class: 'sub' }, subText());
     const head = h('section', { class: 'card tz-stack tz-sess-head' },

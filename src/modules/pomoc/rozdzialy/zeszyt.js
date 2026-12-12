@@ -155,6 +155,27 @@ export default {
                 zrzut('zeszyt-10-historia.webp', 'Rozwinięty wpis Zeszyt w Historii z listą ćwiczeń i przyciskiem Otwórz w Zeszycie', 'Kartka w Historii'),
                 { typ: 'akapit', tekst: 'Kartki z Zeszytu widać też w zakładce **Trening**, gdy wybierzesz dzień, w którym je wpisałeś. Jest tam nazwa **Zeszyt**, liczba ćwiczeń i przyciski **Otwórz w Zeszycie** oraz **Usuń**. Kartki Zeszytu nie są podpowiadane na liście ostatnich treningów do skopiowania.' }
             ]
+        },
+        {
+            id: 'klient',
+            tytul: 'Zeszyt z klientem (Strefa trenera)',
+            bloki: [
+                { typ: 'akapit', tekst: 'Trener może prowadzić w Zeszycie trening z klientem. To ta sama kartka, z tymi samymi przyciskami (**+ seria**, **+ ćwiczenie**, **+ SS**, **+ runda**, karta **Ostatnio**, **Wpisz**), ale trening zapisuje się u klienta, a nie w Twoim dzienniku.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'W Strefie trenera otwórz kartę klienta i dotknij **Zeszyt** (szybki trening z klientem). Gdy klient nie ma planu, to główny przycisk karty. Gdy ma, stoi pod przyciskiem treningu z planu.' },
+                    { tekst: 'Nad kartką widzisz **Zeszyt · imię klienta** i czas treningu. Wpisuj ćwiczenia i serie jak w swoim Zeszycie. Podpowiedzi nazw i karta **Ostatnio** biorą wyniki tego klienta.' },
+                    { tekst: 'Na koniec dotknij **Zakończ trening**. Zobaczysz czas, liczbę ćwiczeń i serii oraz wybór: **Tylko zapisz**, **Zapisz jako nowy plan** (z wyborem, ile tygodni) albo **Dodaj do planu** (gdy klient ma aktywny plan). Potwierdź przyciskiem **Zakończ i zapisz**.' }
+                ] },
+                { typ: 'akapit', tekst: '**Zapisz jako nowy plan** i **Dodaj do planu** zapisują plan od razu: każde ćwiczenie ma serie z powtórzeniami i ciężarem każdej serii (tryb **Na serię**). Potem otwiera się edytor planu, gdzie możesz go poprawić.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Gdy klient ma aktywny plan, **Zapisz jako nowy plan** najpierw pyta, czy nowy plan ma zastąpić aktywny. Poprzedni plan trafia wtedy do Archiwum. Treningi klienta, Postępy i płatności zostają bez zmian.' },
+                { typ: 'lista', punkty: [
+                    'Trening klienta jest zaszyfrowany razem z resztą danych Strefy trenera i liczy się w jego Postępach, w liczbie sesji i w płatnościach, tak samo jak sesja z planu.',
+                    'Strzałki przy dacie przechodzą po wcześniejszych treningach tego klienta. Wcześniejszy trening możesz poprawić: przy pierwszej zmianie aplikacja zapyta **Poprawić wcześniejszy trening?**, bo dane z treningu są brane do analiz.',
+                    'Gdy dzisiejszy trening klienta jest już zakończony, **Zeszyt** otwiera go jeszcze raz, więc możesz dopisać kolejne serie.',
+                    'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie zostają. Na karcie klienta dotknij **Dokończ sesję**.',
+                    'Usunięcie wszystkiego z kartki usuwa rozpoczęty trening klienta. Zakończony trening zostaje (bez ćwiczeń), razem z płatnością.'
+                ] }
+            ]
         }
     ],
     pytania: [
@@ -163,6 +184,7 @@ export default {
         { p: 'Zrobiłem trening wczoraj. Czy mogę go wpisać dziś?', o: 'Tak. Dotknij lewej strzałki przy dacie albo samej daty i wybierz dzień. Kartka z tamtego dnia trafi do Historii pod właściwą datą.' },
         { p: 'Dodałem serię i nie widzę jej w Historii.', o: 'Seria bez wpisanych powtórzeń to szkic i nie zapisuje się. Wpisz powtórzenia, a po napisie **zapisano** zajrzyj do Historii.' },
         { p: 'Usunąłem ćwiczenie przez pomyłkę. Czy da się je odzyskać?', o: 'Nie, Zeszyt nie ma cofania. Dopisz ćwiczenie od nowa przez **+ ćwiczenie**.' },
+        { p: 'Czy trening z klientem w Zeszycie trafi do mojej Historii?', o: 'Nie. Zeszyt otwarty z karty klienta zapisuje trening u klienta w Strefie trenera. Twój Zeszyt z dolnego paska i Twoja Historia zostają bez zmian.' },
         { p: 'Mam już dwa ćwiczenia i chcę z nich zrobić superserię.', o: 'Przytrzymaj nazwę pierwszego z nich i wybierz **Połącz z następnym w superserię**. Ćwiczenia muszą stać na kartce jedno pod drugim.' }
     ]
 };

@@ -34,14 +34,20 @@ export function planTileSub(plans, today = new Date()) {
     return (plans || []).some((p) => p.status === 'aktywny') ? 'plan zakończony' : 'brak planu';
 }
 
-// Plan staje się aktywny, a inne aktywne plany klienta, które nakładają się z nim w czasie, dostają „nieaktywny”.
+// Aktywne plany klienta, które zastąpi aktywacja planu: nakładają się z nim w czasie (inne niż on sam).
+export function plansReplacedBy(ctx, plan) {
+    return ctx.vault.list('plan', plan.clientId)
+        .filter((other) => other.id !== plan.id && other.status === 'aktywny' && plansOverlap(other, plan));
+}
+
+// Plan staje się aktywny, a inne aktywne plany klienta, które nakładają się z nim w czasie, dostają „nieaktywny”
+// (nowy plan z edytora: „archiwum”, decyzja właściciela 12.12). Plan zmienia tylko status: nic nie jest usuwane.
 // Następny blok zaplanowany po końcu trwającego planu go nie wyłącza (R3).
 // Najpierw zapis tego planu: błąd w połowie nie zostawi klienta bez aktywnego planu.
-export async function activatePlan(ctx, plan) {
+export async function activatePlan(ctx, plan, { replacedStatus = 'nieaktywny' } = {}) {
     const saved = await ctx.vault.put({ ...plan, status: 'aktywny' });
-    for (const other of ctx.vault.list('plan', saved.clientId)) {
-        if (other.id === saved.id || other.status !== 'aktywny' || !plansOverlap(other, saved)) continue;
-        await ctx.vault.put({ ...other, status: 'nieaktywny' });
+    for (const other of plansReplacedBy(ctx, saved)) {
+        await ctx.vault.put({ ...other, status: replacedStatus });
     }
     return saved;
 }

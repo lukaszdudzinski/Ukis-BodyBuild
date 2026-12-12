@@ -1798,3 +1798,151 @@ body.tz-tylko:not(.tz-on) .tz-return {
 .tz .tz-plan-line:empty {
     display: none;
 }
+
+/* ---------- Zeszyt klienta (zeszytScreen.js, zgłoszenia 17 + 4) ----------
+   Kartka to ta sama kartka co Zeszyt w dolnym menu (styles/zar/ekrany/zeszyt.css, klasa .nb-klient); tu tylko jej
+   miejsce w Strefie: tytuł „Zeszyt · imię” z zegarem, bez odstępów pod pływający pasek i przycisk Edwarda. */
+.tz .tz-zeszyt-btn {
+    justify-content: flex-start;
+    min-height: 56px;
+    text-align: left;
+}
+
+.tz .tz-zeszyt-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.2;
+}
+
+.tz .tz-zeszyt-sub {
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.tz .tz-wide {
+    width: 100%;
+    justify-content: center;
+}
+
+#trainer-zone .nb-klient .nb {
+    padding-bottom: 0;
+}
+
+#trainer-zone .nb-klient .nb-head {
+    padding-top: 0;
+}
+
+#trainer-zone .nb-klient .nb-sheet {
+    padding-bottom: calc(18px + var(--nb-kb, 0px));
+}
+
+#trainer-zone .nb-klient .nb-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 4px;
+}
+
+#trainer-zone .nb-klient .nb-title {
+    min-width: 0;
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+}
+
+#trainer-zone .nb-klient .nb-title-extra {
+    flex: 0 0 auto;
+}
+
+/* Klawiatura ekranowa na telefonie (wyglad/klawiatura.js): Strefa z Zeszytem klienta zajmuje tylko widoczną część
+   ekranu nad klawiaturą, tak jak aplikacja z Zeszytem w dolnym menu (styles/zar/base.css, .app-wrapper). */
+@media (max-width: 768px) {
+    html.ukis-klawiatura .tz[data-route="zeszyt"] {
+        top: var(--ukis-vv-gora, 0px);
+        bottom: var(--ukis-vv-dol, 0px);
+    }
+}
+
+/* Koniec treningu: podsumowanie i wybór, co zrobić z treningiem. */
+.tz .tz-zk-sum {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    text-align: center;
+}
+
+.tz .tz-zk-sum > div {
+    padding: 8px 4px;
+    border-radius: 12px;
+    background: var(--tz-inset-bg);
+}
+
+.tz .tz-zk-sum b {
+    display: block;
+    font-size: 18px;
+    color: var(--tz-text);
+}
+
+.tz .tz-zk-sum span {
+    font-size: 12px;
+    color: var(--tz-mut);
+}
+
+.tz .tz-zk-opt {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--tz-text);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tz .tz-zk-opt.tz-zk-on {
+    border-color: var(--tz-acc);
+    background: var(--tz-inset-bg);
+}
+
+.tz .tz-zk-dot {
+    flex: 0 0 auto;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    border: 2px solid var(--tz-mut);
+    border-radius: 50%;
+}
+
+.tz .tz-zk-on .tz-zk-dot {
+    border-color: var(--tz-acc);
+    box-shadow: inset 0 0 0 4px var(--tz-acc);
+}
+
+.tz .tz-zk-txt {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tz .tz-zk-week {
+    min-width: 56px;
+    justify-content: center;
+}
+
+.tz .tz-zk-title {
+    font-weight: 600;
+}
+
+.tz .tz-zk-sub {
+    font-size: 13px;
+    color: var(--tz-sub);
+}

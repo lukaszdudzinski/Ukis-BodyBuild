@@ -93,8 +93,11 @@ const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
 
 export const NotebookComponent = {
     setBin,
-    render: () => `
+    // nazwa: tytuł „Zeszyt · <nazwa>” nad datą (Zeszyt klienta), z miejscem na dodatek (np. zegar sesji).
+    // idp: przedrostek id arkusza ustawień (dwie kartki naraz w DOM nie mają tych samych id).
+    render: ({ nazwa = null, idp = 'nb' } = {}) => `
         <section class="nb">
+            ${nazwa ? `<div class="nb-title-row"><h2 class="nb-title z-hd" data-testid="nb-title">Zeszyt · ${escapeHtml(nazwa)}</h2><span class="nb-title-extra"></span></div>` : ''}
             <div class="nb-head">
                 <button type="button" class="nb-arrow z-ic z-card" data-testid="nb-prev" aria-label="Poprzedni dzień">${NotebookIcons.prev}</button>
                 <div class="nb-day">
@@ -105,27 +108,27 @@ export const NotebookComponent = {
             </div>
             <div class="nb-status" data-testid="nb-status" role="status" aria-live="polite"></div>
             <div class="nb-sheet" data-font="normal">
-                <button type="button" class="nb-gear z-ic" data-testid="nb-settings" aria-label="Ustawienia Zeszytu" aria-haspopup="dialog" aria-expanded="false" aria-controls="nb-settings-panel">${NotebookIcons.settings}</button>
-                <!-- Zasłona z arkuszem ustawień: NotebookUI.init przenosi ją do <body>. -->
+                <button type="button" class="nb-gear z-ic" data-testid="nb-settings" aria-label="Ustawienia Zeszytu" aria-haspopup="dialog" aria-expanded="false" aria-controls="${idp}-settings-panel">${NotebookIcons.settings}</button>
+                <!-- Zasłona z arkuszem ustawień: kartka (notebook/kartka.js) przenosi ją do <body>. -->
                 <div class="z-sheet-scrim nb-settings-scrim" data-testid="nb-settings-scrim" hidden>
-                    <div class="z-sheet nb-panel" id="nb-settings-panel" data-testid="nb-settings-panel" role="dialog" aria-modal="true" aria-labelledby="nb-settings-title">
+                    <div class="z-sheet nb-panel" id="${idp}-settings-panel" data-testid="nb-settings-panel" role="dialog" aria-modal="true" aria-labelledby="${idp}-settings-title">
                         <div class="z-sheet-grip" aria-hidden="true"></div>
                         <div class="z-sheet-head">
-                            <h2 class="z-hd" id="nb-settings-title">Ustawienia Zeszytu</h2>
+                            <h2 class="z-hd" id="${idp}-settings-title">Ustawienia Zeszytu</h2>
                             <button type="button" class="z-ic" data-testid="nb-settings-close" aria-label="Zamknij">${NotebookIcons.close}</button>
                         </div>
-                        <div class="nb-panel-title" id="nb-new-set-title">Nowa seria</div>
-                        <div role="group" aria-labelledby="nb-new-set-title">
+                        <div class="nb-panel-title" id="${idp}-new-set-title">Nowa seria</div>
+                        <div role="group" aria-labelledby="${idp}-new-set-title">
                             <label class="z-check nb-opt"><span>Kopiuj liczbę powtórzeń z poprzedniej serii</span><input type="checkbox" data-testid="nb-opt-copy-reps" data-option="copyReps"></label>
                             <label class="z-check nb-opt"><span>Kopiuj ciężar z poprzedniej serii</span><input type="checkbox" data-testid="nb-opt-copy-weight" data-option="copyWeight"></label>
                         </div>
-                        <div class="nb-panel-title" id="nb-new-ex-title">Nowe ćwiczenie</div>
-                        <div role="group" aria-labelledby="nb-new-ex-title">
+                        <div class="nb-panel-title" id="${idp}-new-ex-title">Nowe ćwiczenie</div>
+                        <div role="group" aria-labelledby="${idp}-new-ex-title">
                             <label class="z-check nb-opt"><span>Wpisuj wyniki z ostatniego treningu</span><input type="checkbox" data-testid="nb-opt-auto-last" data-option="autoFillLast"></label>
                         </div>
                         <hr class="z-sep">
-                        <div class="nb-panel-title" id="nb-font-title">Wielkość pisma</div>
-                        <div class="z-tabs nb-font-choice" role="group" aria-labelledby="nb-font-title">
+                        <div class="nb-panel-title" id="${idp}-font-title">Wielkość pisma</div>
+                        <div class="z-tabs nb-font-choice" role="group" aria-labelledby="${idp}-font-title">
                             <button type="button" class="z-tab nb-font-btn z-on" data-testid="nb-font-normal" data-font-size="normal" aria-pressed="true">Mała</button>
                             <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-large" data-font-size="large" aria-pressed="false">Średnia</button>
                             <button type="button" class="z-tab nb-font-btn" data-testid="nb-font-xlarge" data-font-size="xlarge" aria-pressed="false">Duża</button>
