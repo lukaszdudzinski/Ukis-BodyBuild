@@ -1731,3 +1731,70 @@ body.tz-tylko:not(.tz-on) .tz-return {
     min-width: 44px;
     justify-content: center;
 }
+
+/* Edytor planu: ciężar „Jednakowy / Na serię” (zgłoszenie 15). Wiersz serii: nr, powt. × kg, usuń; pod nim spadki dropsetu. */
+.tz .tz-seg {
+    max-width: 320px;
+}
+
+.tz .tz-plan-set {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr) 10px minmax(0, 1.25fr) 18px 44px;
+    gap: 4px;
+    align-items: center;
+}
+
+.tz .tz-plan-set .in,
+.tz .tz-drops .in {
+    padding: 10px 4px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.tz .tz-plan-set > .mut {
+    text-align: center;
+    font-size: 14px;
+}
+
+.tz .tz-drops {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 6px 0 0 24px;
+}
+
+.tz .tz-drops .in {
+    width: 72px;
+}
+
+.tz .tz-pill {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--tz-acc-soft);
+    color: var(--tz-hi);
+    font: 700 12px/1.4 'Inter', sans-serif;
+}
+
+.tz .tz-setlist-actions {
+    align-items: flex-end;
+}
+
+.tz .tz-setlist-effort {
+    margin-left: auto;
+    width: 88px;
+}
+
+.tz .tz-plan-line {
+    margin: 0;
+    padding: 8px 10px;
+    border: 1px dashed rgba(255, 255, 255, 0.22);
+    border-radius: 10px;
+    color: var(--tz-sub);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.tz .tz-plan-line:empty {
+    display: none;
+}

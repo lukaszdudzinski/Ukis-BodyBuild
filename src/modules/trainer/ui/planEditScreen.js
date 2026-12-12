@@ -12,7 +12,7 @@ import { formatNumber } from '../trainerMeasurements.js';
 import {
     DAYS, MUSCLE_GROUPS, newPlan, newWorkout, newExercise, weekValues, setWeekValues, resizeWeeks,
     normalizeReps, normalizeTempo, parseKg, effortRange, mondayOf, validatePlan,
-    parseRest, formatRest, goalHints,
+    parseRest, formatRest, goalHints, formatWeekLine, setListFromUniform, setListReps, MAX_SETS, MAX_DROPS,
 } from '../trainerPlan.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
@@ -263,7 +263,105 @@ function renderPlanEdit(root, params, ctx) {
         const kg = h('input', { class: 'in', type: 'text', inputmode: 'decimal', autocomplete: 'off', value: showKg(v.kg) });
         kg.addEventListener('input', () => setWeek('kg', kgOrRaw(kg.value)));
         const effort = h('select', { class: 'in', value: showVal(v.effort) }, effortOptions(plan.intensity));
-        effort.addEventListener('change', () => setWeek('effort', effort.value === '' ? null : Number(effort.value)));
+        effort.addEventListener('change', () => { setWeek('effort', effort.value === '' ? null : Number(effort.value)); paintLine(); });
+
+        // Ciężar „Jednakowy” (jak dotąd) albo „Na serię” (zgłoszenie 15): każda seria z powtórzeniami i kg, seria może być dropsetem.
+        const perSet = Array.isArray(v.setList);
+        const setMode = (on) => {
+            if (on === perSet) return;
+            ex.weeks = setWeekValues(ex, weekIdx, { setList: on ? setListFromUniform(weekValues(ex, weekIdx)) : null }).weeks;
+            restructure();
+        };
+        const modeBtn = (on, label) => h('button', {
+            type: 'button', class: `tab${on === perSet ? ' tabon' : ''}`, 'aria-pressed': String(on === perSet),
+            dataset: { fk: `mode-${on ? 'per' : 'same'}-${ex.id}` }, onclick: () => setMode(on),
+        }, label);
+        const modeLabelId = nextId();
+        const modeField = h('div', { class: 'tz-field' },
+            h('span', { class: 'sub', id: modeLabelId }, 'Ciężar'),
+            h('div', { class: 'tabs tz-seg', role: 'group', 'aria-labelledby': modeLabelId },
+                modeBtn(false, 'Jednakowy'), modeBtn(true, 'Na serię')));
+        const line = h('p', { class: 'tz-plan-line' });
+        const paintLine = () => {
+            if (!perSet) return;
+            line.textContent = formatWeekLine(weekValues(ex, weekIdx), { intensity: plan.intensity });
+        };
+        const perSetBox = perSet ? setListEditor() : null;
+        paintLine();
+
+        function setListEditor() {
+            const sp = `${kp}.setList`;
+            const list = () => weekValues(ex, weekIdx).setList;
+            const update = (fn) => { const l = list(); fn(l); ex.weeks = setWeekValues(ex, weekIdx, { setList: l }).weeks; };
+            const change = (fn) => { update(fn); restructure(); };
+            const current = list();
+            const rows = current.map((set, i) => {
+                const n = i + 1;
+                const sr = h('input', {
+                    class: 'in', type: 'text', autocomplete: 'off', placeholder: 'powt.', 'aria-label': `Powtórzenia, seria ${n}`,
+                    value: showVal(set.reps), dataset: { fk: `sr-${ex.id}-${i}` },
+                });
+                sr.addEventListener('input', () => { update((l) => { l[i].reps = sr.value.trim(); }); paintLine(); });
+                sr.addEventListener('change', () => {
+                    const r = normalizeReps(sr.value);
+                    if (r !== null && r !== sr.value) { sr.value = r; update((l) => { l[i].reps = r; }); paintLine(); }
+                });
+                const sk = h('input', {
+                    class: 'in', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'kg', 'aria-label': `kg, seria ${n}`,
+                    value: showKg(set.kg), dataset: { fk: `sk-${ex.id}-${i}` },
+                });
+                sk.addEventListener('input', () => { update((l) => { l[i].kg = kgOrRaw(sk.value); }); paintLine(); });
+                const del = h('button', {
+                    type: 'button', class: 'ghost tz-info', 'aria-label': `Usuń serię ${n}`, title: `Usuń serię ${n}`,
+                    dataset: { fk: `sdel-${ex.id}-${i}` }, disabled: current.length <= 1,
+                    onclick: () => change((l) => { l.splice(i, 1); }),
+                }, icon('trash'));
+                const drops = Array.isArray(set.drops) ? set.drops : [];
+                const dropInputs = drops.map((d, j) => {
+                    const di = h('input', {
+                        class: 'in', type: 'text', inputmode: 'decimal', autocomplete: 'off', placeholder: 'kg',
+                        'aria-label': `Spadek ${j + 1}, seria ${n}`, value: showKg(d), dataset: { fk: `sd-${ex.id}-${i}-${j}` },
+                    });
+                    di.addEventListener('input', () => { update((l) => { l[i].drops[j] = kgOrRaw(di.value); }); paintLine(); });
+                    return di;
+                });
+                const dropLine = drops.length ? h('div', { class: 'tz-drops' },
+                    h('span', { class: 'tz-pill' }, 'Drop'),
+                    dropInputs.flatMap((di, j) => (j ? [h('span', { class: 'mut', 'aria-hidden': 'true' }, '→'), di] : [di])),
+                    h('button', {
+                        type: 'button', class: 'chip', dataset: { fk: `sdadd-${ex.id}-${i}` }, disabled: drops.length >= MAX_DROPS,
+                        onclick: () => change((l) => { l[i].drops.push(null); }),
+                    }, '+ spadek'),
+                    h('button', {
+                        type: 'button', class: 'ghost tz-info', 'aria-label': `Usuń spadek, seria ${n}`, title: 'Usuń spadek',
+                        dataset: { fk: `sddel-${ex.id}-${i}` },
+                        onclick: () => change((l) => { l[i].drops.pop(); if (!l[i].drops.length) delete l[i].drops; }),
+                    }, icon('x'))) : null;
+                return h('div', { class: 'tz-plan-set-wrap' },
+                    h('div', { class: 'tz-plan-set' },
+                        h('span', { class: 'tz-setnum' }, String(n)),
+                        sr, h('span', { class: 'mut', 'aria-hidden': 'true' }, '×'), sk, h('span', { class: 'mut' }, 'kg'), del),
+                    errorFor(`${sp}.${i}.reps`, sr),
+                    errorFor(`${sp}.${i}.kg`, sk),
+                    dropLine,
+                    errorFor(`${sp}.${i}.drops`, null),
+                    drops.map((_, j) => errorFor(`${sp}.${i}.drops.${j}`, dropInputs[j])));
+            });
+            const lastSet = current[current.length - 1];
+            const addSet = h('button', {
+                type: 'button', class: 'ghost', dataset: { fk: `sadd-${ex.id}` }, disabled: current.length >= MAX_SETS,
+                onclick: () => change((l) => { const prev = l[l.length - 1]; l.push({ reps: prev.reps, kg: prev.kg }); }),
+            }, '+ seria');
+            const makeDrop = lastSet && !(lastSet.drops || []).length ? h('button', {
+                type: 'button', class: 'ghost', dataset: { fk: `sdrop-${ex.id}` },
+                onclick: () => change((l) => { l[l.length - 1].drops = [null]; }),
+            }, 'Zrób dropset') : null;
+            return h('div', { class: 'tz-stack tz-tight tz-setlist' },
+                rows,
+                errorFor(sp, null),
+                h('div', { class: 'tz-row tz-setlist-actions' }, addSet, makeDrop,
+                    field(plan.intensity === 'rpe' ? 'RPE' : 'RIR', effort, `${kp}.effort`, 'tz-setlist-effort')));
+        }
 
         const tempo = h('input', { class: 'in', type: 'text', autocomplete: 'off', maxlength: 4, placeholder: '3010', value: ex.tempo || '' });
         tempo.addEventListener('input', () => { ex.tempo = tempo.value.trim(); });
@@ -288,7 +386,8 @@ function renderPlanEdit(root, params, ctx) {
         }, text);
         const hintRow = hints ? h('div', { class: 'tz-hints' },
             h('span', { class: 'sub' }, 'Z celu:'),
-            h('span', { class: 'tz-hint-group' }, h('span', { class: 'mut' }, 'Powt.'), hints.reps.map((r) => hint(reps, 'Powtórzenia', r))),
+            // Przy „Na serię” powtórzenia wpisuje się w każdej serii, więc żetony powtórzeń znikają.
+            perSet ? null : h('span', { class: 'tz-hint-group' }, h('span', { class: 'mut' }, 'Powt.'), hints.reps.map((r) => hint(reps, 'Powtórzenia', r))),
             h('span', { class: 'tz-hint-group' }, h('span', { class: 'mut' }, 'Przerwa'), hints.rest.map((sec) => hint(rest, 'Przerwa', formatRest(sec))))) : null;
         const note = h('input', { class: 'in', type: 'text', autocomplete: 'off', maxlength: 500, value: ex.note || '' });
         note.addEventListener('input', () => { ex.note = note.value; });
@@ -324,11 +423,13 @@ function renderPlanEdit(root, params, ctx) {
             errorFor(`${p}.name`),
             field('Grupa', group, null),
             h('p', { class: 'mut' }, source === weekIdx ? `Tydzień ${weekIdx + 1}` : `Tydzień ${weekIdx + 1} · jak tydzień ${source + 1}`),
-            h('div', { class: 'tz-ex-grid' },
+            modeField,
+            perSet ? perSetBox : h('div', { class: 'tz-ex-grid' },
                 field('Serie', sets, `${kp}.sets`),
                 field('Powtórzenia', reps, `${kp}.reps`),
                 field('kg', kg, `${kp}.kg`),
                 field(plan.intensity === 'rpe' ? 'RPE' : 'RIR', effort, `${kp}.effort`)),
+            perSet ? line : null,
             errorFor(`${p}.weeks.0`),
             h('div', { class: 'tz-ex-grid tz-ex-grid2' },
                 field('Tempo', tempo, `${p}.tempo`),
@@ -410,6 +511,12 @@ function renderPlanEdit(root, params, ctx) {
                     if (!wk) continue;
                     const r = normalizeReps(wk.reps);
                     if (r !== null) wk.reps = r;
+                    if (!Array.isArray(wk.setList)) continue;
+                    for (const set of wk.setList) {
+                        const sr = normalizeReps(set.reps);
+                        if (sr !== null) set.reps = sr;
+                    }
+                    wk.reps = setListReps(wk.setList);
                 }
             }
         }

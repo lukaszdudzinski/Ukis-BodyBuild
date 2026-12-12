@@ -42,8 +42,9 @@ export const SESSION_MINUTES = [30, 45, 60, 75, 90];
 
 const MAX_WEEKS = 16;
 const MAX_WORKOUTS = 7;
-const MAX_SETS = 20;
+export const MAX_SETS = 20;
 const MAX_KG = 500;
+export const MAX_DROPS = 5;
 const MAX_REST = 600;
 const REPS_RE = /^\d{1,3}(\+|–\d{1,3})?$/;
 const TEMPO_RE = /^[0-9X]{4}$/;
@@ -203,21 +204,72 @@ export function newExercise(plan, { name, muscleGroup } = {}) {
 
 // ---------- Tygodnie (decyzja 2: null = jak najbliższy wcześniejszy zapisany tydzień) ----------
 
+// Tydzień „Na serię” (zgłoszenie 15): weeks[i].setList = [{ reps, kg, drops?: [kg…] }]. Brak pola = „Jednakowy”.
+// Przy setList pola sets, reps i kg zostają dla zgodności (starsza aplikacja, licznik serii): liczba serii,
+// zakres powtórzeń wszystkich serii i ciężar pierwszej serii.
+const copySet = (s) => {
+    const out = { reps: s?.reps ?? '', kg: s?.kg ?? null };
+    if (Array.isArray(s?.drops) && s.drops.length) out.drops = s.drops.slice();
+    return out;
+};
+
+// Zakres powtórzeń listy serii: „10”, „6–12”, „8+” (gdy któraś seria ma „+”); '' gdy żadna nie ma poprawnych powtórzeń.
+export function setListReps(setList) {
+    let lo = null;
+    let hi = null;
+    let open = false;
+    for (const s of setList || []) {
+        const r = normalizeReps(s?.reps);
+        if (!r) continue;
+        if (r.endsWith('+')) open = true;
+        const [a, b] = r.replace('+', '').split('–').map(Number);
+        lo = lo === null ? a : Math.min(lo, a);
+        hi = hi === null ? (b ?? a) : Math.max(hi, b ?? a);
+    }
+    if (lo === null) return '';
+    if (open) return `${lo}+`;
+    return hi > lo ? `${lo}–${hi}` : String(lo);
+}
+
+function withSetList(v, setList) {
+    const list = setList.map(copySet);
+    return { sets: list.length, reps: setListReps(list), kg: list.length ? list[0].kg : null, effort: v.effort ?? null, setList: list };
+}
+
+// Przełączenie „Jednakowy” → „Na serię”: tyle serii, ile było, każda z tymi samymi powtórzeniami i kg.
+export function setListFromUniform({ sets, reps, kg } = {}) {
+    const n = Number.isInteger(sets) && sets >= 1 ? Math.min(sets, MAX_SETS) : 1;
+    return Array.from({ length: n }, () => ({ reps: typeof reps === 'string' ? reps : '', kg: typeof kg === 'number' ? kg : null }));
+}
+
+// Czy tydzień ma jakikolwiek ciężar (kopiowanie „+2,5 kg” dotyczy tylko takich ćwiczeń).
+export function weekHasKg(v) {
+    if (!v) return false;
+    if (Array.isArray(v.setList)) return v.setList.some((s) => typeof s?.kg === 'number' || (s?.drops || []).some((d) => typeof d === 'number'));
+    return typeof v.kg === 'number';
+}
+
 export function weekValues(exercise, weekIdx) {
     const weeks = exercise.weeks || [];
     for (let i = Math.min(weekIdx, weeks.length - 1); i >= 0; i--) {
         const w = weeks[i];
-        if (w) return { sets: w.sets, reps: w.reps, kg: w.kg, effort: w.effort };
+        if (!w) continue;
+        const out = { sets: w.sets, reps: w.reps, kg: w.kg, effort: w.effort };
+        if (Array.isArray(w.setList)) out.setList = w.setList.map(copySet);
+        return out;
     }
     return { sets: null, reps: '', kg: null, effort: null };
 }
 
+// values.setList: tablica → tryb „Na serię”, null → „Jednakowy” (zostają pola zgodności), brak klucza → bez zmiany trybu.
 export function setWeekValues(exercise, weekIdx, values) {
     const next = structuredClone(exercise);
     const base = weekValues(exercise, weekIdx);
     const v = { ...base, ...(values || {}) };
     while (next.weeks.length <= weekIdx) next.weeks.push(null);
-    next.weeks[weekIdx] = { sets: v.sets, reps: v.reps, kg: v.kg, effort: v.effort };
+    next.weeks[weekIdx] = Array.isArray(v.setList)
+        ? withSetList(v, v.setList)
+        : { sets: v.sets, reps: v.reps, kg: v.kg, effort: v.effort };
     return next;
 }
 
@@ -243,14 +295,21 @@ export function copyWeek(plan, fromIdx, change = { type: 'none' }) {
     if (fromIdx >= plan.weeks - 1) throw new Error('OSTATNI_TYDZIEN');
     const next = structuredClone(plan);
     const ids = new Set(change.exerciseIds || []);
+    const bumpKg = (kg) => (typeof kg === 'number' ? Math.min(Math.round((kg + change.amount) * 100) / 100, MAX_KG) : kg);
     eachExercise(next, (ex) => {
-        const v = weekValues(ex, fromIdx);
-        if (change.type === 'kg' && ids.has(ex.id) && typeof v.kg === 'number') {
-            v.kg = Math.min(Math.round((v.kg + change.amount) * 100) / 100, MAX_KG);
+        let v = weekValues(ex, fromIdx);
+        const list = v.setList;
+        if (change.type === 'kg' && ids.has(ex.id)) {
+            // Na serię: progresja dla każdej serii i każdego spadku dropsetu osobno.
+            if (list) v = withSetList(v, list.map((s) => ({ ...s, kg: bumpKg(s.kg), drops: s.drops && s.drops.map(bumpKg) })));
+            else if (typeof v.kg === 'number') v.kg = bumpKg(v.kg);
         } else if (change.type === 'reps') {
-            v.reps = bumpReps(v.reps);
-        } else if (change.type === 'sets' && Number.isInteger(v.sets)) {
-            v.sets = Math.min(v.sets + 1, MAX_SETS);
+            if (list) v = withSetList(v, list.map((s) => ({ ...s, reps: bumpReps(s.reps) })));
+            else v.reps = bumpReps(v.reps);
+        } else if (change.type === 'sets') {
+            // Na serię: nowa seria jak ostatnia (bez spadków), tak jak „+ seria” w edytorze.
+            if (list) { if (list.length < MAX_SETS) v = withSetList(v, [...list, { reps: list[list.length - 1].reps, kg: list[list.length - 1].kg }]); }
+            else if (Number.isInteger(v.sets)) v.sets = Math.min(v.sets + 1, MAX_SETS);
         }
         while (ex.weeks.length <= fromIdx + 1) ex.weeks.push(null);
         ex.weeks[fromIdx + 1] = v;
@@ -333,10 +392,21 @@ export function formatRest(sec) {
 
 // Jeden wiersz tygodnia dla planu, sesji i u klienta (rozstrzygnięcie C5),
 // np. „4 × 5 · 80 kg · RIR 2 · tempo 3010 · przerwa 2:30”. Puste części są pominięte.
-export function formatWeekLine({ sets, reps, kg, effort } = {}, { intensity, tempo, restSec } = {}) {
+// Na serię: każda seria „powt.×kg”, dropset ze spadkami, np. „10×30 · 8×35 · 6×40 drop 30→20 · RIR 2”.
+export function formatWeekLine({ sets, reps, kg, effort, setList } = {}, { intensity, tempo, restSec } = {}) {
     const parts = [];
-    if (sets !== null && sets !== undefined && sets !== '') parts.push(reps ? `${sets} × ${reps}` : `serie: ${sets}`);
-    if (typeof kg === 'number') parts.push(`${formatNumber(kg)} kg`);
+    if (Array.isArray(setList) && setList.length) {
+        for (const s of setList) {
+            const r = s?.reps === '' || s?.reps === null || s?.reps === undefined ? '–' : String(s.reps);
+            let part = typeof s?.kg === 'number' ? `${r}×${formatNumber(s.kg)}` : r;
+            const drops = (s?.drops || []).filter((d) => typeof d === 'number');
+            if (drops.length) part += ` drop ${drops.map(formatNumber).join('→')}`;
+            parts.push(part);
+        }
+    } else {
+        if (sets !== null && sets !== undefined && sets !== '') parts.push(reps ? `${sets} × ${reps}` : `serie: ${sets}`);
+        if (typeof kg === 'number') parts.push(`${formatNumber(kg)} kg`);
+    }
     const eff = formatEffort(intensity, effort);
     if (eff) parts.push(eff);
     if (tempo) parts.push(`tempo ${tempo}`);
@@ -356,6 +426,22 @@ function effortError(intensity, effort) {
         return n >= 6 && n <= 10 && Number.isInteger(n * 2) ? null : 'RPE: od 6 do 10 co 0,5.';
     }
     return Number.isInteger(n) && n >= 0 && n <= 5 ? null : 'RIR: liczba całkowita od 0 do 5.';
+}
+
+const validKg = (kg) => typeof kg === 'number' && kg >= 0 && kg <= MAX_KG;
+
+// Na serię: limity jak przy „Jednakowy” (1–20 serii, 0–500 kg) i najwyżej 5 spadków w dropsecie.
+function setListErrors(list, path, errors) {
+    if (list.length < 1 || list.length > MAX_SETS) errors[path] = 'Serie: od 1 do 20.';
+    list.forEach((s, i) => {
+        const sp = `${path}.${i}`;
+        if (normalizeReps(s?.reps) === null) errors[`${sp}.reps`] = 'Powtórzenia: liczba albo zakres, np. 8–10.';
+        if (!isBlank(s?.kg) && !validKg(s.kg)) errors[`${sp}.kg`] = 'Ciężar: od 0 do 500 kg.';
+        const drops = s?.drops;
+        if (drops === undefined || drops === null) return;
+        if (!Array.isArray(drops) || drops.length > MAX_DROPS) { errors[`${sp}.drops`] = 'Dropset: najwyżej 5 spadków.'; return; }
+        drops.forEach((d, j) => { if (!validKg(d)) errors[`${sp}.drops.${j}`] = 'Spadek: od 0 do 500 kg.'; });
+    });
 }
 
 export function validatePlan(plan) {
@@ -391,9 +477,12 @@ export function validatePlan(plan) {
             weeks.forEach((v, k) => {
                 if (!v) return;
                 const kp = `${ep}.weeks.${k}`;
-                if (!(Number.isInteger(v.sets) && v.sets >= 1 && v.sets <= MAX_SETS)) errors[`${kp}.sets`] = 'Serie: liczba całkowita od 1 do 20.';
-                if (normalizeReps(v.reps) === null) errors[`${kp}.reps`] = 'Powtórzenia: liczba albo zakres, np. 8–10.';
-                if (!isBlank(v.kg) && !(typeof v.kg === 'number' && v.kg >= 0 && v.kg <= MAX_KG)) errors[`${kp}.kg`] = 'Ciężar: od 0 do 500 kg.';
+                if (Array.isArray(v.setList)) setListErrors(v.setList, `${kp}.setList`, errors);
+                else {
+                    if (!(Number.isInteger(v.sets) && v.sets >= 1 && v.sets <= MAX_SETS)) errors[`${kp}.sets`] = 'Serie: liczba całkowita od 1 do 20.';
+                    if (normalizeReps(v.reps) === null) errors[`${kp}.reps`] = 'Powtórzenia: liczba albo zakres, np. 8–10.';
+                    if (!isBlank(v.kg) && !validKg(v.kg)) errors[`${kp}.kg`] = 'Ciężar: od 0 do 500 kg.';
+                }
                 const eff = effortError(plan.intensity, v.effort);
                 if (eff) errors[`${kp}.effort`] = eff;
             });

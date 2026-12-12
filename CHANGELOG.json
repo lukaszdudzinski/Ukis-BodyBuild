@@ -1,5 +1,19 @@
 [
   {
+    "version": "v2026.12.12.02",
+    "date": "2026-12-12",
+    "changes": [
+      "🏋️ Plan klienta w Strefie trenera: ciężar osobno dla każdej serii (np. 30, 35 i 40 kg) i dropset ze spadkami. Kopiowanie tygodnia +2,5 kg zmienia każdą serię, a trening z klientem podpowiada ciężar każdej serii."
+    ]
+  },
+  {
+    "version": "v2026.12.12.01",
+    "date": "2026-12-12",
+    "changes": [
+      "🛠 Trener Edward: po pierwszym otwarciu nagłówek i powitanie są widoczne nad klawiaturą w aplikacji z ekranu początkowego iPhone'a; Zeszyt nie przeskakuje przy stuknięciu w wyższe pole."
+    ]
+  },
+  {
     "version": "v2026.12.11.06",
     "date": "2026-12-11",
     "changes": [

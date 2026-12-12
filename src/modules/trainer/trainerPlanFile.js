@@ -28,6 +28,9 @@ export const ALLOWED_PATHS = Object.freeze([
     'plan.workouts', 'plan.workouts[].name', 'plan.workouts[].days', 'plan.workouts[].exercises',
     `${EX}.name`, `${EX}.tempo`, `${EX}.restSec`, `${EX}.note`, `${EX}.supersetWithNext`, `${EX}.weeks`,
     `${EX}.weeks[].sets`, `${EX}.weeks[].reps`, `${EX}.weeks[].kg`, `${EX}.weeks[].rir`, `${EX}.weeks[].rpe`,
+    // Ciężar na serię (zgłoszenie 15): pole dopisujące, wersja pliku zostaje 1. Starsza aplikacja klienta
+    // pomija nieznane pole i bierze sets, reps i kg tygodnia (kg = ciężar pierwszej serii).
+    `${EX}.weeks[].setList`, `${EX}.weeks[].setList[].reps`, `${EX}.weeks[].setList[].kg`, `${EX}.weeks[].setList[].drops`,
     `${EX}.last`, `${EX}.last.date`, `${EX}.last.sets`, `${EX}.last.sets[].kg`, `${EX}.last.sets[].reps`,
 ]);
 
@@ -44,6 +47,7 @@ const MAX_WEEKS = 16;
 const MAX_WORKOUTS = 7;
 const MAX_EXERCISES = 100;
 const MAX_SETS = 20;
+const MAX_DROPS = 5;
 const MAX_KG = 500;
 const MAX_REST = 600;
 const MAX_LAST_REPS = 999;
@@ -108,6 +112,14 @@ function combinedWarmup(workouts) {
         .join('\n\n');
 }
 
+// Seria „Na serię” w pliku: powtórzenia jako tekst, kg albo null, spadki tylko gdy są.
+function fileSet(s) {
+    const out = { reps: String(s?.reps ?? ''), kg: numOrNull(s?.kg) };
+    const drops = (s?.drops || []).filter((d) => numOrNull(d) !== null);
+    if (drops.length) out.drops = drops;
+    return out;
+}
+
 export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, now = new Date(), lastResults = null } = {}) {
     const inc = { ...DEFAULT_INCLUDE, ...(include || {}) };
     const intensity = plan.intensity === 'rpe' ? 'rpe' : 'rir';
@@ -139,6 +151,7 @@ export function buildPlanFile(plan, { trainerName, include = DEFAULT_INCLUDE, no
                     const v = weekValues(ex, i);
                     const wk = { sets: v.sets, reps: String(v.reps ?? ''), kg: numOrNull(v.kg) };
                     if (inc.params) wk[intensity] = numOrNull(v.effort);
+                    if (Array.isArray(v.setList)) wk.setList = v.setList.map(fileSet);
                     return wk;
                 });
                 // Ostatni wynik klienta z jego sesji (tylko data i serie, bez notatek ani innych danych sesji).
@@ -223,6 +236,19 @@ function parseEffort(v, intensity) {
     return intIn(v, 0, 5);
 }
 
+const kgIn = (v) => (typeof v === 'number' && v >= 0 && v <= MAX_KG ? v : fail());
+
+function parseSet(raw) {
+    const s = reqObj(raw);
+    const kg = get(s, 'kg');
+    const out = { reps: parseReps(get(s, 'reps')), kg: isBlank(kg) ? null : kgIn(kg) };
+    if (has(s, 'drops') && s.drops !== null) {
+        const drops = reqArray(s.drops, 0, MAX_DROPS).map(kgIn);
+        if (drops.length) out.drops = drops;
+    }
+    return out;
+}
+
 function parseWeek(raw, intensity) {
     const w = reqObj(raw);
     const kg = get(w, 'kg');
@@ -230,6 +256,7 @@ function parseWeek(raw, intensity) {
     const out = { sets: intIn(get(w, 'sets'), 1, MAX_SETS), reps: parseReps(get(w, 'reps')), kg: isBlank(kg) ? null : kg };
     // Klucz natężenia tylko ten, który wskazuje plan.intensity; drugi jest polem nieznanym.
     if (intensity && has(w, intensity)) out[intensity] = parseEffort(w[intensity], intensity);
+    if (has(w, 'setList') && w.setList !== null) out.setList = reqArray(w.setList, 1, MAX_SETS).map(parseSet);
     return out;
 }
 

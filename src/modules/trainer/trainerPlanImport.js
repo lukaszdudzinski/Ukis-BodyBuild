@@ -58,7 +58,7 @@ export function planInfoText(exPlan, weekIdx) {
     const idx = Math.min(Math.max(weekIdx, 0), Math.max(total - 1, 0));
     const wk = weekAt(exPlan, idx) || {};
     const line = formatWeekLine(
-        { sets: wk.sets, reps: wk.reps, kg: wk.kg, effort: effortOf(wk, exPlan?.intensity) },
+        { sets: wk.sets, reps: wk.reps, kg: wk.kg, effort: effortOf(wk, exPlan?.intensity), setList: wk.setList },
         { intensity: exPlan?.intensity, tempo: exPlan?.tempo, restSec: exPlan?.restSec },
     );
     const parts = [line];
@@ -69,7 +69,18 @@ export function planInfoText(exPlan, weekIdx) {
     return body ? `${head}: ${body}` : head;
 }
 
+const perSetList = (week) => (Array.isArray(week?.setList) && week.setList.length ? week.setList : null);
+
+// Serie treningu klienta z tygodnia planu. „Na serię”: każda seria ze swoim ciężarem, spadki jako serie typu dropset
+// (jak przycisk „Dropset” w treningu); powtórzeń spadku plan nie podaje (0 jak przy pustych powtórzeniach).
 function setsFor(week) {
+    const list = perSetList(week);
+    if (list) {
+        return list.flatMap((s) => [
+            { weight: typeof s.kg === 'number' ? s.kg : 0, reps: repsLowerBound(s.reps) ?? 0, type: 'normal' },
+            ...(s.drops || []).filter((d) => typeof d === 'number').map((d) => ({ weight: d, reps: 0, type: 'dropset' })),
+        ]);
+    }
     const n = Number.isInteger(week?.sets) ? week.sets : 0;
     const set = { weight: typeof week?.kg === 'number' ? week.kg : 0, reps: repsLowerBound(week?.reps) ?? 0, type: 'normal' };
     return Array.from({ length: n }, () => ({ ...set }));
@@ -114,7 +125,11 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
         const exercises = w.exercises.map((ex, i) => {
             const next = w.exercises[i + 1];
             const exPlan = {
-                weeks: ex.weeks.map((wk) => ({ sets: wk.sets, reps: wk.reps, kg: wk.kg, effort: effortOf(wk, intensity) })),
+                weeks: ex.weeks.map((wk) => {
+                    const out = { sets: wk.sets, reps: wk.reps, kg: wk.kg, effort: effortOf(wk, intensity) };
+                    if (perSetList(wk)) out.setList = structuredClone(wk.setList);
+                    return out;
+                }),
                 intensity,
                 tempo: ex.tempo ?? null,
                 restSec: ex.restSec ?? null,
@@ -148,12 +163,25 @@ export function applyPlanWeek(template, dateIso, { history = [] } = {}) {
     return (template?.exercises || []).map((ex) => {
         if (!ex.plan) return structuredClone(ex);
         const copy = structuredClone(ex);
-        copy.sets = setsFor(weekAt(ex.plan, idx));
+        const week = weekAt(ex.plan, idx);
+        copy.sets = setsFor(week);
         copy.planInfo = planInfoText(ex.plan, idx);
         const last = newerLast(lastFromTrainings(past, ex.name), ex.plan.last ?? null);
         if (last) {
-            const kg = prefillKg(last, copy.sets.length);
-            copy.sets.forEach((set, i) => { if (kg[i] != null) set.weight = kg[i]; });
+            const list = perSetList(week);
+            if (list) {
+                // „Na serię”: ciężar zaplanowany dla serii ma pierwszeństwo; „Ostatnio” wpisuje tylko serie bez ciężaru w planie.
+                const kg = prefillKg(last, list.length);
+                let n = -1;
+                copy.sets.forEach((set) => {
+                    if (set.type === 'dropset') return;
+                    n++;
+                    if (typeof list[n]?.kg !== 'number' && kg[n] != null) set.weight = kg[n];
+                });
+            } else {
+                const kg = prefillKg(last, copy.sets.length);
+                copy.sets.forEach((set, i) => { if (kg[i] != null) set.weight = kg[i]; });
+            }
             copy.lastInfo = `Ostatnio: ${formatLast(last)}`;
         }
         return copy;

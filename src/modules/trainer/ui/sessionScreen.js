@@ -9,7 +9,7 @@ import { syncClient } from '../trainerPaymentsStore.js';
 import { formatNumber } from '../trainerMeasurements.js';
 import { DAYS, activePlan, workoutForDate, weekIndexFor, planSettings, formatWeekLine, parseDate, toIso } from '../trainerPlan.js';
 import {
-    newSession, addExercise, addSet, setValue, toggleSet, toggleSuperset, addActiveTime,
+    newSession, addExercise, addSet, setValue, toggleSet, toggleSuperset, addActiveTime, plannedSet,
     setSessionNote, setSessionRpe, sessionStats, finishSession, inProgressSession, fillLikeLast, loadPlanWorkout,
 } from '../trainerSession.js';
 import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
@@ -294,7 +294,8 @@ function renderSession(root, params, ctx) {
         const ex = session.exercises[exIdx];
         const set = ex.sets[setIdx];
         const n = setIdx + 1;
-        const p = ex.planned;
+        // Podpowiedź z planu dla tej serii (przy „Na serię” każda seria i każdy spadek ma swoją).
+        const p = plannedSet(ex, setIdx);
         const drop = set.type === 'dropset';
         const kg = h('input', {
             class: 'in', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': `Ciężar, seria ${n}`,

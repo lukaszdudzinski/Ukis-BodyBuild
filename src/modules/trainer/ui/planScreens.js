@@ -5,7 +5,7 @@ import { h, icon } from './dom.js';
 import { goalLabel } from '../trainerModel.js';
 import {
     DAYS, MUSCLE_GROUPS, activePlan, mesoWeek, planGroup, planEndDate, plansOverlap, parseDate, toIso,
-    weekValues, copyWeek, plannedSetsByGroup, planSettings, formatWeekLine,
+    weekValues, weekHasKg, copyWeek, plannedSetsByGroup, planSettings, formatWeekLine,
 } from '../trainerPlan.js';
 import { planStartButton } from './sessionScreen.js';
 
@@ -138,7 +138,7 @@ function copyWeekDialog(ctx, plan, fromIdx) {
         const withKg = [];
         for (const w of plan.workouts || []) {
             for (const ex of w.exercises || []) {
-                if (typeof weekValues(ex, fromIdx).kg === 'number') withKg.push({ ex, w });
+                if (weekHasKg(weekValues(ex, fromIdx))) withKg.push({ ex, w });
             }
         }
         const picked = new Set(withKg.map(({ ex }) => ex.id));

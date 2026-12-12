@@ -9,6 +9,12 @@
 // --ukis-vv-gora / --ukis-vv-dol (odstęp widocznej części od góry i od dołu układu); CSS (styles/zar/base.css,
 // ekrany/edward.css) dosuwa do nich te warstwy. Android z klawiaturą zmniejszającą okno: brak różnicy, nic się nie dzieje.
 //
+// Aplikacja z ekranu początkowego (pomiar w symulatorze iOS 27.2, zgłoszenie 35, 12.12): gdy pole leży pod klawiaturą,
+// iOS przewija całą stronę (window.scrollY = visualViewport.offsetTop) i zmniejsza o to window.innerHeight. Klawiaturę
+// liczymy więc od wysokości układu (wysokoscUkladu), a widoczną część dla getBoundingClientRect() poprawiamy
+// o przewinięcie (przesuniecieUkladu). Wcześniej moduł widział wtedy „brak klawiatury” i nagłówek Edwarda zostawał
+// nad ekranem.
+//
 // iOS 26 (zgłoszenia 35 i 36, 11.12) nie zawsze mówi prawdę o klawiaturze:
 //  - zdarzenia resize/scroll przychodzą w trakcie animacji wysuwania, a końcowe wymiary już bez zdarzenia
 //    (Edward otwarty z fokusem w polu: nagłówek nad ekranem, dopóki palec nie przesunie widoku). Dlatego po każdym
@@ -41,11 +47,30 @@ export function poleEdycyjne(el = document.activeElement) {
     return el.tagName === 'TEXTAREA' || !BEZ_KLAWIATURY.test(el.type || 'text');
 }
 
-// Klawiatura i widoczna część ekranu: { kb, gora, wys } we współrzędnych układu strony (kb = 0: brak klawiatury).
+// Wysokość układu, do którego przypięte są warstwy position: fixed. Aplikacja z ekranu początkowego iPhone'a (zmierzone
+// w symulatorze iOS 27.2, 12.12), gdy przy wysuniętej klawiaturze przewija stronę do pola (window.scrollY > 0),
+// zmniejsza window.innerHeight o to przewinięcie (812 → 416, razem z visualViewport.height), więc różnica
+// innerHeight − vv.height wynosi 0, choć klawiatura zasłania 396 px. Warstwy fixed zostają wtedy na pełnej wysokości 812
+// (tyle podaje documentElement.clientHeight), dlatego liczymy od większej z tych wartości.
+export function wysokoscUkladu() {
+    return Math.max(window.innerHeight, document.documentElement.clientHeight || 0);
+}
+
+// O ile współrzędne warstw fixed (top/bottom w CSS, visualViewport.offsetTop) różnią się od współrzędnych
+// getBoundingClientRect(). Zwykle 0. W aplikacji z ekranu początkowego iPhone'a po przewinięciu strony do pola
+// warstwy fixed zostają przypięte do góry strony, a getBoundingClientRect() liczy od przewiniętego miejsca:
+// offsetTop = pageTop = scrollY (np. 396), a okno z CSS top: 396px ma w getBoundingClientRect() top = 0.
+function przesuniecieUkladu() {
+    const vv = window.visualViewport;
+    if (!vv || typeof vv.pageTop !== 'number') return 0;
+    return Math.max(0, Math.round(vv.offsetTop + (window.scrollY || 0) - vv.pageTop));
+}
+
+// Klawiatura i widoczna część ekranu: { kb, gora, wys } we współrzędnych warstw fixed (kb = 0: brak klawiatury).
 function stan() {
     const vv = window.visualViewport;
-    if (!vv || Math.abs((vv.scale || 1) - 1) > 0.01) return { kb: 0, gora: 0, wys: window.innerHeight }; // powiększenie dwoma palcami to nie klawiatura
-    const h = Math.round(window.innerHeight - vv.height);
+    if (!vv || Math.abs((vv.scale || 1) - 1) > 0.01) return { kb: 0, gora: 0, wys: wysokoscUkladu() }; // powiększenie dwoma palcami to nie klawiatura
+    const h = Math.round(wysokoscUkladu() - vv.height);
     if (h >= KLAWIATURA_MIN) return { kb: h, gora: vv.offsetTop, wys: vv.height };
     // visualViewport „zgubił” klawiaturę przy zmianie pola, a ekran nadal jest przesunięty: klawiatura trwa.
     if (ostatnia.kb && poleEdycyjne() && (trzymaj || vv.offsetTop >= 1)) {
@@ -59,17 +84,18 @@ export function wysokoscKlawiatury() {
     return stan().kb;
 }
 
-// Widoczna część ekranu we współrzędnych układu strony (tych samych co getBoundingClientRect).
+// Widoczna część ekranu we współrzędnych getBoundingClientRect() (Zeszyt porównuje z nią położenie pól).
 export function widocznaCzesc() {
-    if (!window.visualViewport) return { gora: 0, dol: window.innerHeight };
+    if (!window.visualViewport) return { gora: 0, dol: wysokoscUkladu() };
     const s = stan();
-    return { gora: s.gora, dol: s.gora + s.wys };
+    const gora = s.gora - przesuniecieUkladu();
+    return { gora, dol: gora + s.wys };
 }
 
 // Klawiatura widoczna wprost w visualViewport (bez podtrzymania).
 function zmierzona() {
     const vv = window.visualViewport;
-    return !!vv && Math.abs((vv.scale || 1) - 1) <= 0.01 && Math.round(window.innerHeight - vv.height) >= KLAWIATURA_MIN;
+    return !!vv && Math.abs((vv.scale || 1) - 1) <= 0.01 && Math.round(wysokoscUkladu() - vv.height) >= KLAWIATURA_MIN;
 }
 
 function odswiez() {
@@ -89,7 +115,7 @@ function odswiez() {
         }
     } else {
         const gora = Math.max(0, Math.round(s.gora));
-        const dol = Math.max(0, Math.round(window.innerHeight - s.gora - s.wys));
+        const dol = Math.max(0, Math.round(wysokoscUkladu() - s.gora - s.wys));
         html.style.setProperty('--ukis-vv-gora', gora + 'px');
         html.style.setProperty('--ukis-vv-dol', dol + 'px');
         html.classList.add('ukis-klawiatura');

@@ -162,6 +162,7 @@ export default {
                     'czerwony kosz (**Usuń szablon**): usuwa szablon po potwierdzeniu. Znikają też jego dni z kalendarza;',
                     'ikona pobierania w prawym górnym rogu (**Wczytaj plan z pliku (np. od trenera)**): wczytuje plan z pliku, np. od trenera. Zalecenia trenera pojawią się na karcie **Zalecenia od trenera**.'
                 ] },
+                { typ: 'akapit', tekst: 'Trener może zaplanować inny ciężar w każdej serii, np. 30, 35 i 40 kg, a także dropset. Po wczytaniu planu serie mają te ciężary, a spadki dropsetu są oznaczone literą **D**. Jeśli trener wpisał ciężar serii, aplikacja go nie zmienia. Serie bez ciężaru w planie dostają ciężar z Twojego ostatniego treningu.' },
                 { typ: 'akapit', tekst: 'Zamknij okno strzałką **Wróć**. Dni zaznaczone w oknie od razu widać w kalendarzu.' },
                 { typ: 'akapit', tekst: 'Szablon możesz też zapisać z trwającej sesji (**Zapisz jako plan treningowy** w **Więcej**) albo z Historii (**Jako szablon**).' }
             ]

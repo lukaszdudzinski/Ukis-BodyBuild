@@ -9,13 +9,50 @@ const BLANK_SET = (type = 'normal') => ({ kg: null, reps: null, type, done: fals
 
 function plannedFor(ex, plan, weekIdx) {
     const v = weekValues(ex, weekIdx);
-    return {
+    const out = {
         sets: v.sets, reps: v.reps, kg: v.kg, effort: v.effort,
         intensity: plan.intensity ?? null,
         tempo: ex.tempo ?? '',
         restSec: ex.restSec ?? null,
         note: ex.note ?? '',
     };
+    // Ciężar na serię (zgłoszenie 15): kopia listy serii, rekord sesji zostaje samodzielny.
+    if (Array.isArray(v.setList) && v.setList.length) out.setList = v.setList;
+    return out;
+}
+
+const perSetList = (planned) => (planned && Array.isArray(planned.setList) && planned.setList.length ? planned.setList : null);
+
+// Plan dla serii sesji: { kg, reps } albo null. „Jednakowy”: ten sam plan dla każdej serii (jak dotąd).
+// „Na serię”: n-ta zwykła seria sesji to n-ta seria planu, a kolejne serie typu dropset po niej to jej spadki.
+export function plannedSet(ex, setIdx) {
+    const p = ex?.planned;
+    if (!p || !ex.sets?.[setIdx]) return null;
+    const list = perSetList(p);
+    if (!list) return { kg: p.kg ?? null, reps: p.reps ?? '' };
+    let n = -1;
+    let d = -1;
+    for (let i = 0; i <= setIdx; i++) {
+        if (ex.sets[i].type === 'dropset') d++;
+        else { n++; d = -1; }
+    }
+    const base = list[n];
+    if (!base) return null;
+    if (ex.sets[setIdx].type !== 'dropset') return { kg: base.kg ?? null, reps: base.reps ?? '' };
+    const drop = (base.drops || [])[d];
+    return typeof drop === 'number' ? { kg: drop, reps: '' } : null;
+}
+
+// Serie sesji z planu „Na serię”: seria i jej spadki (dropset). Ciężar z planu zostaje podpowiedzią w pustym polu;
+// wstępny ciężar z „Ostatnio” tylko w seriach bez ciężaru w planie.
+function plannedSessionSets(list, last) {
+    const kgs = prefillKg(last, list.length);
+    const out = [];
+    list.forEach((s, i) => {
+        out.push({ ...BLANK_SET(), kg: typeof s.kg === 'number' ? null : kgs[i] });
+        for (const d of s.drops || []) if (typeof d === 'number') out.push(BLANK_SET('dropset'));
+    });
+    return out;
 }
 
 // Ćwiczenia planu na dany tydzień; `last` to kopia ostatniego wyniku (rekord sesji jest samodzielny),
@@ -28,14 +65,14 @@ function planExercises(plan, workout, week, lastByName) {
         const count = Math.max(1, planned.sets || 1);
         const found = lastByName ? lastByName.get(lastKey(ex.name)) : null;
         const last = found ? structuredClone(found) : null;
-        const kgs = prefillKg(last, count);
+        const list = perSetList(planned);
         exercises.push({
             name: ex.name,
             muscleGroup: ex.muscleGroup ?? muscleGroupFor(ex.name),
             supersetWithNext: !!ex.supersetWithNext,
             planned,
             last,
-            sets: kgs.map((kg) => ({ ...BLANK_SET(), kg })),
+            sets: list ? plannedSessionSets(list, last) : prefillKg(last, count).map((kg) => ({ ...BLANK_SET(), kg })),
         });
     }
     return exercises;
@@ -134,7 +171,7 @@ export function setValue(session, exIdx, setIdx, field, raw) {
     return edit(session, (s) => { s.exercises[exIdx].sets[setIdx][field] = value; });
 }
 
-// Decyzja 11: pusta seria bierze wartości z planu, a bez planu z poprzedniej serii.
+// Decyzja 11: pusta seria bierze wartości z planu (przy „Na serię” z planu tej serii), a bez planu z poprzedniej serii.
 export function toggleSet(session, exIdx, setIdx) {
     const ex = session.exercises[exIdx];
     if (!ex?.sets[setIdx]) return session;
@@ -142,12 +179,13 @@ export function toggleSet(session, exIdx, setIdx) {
         const e = s.exercises[exIdx];
         const set = e.sets[setIdx];
         if (set.done) { set.done = false; return; }
+        const plan = plannedSet(e, setIdx);
         if (set.kg === null) {
-            if (e.planned && e.planned.kg !== null && e.planned.kg !== undefined) set.kg = e.planned.kg;
+            if (plan && plan.kg !== null && plan.kg !== undefined) set.kg = plan.kg;
             else for (let i = setIdx - 1; i >= 0; i--) if (e.sets[i].kg !== null) { set.kg = e.sets[i].kg; break; }
         }
         if (set.reps === null) {
-            const low = e.planned ? repsLowerBound(e.planned.reps) : null;
+            const low = plan ? repsLowerBound(plan.reps) : null;
             if (low !== null) set.reps = low;
             else for (let i = setIdx - 1; i >= 0; i--) if (e.sets[i].reps !== null) { set.reps = e.sets[i].reps; break; }
         }
