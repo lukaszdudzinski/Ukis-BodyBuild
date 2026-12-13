@@ -1,6 +1,7 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.12.04'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.13.01'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
+// Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
 const CORE_ASSETS = [
     './',
     './index.html',
@@ -23,64 +24,6 @@ const CORE_ASSETS = [
     './img/landing/dieta.webp',
     './img/landing/sila.webp',
     './img/landing/sylwetka.webp',
-    './img/pomoc/instalacja-01-strona.webp',
-    './img/pomoc/instalacja-02-iphone.webp',
-    './img/pomoc/instalacja-03-android.webp',
-    './img/pomoc/instalacja-04-powitanie.webp',
-    './img/pomoc/instalacja-05-aktualizacja.webp',
-    './img/pomoc/instalacja-06-kopia.webp',
-    './img/pomoc/platnosci-01-cennik.webp',
-    './img/pomoc/platnosci-02-rozliczanie.webp',
-    './img/pomoc/platnosci-03-pozycje.webp',
-    './img/pomoc/platnosci-04-dopisz.webp',
-    './img/pomoc/platnosci-05-wplata.webp',
-    './img/pomoc/platnosci-06-wplaty.webp',
-    './img/pomoc/platnosci-07-cofnij.webp',
-    './img/pomoc/platnosci-08-przypomnij.webp',
-    './img/pomoc/platnosci-09-wszyscy.webp',
-    './img/pomoc/platnosci-10-miesiac.webp',
-    './img/pomoc/szkic-android-1.svg',
-    './img/pomoc/szkic-android-2.svg',
-    './img/pomoc/szkic-android-3.svg',
-    './img/pomoc/szkic-ios-1.svg',
-    './img/pomoc/szkic-ios-2.svg',
-    './img/pomoc/szkic-ios-3.svg',
-    './img/pomoc/szkic-ios-4.svg',
-    './img/pomoc/szkic-ios-5.svg',
-    './img/pomoc/pierwsze-kroki-01-menu.webp',
-    './img/pomoc/pierwsze-kroki-02-trening.webp',
-    './img/pomoc/pierwsze-kroki-03-kafle.webp',
-    './img/pomoc/pierwsze-kroki-04-dolne-menu.webp',
-    './img/pomoc/pierwsze-kroki-05-edward-przycisk.webp',
-    './img/pomoc/pierwsze-kroki-06-edward-czat.webp',
-    './img/pomoc/pierwsze-kroki-07-powitanie.webp',
-    './img/pomoc/pierwsze-kroki-08-profil.webp',
-    './img/pomoc/pierwsze-kroki-09-nick.webp',
-    './img/pomoc/pierwsze-kroki-10-pomoc.webp',
-    './img/pomoc/pierwsze-kroki-11-co-nowego.webp',
-    './img/pomoc/trening-01-kalendarz.webp',
-    './img/pomoc/trening-02-plan-dnia.webp',
-    './img/pomoc/trening-03-przywroc.webp',
-    './img/pomoc/trening-04-nowa-sesja.webp',
-    './img/pomoc/trening-05-sesja.webp',
-    './img/pomoc/trening-06-katalog.webp',
-    './img/pomoc/trening-07-serie.webp',
-    './img/pomoc/trening-08-superseria.webp',
-    './img/pomoc/trening-09-wiecej.webp',
-    './img/pomoc/trening-10-szablony.webp',
-    './img/pomoc/trening-11-kreator.webp',
-    './img/pomoc/trening-12-historia.webp',
-    './img/pomoc/zeszyt-01-pasek.webp',
-    './img/pomoc/zeszyt-02-pusta.webp',
-    './img/pomoc/zeszyt-03-dzien.webp',
-    './img/pomoc/zeszyt-04-podpowiedzi.webp',
-    './img/pomoc/zeszyt-05-serie.webp',
-    './img/pomoc/zeszyt-06-kosz.webp',
-    './img/pomoc/zeszyt-07-menu.webp',
-    './img/pomoc/zeszyt-08-superseria.webp',
-    './img/pomoc/zeszyt-09-ustawienia.webp',
-    './img/pomoc/zeszyt-10-historia.webp',
-    './img/pomoc/zeszyt-11-ostatnio.webp',
     './manifest.json',
     './src/main.js',
     './src/version_check.js',
@@ -174,6 +117,9 @@ const CORE_ASSETS = [
     './src/modules/pomoc/rozdzialy/pierwsze-kroki.js',
     './src/modules/pomoc/rozdzialy/trening.js',
     './src/modules/pomoc/rozdzialy/zeszyt.js',
+    './src/modules/pomoc/rozdzialy/dieta.js',
+    './src/modules/pomoc/rozdzialy/pomiary.js',
+    './src/modules/pomoc/rozdzialy/profil.js',
     './src/modules/pomoc/rozdzialy/platnosci.js',
     './styles/trainer.css',
     './styles/zar/tokens.css',
@@ -259,6 +205,13 @@ const CORE_ASSETS = [
     './libs/sqlite/sqlite3.wasm'
 ];
 
+// Zrzut ekranu z pomocy (img/pomoc). Takie pliki idą tylko z sieci, bez zapisu w pamięci workera
+// (decyzja właściciela 2026-12-06: nie zajmują miejsca w telefonie). Offline pomoc pokazuje napis zamiast zrzutu.
+function czyObrazPomocy(url) {
+    const sciezka = String(url || '').split(/[?#]/)[0];
+    return /\/img\/pomoc\/[^/]+\.(webp|png|jpe?g|svg)$/i.test(sciezka);
+}
+
 // Zatwierdzona wersja (AGENTS.md, zasada 3). iOS sam włącza czekający worker, gdy aplikacja jest całkiem zamknięta.
 // Wtedy nowy worker dalej podaje pliki z cache zatwierdzonej wersji, a strona pokazuje pasek „Zaktualizuj”.
 // Znacznik leży w osobnym cache; gdy go nie ma (np. po czyszczeniu cache), obowiązuje bieżąca wersja.
@@ -341,6 +294,12 @@ self.addEventListener('fetch', (e) => {
     // niszczy WebAssembly) tylko, gdy pliku w cache nie ma.
     if (e.request.url.endsWith('.wasm')) {
         e.respondWith(servingCache().then(n => caches.open(n)).then(c => c.match(e.request)).then(r => r || fetch(e.request, { cache: 'no-store' })));
+        return;
+    }
+
+    // Zrzuty pomocy: tylko sieć, bez cache.put (czyObrazPomocy). Błąd sieci → obrazek pokazuje napis offline.
+    if (czyObrazPomocy(e.request.url)) {
+        e.respondWith(fetch(e.request));
         return;
     }
 

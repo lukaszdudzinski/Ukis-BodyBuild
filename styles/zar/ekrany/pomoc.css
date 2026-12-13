@@ -274,6 +274,17 @@
     background: transparent;
 }
 
+.pomoc-brak-zrzutu {
+    margin: 0;
+    width: min(260px, 78vw);
+    padding: 14px 12px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--ukis-text-muted);
+    border: 1px dashed var(--ukis-glass-border);
+    border-radius: var(--ukis-radius-md);
+}
+
 .pomoc-obraz figcaption {
     text-align: center;
     font-size: 12px;

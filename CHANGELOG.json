@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.13.01",
+    "date": "2026-12-13",
+    "changes": [
+      "📖 Pomoc ma trzy nowe rozdziały: Dieta, Pomiary i analizy oraz Profil i wygląd. Zrzuty ekranu w pomocy pobierają się przy wyświetleniu, więc aktualizacje są lżejsze, a bez internetu tekst pomocy działa jak dotąd."
+    ]
+  },
+  {
     "version": "v2026.12.12.04",
     "date": "2026-12-12",
     "changes": [

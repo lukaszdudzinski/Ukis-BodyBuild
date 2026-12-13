@@ -23,9 +23,13 @@ const svg = (nazwa, rozmiar) => h('span', { class: 'pomoc-ikona', 'aria-hidden':
 // Tekst ze znacznikiem **pogrubienie** jako węzły: zwykły tekst i <strong>.
 const tekst = (t) => fragmentyTekstu(t).map((f) => (f.pogrubiony ? h('strong', {}, f.tekst) : f.tekst));
 
+export const NAPIS_BEZ_ZRZUTU = 'Zrzut pojawi się po połączeniu z internetem.';
+
+// Zrzuty nie są zapisywane w telefonie (sw.js, czyObrazPomocy): bez internetu w miejscu obrazka zostaje krótki napis.
 function obraz(o) {
+    const brakZrzutu = (e) => e.currentTarget.replaceWith(h('p', { class: 'pomoc-brak-zrzutu', role: 'note' }, NAPIS_BEZ_ZRZUTU));
     return h('figure', { class: `pomoc-obraz${o.szkic ? ' pomoc-szkic' : ''}` },
-        h('img', { src: `img/pomoc/${o.plik}`, alt: o.opis, loading: 'lazy', decoding: 'async' }),
+        h('img', { onerror: brakZrzutu, src: `img/pomoc/${o.plik}`, alt: o.opis, loading: 'lazy', decoding: 'async' }),
         o.podpis ? h('figcaption', {}, o.podpis) : null);
 }
 
