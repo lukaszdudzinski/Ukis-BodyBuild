@@ -13,7 +13,7 @@ import { NotebookComponent, NotebookIcons } from '../../components/NotebookCompo
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
     emptyPage, sameName, fillFromLast, toggleFromLast, isLastOn, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
-    isSuperset, locate, addSuperset, addRound, addMember, removeRound, joinWithNext,
+    isSuperset, locate, addSuperset, addRound, addMember, removeMember, removeRound, joinWithNext,
     parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
 import { buildSuggestionSource, suggest, lastPartner, lastResult, formatLastDay, formatChip, formatWeight } from './exerciseSuggest.js';
@@ -29,7 +29,7 @@ const LONG_PRESS_MS = 500; // przytrzymanie nazwy ćwiczenia otwiera menu („Po
 // wysłany z `pagehide` mógłby przepaść. Kopię zapisujemy synchronicznie i wgrywamy przy starcie.
 export const BACKUP_KEY = 'ukis.bodybuild.zeszyt.niezapisane';
 const KB_MARGIN = 16; // zapas nad klawiaturą
-const NO_BLUR_CLICK = new Set(['nb-add-round', 'nb-add-member', 'nb-add-set', 'nb-add-ss', 'nb-fill-all', 'nb-last-toggle', 'nb-last-chip']);
+const NO_BLUR_CLICK = new Set(['nb-add-set', 'nb-add-ss', 'nb-fill-all', 'nb-last-toggle', 'nb-last-chip']);
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -111,6 +111,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         lastOpen: new Set(),   // id ćwiczeń, których karta „Ostatnio” jest rozwinięta (tylko w pamięci, domyślnie zwinięta)
         confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
         confirmSetTimer: null,
+        confirmMemberId: null, // kosz ćwiczenia w superserii uzbrojony pierwszym stuknięciem
+        confirmMemberTimer: null,
         seenOn: null,          // lokalna data (dziś) z chwili ostatniego wczytania kartki
         lastExerciseId: null,  // „+ seria” dotyczy ostatnio edytowanego ćwiczenia
         source: null,          // źródło podpowiedzi nazw
@@ -242,6 +244,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
 
     function renderList(focus = null) {
         clearTimeout(state.confirmSetTimer);
+        clearTimeout(state.confirmMemberTimer);
+        state.confirmMemberId = null;
         state.confirmSet = null; // po każdej zmianie listy indeksy serii mogą się przesunąć
         q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: dayOf(state.loadedDate) === localDateStr(), hints: pairHints(), lasts: lastResults() });
         q('[data-testid="nb-add-set"]').hidden = !(state.page && state.page.exercises.length);
@@ -600,6 +604,13 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         scheduleSave();
     }
 
+    // Superseria, w której jest ostatnio używane ćwiczenie (bez takiego: superseria na końcu kartki); inaczej null.
+    function blockOfLast() {
+        const last = state.page.exercises[state.page.exercises.length - 1];
+        const loc = locate(state.page, state.lastExerciseId);
+        return loc ? loc.parent || null : (last && isSuperset(last) ? last : null);
+    }
+
     function onAddSet() {
         if (!state.page || !state.page.exercises.length) return;
         const last = state.page.exercises[state.page.exercises.length - 1];
@@ -607,7 +618,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         // „+ seria” w superserii dodaje rundę (serię u wszystkich ćwiczeń bloku), nie pojedynczą serię.
         const target = loc ? loc.ex : (isSuperset(last) ? last.exercises[0] : last);
         const exId = target.id;
-        const parent = loc ? loc.parent : (isSuperset(last) ? last : null);
+        const parent = blockOfLast();
         if (parent) return onAddRound(parent.id);
         const r = addSet(state.page, exId, state.settings);
         if (r.setIndex < 0) return;
@@ -640,6 +651,28 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         state.editing = { id, value: '' }; // od razu wybór ćwiczenia
         renderList();
         scheduleSave();
+    }
+
+    // Kosz przy ćwiczeniu w nagłówku superserii: dwa stuknięcia, usuwa tylko to ćwiczenie (zostaje jedno: zwykłe ćwiczenie).
+    function onDeleteMember(btn) {
+        const exId = exIdFrom(btn.dataset.exerciseId);
+        if (!state.page || exId === undefined) return;
+        clearTimeout(state.confirmMemberTimer);
+        if (state.confirmMemberId !== exId) {
+            state.confirmMemberId = exId;
+            btn.outerHTML = NotebookComponent.memberBin(exId, true);
+            state.confirmMemberTimer = setTimeout(() => {
+                state.confirmMemberId = null;
+                const b = korzen.querySelector('[data-testid="nb-delete-member"].nb-armed');
+                if (b) b.outerHTML = NotebookComponent.memberBin(exId, false);
+            }, CONFIRM_MS);
+            return;
+        }
+        state.editing = null;
+        state.page = removeMember(state.page, exId);
+        renderList();
+        scheduleSave();
+        flush();
     }
 
     function onDeleteSet(btn) {
@@ -759,6 +792,9 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         } else if (id === 'nb-add-set') {
             onAddSet();
         } else if (id === 'nb-add-ss') {
+            // Ostatnio używane ćwiczenie w superserii: „+ SS” dokłada do tego bloku kolejne ćwiczenie (C, D…).
+            const parent = blockOfLast();
+            if (parent) { onAddMember(parent.id); return; }
             const r = addSuperset(state.page, newId(), [newId(), newId()]);
             state.page = r.page;
             state.confirmDeleteId = null;
@@ -766,10 +802,6 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             state.editing = { id: r.pickId, value: '' };
             renderList();
             scheduleSave();
-        } else if (id === 'nb-add-round') {
-            onAddRound(state.page.exercises.find((x) => String(x.id) === t.dataset.ssId)?.id);
-        } else if (id === 'nb-add-member') {
-            onAddMember(state.page.exercises.find((x) => String(x.id) === t.dataset.ssId)?.id);
         } else if (id === 'nb-fill-all' || id === 'nb-last-chip') {
             const exId = exIdFrom(t.dataset.exerciseId);
             const ex = (locate(state.page, exId) || {}).ex;
@@ -813,6 +845,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             onDeleteSet(t);
         } else if (id === 'nb-delete-set') {
             onDeleteSet(t);
+        } else if (id === 'nb-delete-member') {
+            onDeleteMember(t);
         } else if (id === 'nb-exercise') {
             if (Date.now() - state.longPressAt < 700) return; // puszczenie palca po przytrzymaniu
             const exId = exIdFrom(t.dataset.exerciseId);
@@ -887,7 +921,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     // Stuknięcie w podpowiedź, „Usuń” lub „Ostatnio w parze” nie zabiera fokusu polu (inaczej blur zatwierdziłby wpisany
     // fragment, przerysował kartkę i schował klawiaturę, a click nie trafiłby w nowy przycisk: zgłoszenie 38).
     korzen.addEventListener('mousedown', (e) => {
-        if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"], [data-testid="nb-pair-hint"], [data-testid="nb-add-round"], [data-testid="nb-add-member"], [data-testid="nb-add-set"], [data-testid="nb-add-ss"], [data-testid="nb-fill-all"], [data-testid="nb-last-toggle"], [data-testid="nb-last-chip"]')) e.preventDefault();
+        if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"], [data-testid="nb-pair-hint"], [data-testid="nb-add-set"], [data-testid="nb-add-ss"], [data-testid="nb-fill-all"], [data-testid="nb-last-toggle"], [data-testid="nb-last-chip"]')) e.preventDefault();
     }, na);
     korzen.addEventListener('input', (e) => {
         const id = e.target.dataset.testid;

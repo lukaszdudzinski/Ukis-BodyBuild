@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.13.02",
+    "date": "2026-12-13",
+    "changes": [
+      "📒 Zeszyt: przycisk „Zeszyt” u klienta jest widoczny także przy rozpoczętej sesji, a superseria ma mniej przycisków — „+ seria” dodaje rundę, a „+ SS” dokłada kolejne ćwiczenie do superserii."
+    ]
+  },
+  {
     "version": "v2026.12.13.01",
     "date": "2026-12-13",
     "changes": [

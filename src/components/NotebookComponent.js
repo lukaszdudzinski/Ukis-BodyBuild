@@ -40,6 +40,11 @@ const setBin = (armed, round = false) => {
         : `<button type="button" class="nb-del" data-testid="${id}" aria-label="${round ? 'Usuń rundę' : 'Usuń serię'}">${NotebookIcons.trash}</button>`;
 };
 
+// Kosz ćwiczenia w nagłówku superserii (usuwa tylko to ćwiczenie z bloku): uzbrajany jak kosz serii.
+const memberBin = (id, armed) => armed
+    ? `<button type="button" class="nb-del nb-armed" data-testid="nb-delete-member" data-exercise-id="${escapeHtml(id)}" aria-label="Na pewno usunąć ćwiczenie z superserii? Stuknij ponownie">${NotebookIcons.trash}</button>`
+    : `<button type="button" class="nb-del" data-testid="nb-delete-member" data-exercise-id="${escapeHtml(id)}" aria-label="Usuń ćwiczenie z superserii">${NotebookIcons.trash}</button>`;
+
 // ss (tylko w superserii): { letter, first, last } — wiersz rundy: numer rundy tylko w pierwszym wierszu, kosz rundy w ostatnim.
 // Karta „Ostatnio”: domyślnie zwinięta do jednej linii (przycisk-przełącznik: napis + strzałka) z „Wpisz wszystkie” po prawej
 // (gdy wszystkie serie są już wpisane z karty: „✓ wpisane”). Po rozwinięciu pod linią siatka kafelków-włączników.
@@ -93,6 +98,7 @@ const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
 
 export const NotebookComponent = {
     setBin,
+    memberBin,
     // nazwa: tytuł „Zeszyt · <nazwa>” nad datą (Zeszyt klienta), z miejscem na dodatek (np. zegar sesji).
     // idp: przedrostek id arkusza ustawień (dwie kartki naraz w DOM nie mają tych samych id).
     render: ({ nazwa = null, idp = 'nb' } = {}) => `
@@ -150,7 +156,7 @@ export const NotebookComponent = {
     // view: { page, editing: null | { id: string|null, value }, confirmDeleteId }
     // confirmSet: { exerciseId, setIndex } uzbrojonego kosza serii; isToday: czy kartka jest dzisiejsza.
     // lasts: { [exerciseId]: { dayLabel, chips: [{ text, label, on }], allOn, collapsed } } — karta „Ostatnio” pod zwykłym ćwiczeniem.
-    renderSheet: ({ page, editing, confirmDeleteId, confirmSet, isToday, menu, hints, lasts }) => {
+    renderSheet: ({ page, editing, confirmDeleteId, confirmMemberId, confirmSet, isToday, menu, hints, lasts }) => {
         if (!page) return '';
         const parts = [];
         const armedAt = (id, i) => !!confirmSet && confirmSet.exerciseId === id && confirmSet.setIndex === i;
@@ -165,7 +171,7 @@ export const NotebookComponent = {
                     } else {
                         parts.push(`
     <div class="nb-row nb-ss-name">${ssMargin(k === 0)}<div class="nb-body">${badge(k)}
-        <button type="button" class="nb-ex-name${m.name ? '' : ' nb-ex-empty'}" data-testid="nb-exercise" data-exercise-id="${escapeHtml(m.id)}">${m.name ? escapeHtml(m.name) : `Wybierz ćwiczenie ${LETTERS[k] || ''}…`}</button>
+        <button type="button" class="nb-ex-name${m.name ? '' : ' nb-ex-empty'}" data-testid="nb-exercise" data-exercise-id="${escapeHtml(m.id)}">${m.name ? escapeHtml(m.name) : `Wybierz ćwiczenie ${LETTERS[k] || ''}…`}</button>${memberBin(m.id, confirmMemberId === m.id)}
     </div></div>`);
                     }
                 });
@@ -183,10 +189,6 @@ export const NotebookComponent = {
                     });
                     parts.push('</div>');
                 }
-                parts.push(`<div class="nb-row"><span class="nb-margin"></span><div class="nb-body nb-actions nb-ss-actions">
-        <button type="button" class="nb-btn z-ghost" data-testid="nb-add-round" data-ss-id="${escapeHtml(ex.id)}">${NotebookIcons.plus}runda</button>
-        <button type="button" class="nb-btn z-ghost" data-testid="nb-add-member" data-ss-id="${escapeHtml(ex.id)}">${NotebookIcons.plus}ćwiczenie do SS</button>
-    </div></div>`);
                 continue;
             }
             if (editing && editing.id === ex.id) {

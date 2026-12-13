@@ -38,9 +38,34 @@ function clockText(sec) {
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// Sesja w toku, którą kartka Zeszytu odda bez straty: każde ćwiczenie ma serie, wszystkie odhaczone, i nie ma planu ćwiczenia
+// (kartka nie zna serii niewykonanych ani planu, więc zapis kartki by je zgubił).
+const losslessAsSheet = (s) => (s.exercises || []).every((ex) => !ex.planned && (ex.sets || []).length > 0 && ex.sets.every((x) => x && x.done === true));
+
+// „Zeszyt” przy sesji w toku: otwiera TĘ sesję jako kartkę (bez drugiej sesji). Sesja z Zeszytu: wprost. Inna sesja,
+// jeśli kartka niczego nie zgubi: dostaje źródło „zeszyt”. W przeciwnym razie (plan, serie niewykonane) zwykły ekran sesji.
+export async function openSessionAsZeszyt(ctx, session) {
+    if (isZeszytSession(session) || !losslessAsSheet(session)) {
+        await ctx.show(...sessionRoute(session));
+        return;
+    }
+    try {
+        await ctx.vault.put({ ...session, source: 'zeszyt' });
+    } catch (e) {
+        console.error('[Strefa trenera] Zeszyt przy sesji:', e && e.message);
+        ctx.toast(SAVE_FAILED);
+        return;
+    }
+    await ctx.show(...sessionRoute({ ...session, source: 'zeszyt' }));
+}
+
 // Przycisk wejścia z karty klienta (i z wyboru treningu): ta sama ikona i nazwa co Zeszyt w dolnym menu.
-export function zeszytButton(ctx, clientId, main = false) {
-    return h('button', { type: 'button', class: `${main ? 'btn' : 'ghost'} tz-zeszyt-btn`, onclick: () => ctx.show('zeszyt', { clientId }) },
+// open: sesja w toku klienta (wtedy otwiera ją, a nie nową).
+export function zeszytButton(ctx, clientId, main = false, open = null) {
+    return h('button', {
+        type: 'button', class: `${main ? 'btn' : 'ghost'} tz-card-btn tz-zeszyt-btn`,
+        onclick: () => (open ? openSessionAsZeszyt(ctx, open) : ctx.show('zeszyt', { clientId })),
+    },
         icon('notebook'),
         h('span', { class: 'tz-zeszyt-txt' },
             h('span', {}, 'Zeszyt'),

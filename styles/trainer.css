@@ -1802,9 +1802,13 @@ body.tz-tylko:not(.tz-on) .tz-return {
 /* ---------- Zeszyt klienta (zeszytScreen.js, zgłoszenia 17 + 4) ----------
    Kartka to ta sama kartka co Zeszyt w dolnym menu (styles/zar/ekrany/zeszyt.css, klasa .nb-klient); tu tylko jej
    miejsce w Strefie: tytuł „Zeszyt · imię” z zegarem, bez odstępów pod pływający pasek i przycisk Edwarda. */
+.tz .tz-card-btn {
+    width: 100%;
+    min-height: 56px;
+}
+
 .tz .tz-zeszyt-btn {
     justify-content: flex-start;
-    min-height: 56px;
     text-align: left;
 }
 

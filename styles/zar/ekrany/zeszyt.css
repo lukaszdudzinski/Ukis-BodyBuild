@@ -557,6 +557,10 @@
     gap: 8px;
 }
 
+:is(#notebook-dashboard, .nb-klient) .nb-ss-name .nb-del {
+    flex: 0 0 auto;
+}
+
 :is(#notebook-dashboard, .nb-klient) .nb-ss-name .nb-ex-name {
     min-height: 36px;
     padding: 2px 0;
@@ -628,10 +632,6 @@
     text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-:is(#notebook-dashboard, .nb-klient) .nb-ss-actions {
-    padding-top: 8px;
 }
 
 :is(#notebook-dashboard, .nb-klient) .nb-btn-ss {

@@ -227,8 +227,12 @@ export function removeRound(page, ssId, roundIndex) {
   const next = clonePage(page);
   const ss = next.exercises.find((e) => e.id === ssId && isSuperset(e));
   if (!ss) return next;
+  // Ostatnia runda: blok zostaje, a runda jest czyszczona (cały blok usuwa się z menu ćwiczenia albo koszem przy ćwiczeniu).
+  if (roundCount(ss) <= 1) {
+    for (const m of ss.exercises) m.sets = [{ reps: null, weight: null }];
+    return next;
+  }
   for (const m of ss.exercises) m.sets.splice(roundIndex, 1);
-  if (roundCount(ss) === 0) next.exercises = next.exercises.filter((e) => e !== ss);
   return next;
 }
 

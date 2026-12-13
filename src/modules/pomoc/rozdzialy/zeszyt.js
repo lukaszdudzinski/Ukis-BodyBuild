@@ -103,17 +103,18 @@ export default {
             bloki: [
                 { typ: 'akapit', tekst: 'Superseria to dwa ćwiczenia robione na zmianę: seria jednego, seria drugiego, i od nowa. W Zeszycie oznaczają je litery A i B oraz plakietka **Superseria**.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij **+ SS**. Jeśli na kartce jest już ćwiczenie, staje się ono ćwiczeniem A. Jeśli kartka jest pusta, wybierasz oba.' },
+                    { tekst: 'Dotknij **+ SS**. Jeśli na kartce jest już zwykłe ćwiczenie, staje się ono ćwiczeniem A. Jeśli kartka jest pusta, wybierasz oba.' },
                     { tekst: 'Wybierz ćwiczenie w polu **Ćwiczenie A** albo **Ćwiczenie B**. Działa tak samo jak zwykłe wpisywanie nazwy, z podpowiedziami.' },
-                    { tekst: 'Wpisz serie. Wiersze są po kolei: A, potem B, i tak dla każdej rundy (to jedna seria obu ćwiczeń).', obraz: { plik: 'zeszyt-08-superseria.webp', opis: 'Superseria z ćwiczeniami A i B, jedną rundą i przyciskami plus runda oraz plus ćwiczenie do SS', podpis: 'Superseria z jedną rundą' } },
-                    { tekst: 'Dotknij **+ runda**, aby dodać kolejną serię obu ćwiczeń naraz.' }
+                    { tekst: 'Wpisz serie. Wiersze są po kolei: A, potem B, i tak dla każdej rundy (to jedna seria obu ćwiczeń).', obraz: { plik: 'zeszyt-08-superseria.webp', opis: 'Superseria z ćwiczeniami A i B, jedną rundą i dolnymi przyciskami plus seria, plus ćwiczenie i plus SS', podpis: 'Superseria z jedną rundą' } },
+                    { tekst: 'Dotknij dolnego **+ seria**, aby dodać kolejną rundę, czyli serię obu ćwiczeń naraz. Pod blokiem superserii nie ma osobnych przycisków: **+ seria** i **+ SS** na dole kartki działają na ostatnio używane ćwiczenie.' }
                 ] },
                 { typ: 'akapit', tekst: '**Inne sposoby i drobiazgi:**' },
                 { typ: 'lista', punkty: [
                     '**Połącz z następnym w superserię.** Przytrzymaj nazwę ćwiczenia i wybierz tę pozycję w menu. Ćwiczenie i to zaraz pod nim zrobią razem superserię. Pozycja jest tylko wtedy, gdy następne ćwiczenie jest zwykłe.',
-                    '**+ ćwiczenie do SS** dodaje do bloku trzecie ćwiczenie (C), czwarte itd.',
+                    '**+ SS**, gdy ostatnio używane ćwiczenie jest w superserii, dodaje do tego bloku trzecie ćwiczenie (C), czwarte itd. W innym razie zaczyna nową superserię.',
                     '**+ seria** dodaje całą rundę superserii, gdy ostatnio używane ćwiczenie jest w superserii. W innym razie dodaje serię do ostatnio używanego zwykłego ćwiczenia.',
-                    'Kosz na końcu rundy usuwa całą rundę. Po pierwszym dotknięciu robi się czerwony i wypełniony, a runda zabarwia się na czerwono. Dotknij go jeszcze raz w ciągu 3 sekund (tak samo jak przy serii).',
+                    'Przy nazwie każdego ćwiczenia w superserii jest mały kosz: dotknij go dwa razy, a usuniesz tylko to ćwiczenie (z jego seriami we wszystkich rundach). Można też dotknąć nazwy i **Usuń**. Reszta bloku zostaje. Gdy zostanie jedno ćwiczenie, blok przestaje być superserią i jest zwykłym ćwiczeniem z jego seriami.',
+                    'Kosz na końcu rundy usuwa całą rundę; przy ostatniej rundzie tylko ją czyści, a blok zostaje (całą superserię usuniesz koszami przy ćwiczeniach albo z menu po przytrzymaniu nazwy). Po pierwszym dotknięciu robi się czerwony i wypełniony, a runda zabarwia się na czerwono. Dotknij go jeszcze raz w ciągu 3 sekund (tak samo jak przy serii).',
                     'Gdy A jest już wpisane, a B jeszcze puste, pod blokiem może pojawić się przycisk **Ostatnio w parze: …**. To ćwiczenie, z którym łączyłeś A ostatnim razem. Dotknij, żeby je wpisać. Czasem obok pojawi się plakietka **antagonistyczna**: to znaczy, że ćwiczenia ćwiczą przeciwne partie mięśni.'
                 ] }
             ]
@@ -160,9 +161,9 @@ export default {
             id: 'klient',
             tytul: 'Zeszyt z klientem (Strefa trenera)',
             bloki: [
-                { typ: 'akapit', tekst: 'Trener może prowadzić w Zeszycie trening z klientem. To ta sama kartka, z tymi samymi przyciskami (**+ seria**, **+ ćwiczenie**, **+ SS**, **+ runda**, karta **Ostatnio**, **Wpisz**), ale trening zapisuje się u klienta, a nie w Twoim dzienniku.' },
+                { typ: 'akapit', tekst: 'Trener może prowadzić w Zeszycie trening z klientem. To ta sama kartka, z tymi samymi przyciskami (**+ seria**, **+ ćwiczenie**, **+ SS**, karta **Ostatnio**, **Wpisz**), ale trening zapisuje się u klienta, a nie w Twoim dzienniku.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'W Strefie trenera otwórz kartę klienta i dotknij **Zeszyt** (szybki trening z klientem). Gdy klient nie ma planu, to główny przycisk karty. Gdy ma, stoi pod przyciskiem treningu z planu.' },
+                    { tekst: 'W Strefie trenera otwórz kartę klienta i dotknij **Zeszyt** (szybki trening z klientem). Gdy klient nie ma planu, to główny przycisk karty. Gdy ma, stoi pod przyciskiem treningu z planu. Gdy sesja z klientem jest już w toku, obok **Dokończ sesję** też jest **Zeszyt**: otwiera tę samą sesję jako kartkę, bez zakładania drugiej. Jeśli sesja pochodzi z planu i ma serie niewykonane, **Zeszyt** otwiera zwykły ekran sesji, żeby nic z planu nie zginęło.' },
                     { tekst: 'Nad kartką widzisz **Zeszyt · imię klienta** i czas treningu. Wpisuj ćwiczenia i serie jak w swoim Zeszycie. Podpowiedzi nazw i karta **Ostatnio** biorą wyniki tego klienta.' },
                     { tekst: 'Na koniec dotknij **Zakończ trening**. Zobaczysz czas, liczbę ćwiczeń i serii oraz wybór: **Tylko zapisz**, **Zapisz jako nowy plan** (z wyborem, ile tygodni) albo **Dodaj do planu** (gdy klient ma aktywny plan). Potwierdź przyciskiem **Zakończ i zapisz**.' }
                 ] },

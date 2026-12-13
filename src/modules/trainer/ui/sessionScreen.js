@@ -78,21 +78,23 @@ export function startSession(ctx, { clientId, planId = null, workoutId = null, w
 }
 
 // Przyciski w karcie klienta: dokończenie sesji w toku (Zeszyt albo ekran sesji), trening na dziś z aktywnego planu
-// albo wybór, a obok zawsze „Zeszyt” (szybki trening z klientem); bez planu „Zeszyt” jest głównym przyciskiem.
+// albo wybór, a obok zawsze „Zeszyt” (szybki trening z klientem; przy sesji w toku otwiera ją); bez planu i bez sesji
+// „Zeszyt” jest głównym przyciskiem. Główny przycisk i „Zeszyt” mają ten sam rozmiar (klasa tz-card-btn).
 export function sessionCard(ctx, client) {
     const iso = toIso(new Date());
     const open = inProgressSession(ctx.vault.list('session', client.id), client.id);
     if (open) {
         return h('section', { class: 'card tz-stack' },
-            h('button', { type: 'button', class: 'btn', onclick: () => ctx.show(...sessionRoute(open)) },
-                icon('play'), `Dokończ sesję (${sessionDateLabel(open.date)})`));
+            h('button', { type: 'button', class: 'btn tz-card-btn', onclick: () => ctx.show(...sessionRoute(open)) },
+                icon('play'), `Dokończ sesję (${sessionDateLabel(open.date)})`),
+            zeszytButton(ctx, client.id, false, open));
     }
     const plan = activePlan(ctx.vault.list('plan', client.id), iso);
     const today = plan ? workoutForDate(plan, iso) : null;
     if (today) {
         return h('section', { class: 'card tz-stack' },
             h('p', { class: 'sub' }, `${client.firstName || fullName(client)}: dziś ${today.workout.name} · tydz. ${today.week}/${plan.weeks}`),
-            h('button', { type: 'button', class: 'btn', onclick: () => startSession(ctx, { clientId: client.id, planId: plan.id, workoutId: today.workout.id }) },
+            h('button', { type: 'button', class: 'btn tz-card-btn', onclick: () => startSession(ctx, { clientId: client.id, planId: plan.id, workoutId: today.workout.id }) },
                 icon('play'), startLabel(today.workout.name)),
             zeszytButton(ctx, client.id),
             h('div', { class: 'tz-links' },
@@ -100,7 +102,7 @@ export function sessionCard(ctx, client) {
     }
     if (plan) {
         return h('section', { class: 'card tz-stack' },
-            h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('session-start', { clientId: client.id }) },
+            h('button', { type: 'button', class: 'btn tz-card-btn', onclick: () => ctx.show('session-start', { clientId: client.id }) },
                 icon('play'), 'Rozpocznij sesję z klientem'),
             zeszytButton(ctx, client.id));
     }
