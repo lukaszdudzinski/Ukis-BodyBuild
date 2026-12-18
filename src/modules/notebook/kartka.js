@@ -283,6 +283,15 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         const rowRect = row.getBoundingClientRect();
         // Cały wiersz nad klawiaturą, ale nigdy kosztem samego pola (wiersz ze zwiniętym polem nazwy bywa wysoki).
         let delta = Math.max(inputRect.bottom, Math.min(rowRect.bottom, inputRect.bottom + 24)) - limit;
+        // Pole w ostatnim wierszu kartki (nowa seria, nowe ćwiczenie): także przyciski „+ seria / + ćwiczenie / + SS” pod nim,
+        // inaczej z klawiaturą zostają ucięte pod krawędzią ekranu, aż użytkownik przesunie kartkę palcem (zgłoszenie 52,
+        // symulator iOS 27.2). Nigdy kosztem samego pola: jego góra zostaje w widocznej części.
+        const actions = q('.nb-actions');
+        const fields = korzen.querySelectorAll('.nb-list input, .nb-list textarea');
+        if (actions && fields.length && fields[fields.length - 1].closest('.nb-row') === el.closest('.nb-row')) {
+            const more = Math.min(actions.getBoundingClientRect().bottom - limit, inputRect.top - topEdge);
+            delta = Math.max(delta, more);
+        }
         if (delta <= 0) {
             if (inputRect.top < topEdge) delta = inputRect.top - topEdge;
             else return;
@@ -745,6 +754,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         const t = e.target.closest('button[data-testid]') || e.target.closest('[data-testid]'); // napis w przycisku (np. nb-last w nb-last-toggle) nie przesłania przycisku
         if (!t || !(korzen.contains(t) || (scrimEl && scrimEl.contains(t)))) return;
         const id = t.dataset.testid;
+        // Pole wyboru w ustawieniach przełącza się samo (zdarzenie change): nie pytamy o zgodę na edycję i nie powtarzamy stuknięcia.
+        if (t.dataset.option) return;
         if (state.menu) {
             // Menu po przytrzymaniu: stuknięcie poza nim tylko je zamyka.
             if (!id.startsWith('nb-menu')) {

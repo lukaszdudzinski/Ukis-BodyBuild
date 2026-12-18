@@ -301,7 +301,7 @@ export const TrainingUI = {
                     TrainingUI.updateTimer();
                     // Show bubble
                     if (window.ChatUI) {
-                        window.ChatUI.showContextualBubble("Trenuj, a nie siedzisz w telefonie! 📱💪", true);
+                        window.ChatUI.showContextualBubble("Witaj z powrotem. Trening wciąż trwa — skup się teraz na kolejnej serii.", true);
                     }
                 }
             }
@@ -539,7 +539,7 @@ export const TrainingUI = {
 
     saveAsTemplate: () => {
         if (!currentTraining || !currentTraining.exercises || currentTraining.exercises.length === 0) {
-            if (window.ChatUI) window.ChatUI.showContextualBubble("Hej, nie masz żadnych ćwiczeń żeby zapisać szablon! Dodaj coś najpierw. 😅");
+            if (window.ChatUI) window.ChatUI.showContextualBubble("Aby zapisać plan, dodaj najpierw przynajmniej jedno ćwiczenie.");
             else komunikat("Dodaj ćwiczenia przed zapisaniem planu.");
             return;
         }
@@ -563,7 +563,7 @@ export const TrainingUI = {
         templates.push(template);
         localStorage.setItem('uki_workout_templates', JSON.stringify(templates));
         
-        if (window.ChatUI) window.ChatUI.showContextualBubble(`Elegancko! Plan Treningowy "${esc(template.name)}" zapisany. 💪 Możesz go załadować przy kolejnym treningu.`);
+        if (window.ChatUI) window.ChatUI.showContextualBubble(`Plan treningowy „${esc(template.name)}” został zapisany. Wczytasz go przy kolejnym treningu.`);
         else komunikat(`Plan treningowy „${template.name}” zapisany.`);
     },
 
@@ -958,7 +958,7 @@ export const TrainingUI = {
         TrainingUI.saveDraft();
         
         if (window.ChatUI) {
-            window.ChatUI.showContextualBubble("Ogień! 🔥 Plan Treningowy załadowany, zegar tyka – bierzemy się do roboty! 💪", true);
+            window.ChatUI.showContextualBubble("Plan treningowy jest wczytany, czas płynie. Spokojnie i technicznie, seria po serii — powodzenia.", true);
         }
         } finally { startingFromTemplate = false; }
     },
@@ -1299,7 +1299,7 @@ export const TrainingUI = {
                 } else {
                     const serie = (sets) => {
                         if (!sets || sets.length === 0) return `<div class="z-mut">Brak zapisanych serii</div>`;
-                        return `<ul class="z-dzien-serie">${sets.map((s, i) => `<li>Seria ${i + 1}: <strong class="z-hi">${esc(s.weight)} kg</strong> × <strong>${esc(s.reps)} powt.</strong></li>`).join('')}</ul>`;
+                        return `<ul class="z-dzien-serie">${sets.map((s, i) => `<li>Seria ${i + 1}: <strong>${esc(s.reps)}</strong> × <strong class="z-hi">${esc(s.weight)} kg</strong></li>`).join('')}</ul>`;
                     };
                     const cwiczenie = (ex) => `<div class="z-dzien-cw"><strong>${esc(ex.name || 'Brak nazwy')}</strong> <span class="z-mut">(${ex.type === 'cardio' ? 'Cardio' : 'Siłowe'})</span>${serie(ex.sets)}</div>`;
                     recentTrainings.forEach(({ rec, cacheIdx: idx }) => {
@@ -1507,15 +1507,15 @@ export const TrainingUI = {
             currentTraining.lastEdwardIndex = Math.floor(duration / edwardInterval);
             
             const messages = [
-                "Jak Ci idzie? Ćwicz, a nie siedzisz w telefonie!",
-                "Jedziesz! Pamiętaj o oddechu!",
-                "Nie odpuszczaj, to buduje charakter!",
-                "Czas na kolejną serię. Pokaż na co Cię stać!"
+                "Jak się czujesz? Pamiętaj o przerwach między seriami i o piciu wody.",
+                "Dobrze Ci idzie. Pamiętaj o spokojnym, równym oddechu.",
+                "Konsekwencja przynosi efekty. Wierzę, że dokończysz ten trening w dobrej formie.",
+                "Kiedy odpoczniesz, przejdź do kolejnej serii. Technika jest ważniejsza niż ciężar."
             ];
             const msgText = messages[Math.floor(Math.random() * messages.length)];
 
             if (window.ChatUI) {
-                window.ChatUI.showContextualBubble(`⏱ ${msgText}`, true);
+                window.ChatUI.showContextualBubble(msgText, true);
             }
 
             try {
@@ -1637,7 +1637,7 @@ export const TrainingUI = {
         const cwiczeniaRec = Array.isArray(rec.exercises) ? rec.exercises : [];
         const serie = (sets) => (!Array.isArray(sets) || sets.length === 0)
             ? '<div class="z-mut">Brak serii</div>'
-            : sets.map((set, sIdx) => `<div>Seria ${sIdx + 1}: ${esc(set.weight)} kg × ${esc(set.reps)} powt.</div>`).join('');
+            : sets.map((set, sIdx) => `<div>Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('');
 
         const lista = cwiczeniaRec.map((ex, i) => {
             if (ex && ex.type === 'superset' && Array.isArray(ex.exercises) && ex.exercises.length > 0) {
@@ -1969,7 +1969,7 @@ export const TrainingUI = {
             const record = recordCheck(allTrainingsCache, exercise.name, exercise.sets, newSet);
             if (record && record.isPR) newSet.isPR = true;
             if (record && record.beaten && window.ChatUI) {
-                window.ChatUI.showContextualBubble(`🏆 Nowy Rekord Życiowy (PR)! 💪 Świetna forma, idziesz jak czołg! 🐗🔥`);
+                window.ChatUI.showContextualBubble("Nowy rekord życiowy. Gratuluję — to efekt Twojej systematycznej pracy.");
             }
 
             if (!Array.isArray(exercise.sets)) {
@@ -2120,9 +2120,10 @@ export const TrainingUI = {
                         <div class="${klasy}">
                             <button type="button" class="z-seria-znak" aria-pressed="${done}" aria-label="Seria ${n} wykonana" onclick="window.TrainingUI.toggleSetCompletion(${a}, ${i}, ${!done})"><span class="z-seria-kolo">${done ? ikona('check', 14) : ''}</span></button>
                             <span class="z-mut z-seria-nr"${isDropset ? ' title="Dropset"' : ''}>${isDropset ? 'D' : nrSerii}</span>
-                            <input type="number" class="z-in z-seria-kg" value="${esc(set.weight || '')}" placeholder="kg" aria-label="Ciężar, seria ${n}" onchange="window.TrainingUI.updateSetInline(${a}, ${i}, 'weight', this.value)" inputmode="decimal" step="any">
-                            <span class="z-mut z-seria-x">kg ×</span>
                             <input type="number" class="z-in z-seria-powt" value="${esc(set.reps || '')}" placeholder="" aria-label="Powtórzenia, seria ${n}" onchange="window.TrainingUI.updateSetInline(${a}, ${i}, 'reps', this.value)" inputmode="numeric">
+                            <span class="z-mut z-seria-x">×</span>
+                            <input type="number" class="z-in z-seria-kg" value="${esc(set.weight || '')}" placeholder="" aria-label="Ciężar, seria ${n}" onchange="window.TrainingUI.updateSetInline(${a}, ${i}, 'weight', this.value)" inputmode="decimal" step="any">
+                            <span class="z-mut z-seria-jedn">kg</span>
                             ${set.isPR ? '<span class="z-mut z-seria-rekord">rekord</span>' : ''}
                             <button type="button" class="z-ic z-seria-usun" aria-label="Usuń serię ${n}" onclick="window.TrainingUI.removeSet(${a}, ${i})">${ikona('x', 16)}</button>
                         </div>`;
@@ -2485,11 +2486,11 @@ export const TrainingUI = {
                             const trainings = await window.DatabaseManager.getTrainings();
                             const count = trainings.length;
                             if (count === 1) {
-                                window.ChatUI.showContextualBubble("Świetna robota z pierwszym treningiem! Oby tak dalej! 💪", true);
+                                window.ChatUI.showContextualBubble("Gratuluję pierwszego treningu. To ważny krok — kolejne przyjdą łatwiej.", true);
                             } else if (count % 7 === 0) {
-                                window.ChatUI.showContextualBubble(`Niesamowite! Masz już na koncie ${count} treningów! Konsekwencja to klucz do sukcesu! 🏆`, true);
+                                window.ChatUI.showContextualBubble(`Masz już na koncie ${count} treningów. Taka regularność przynosi trwałe efekty — gratuluję.`, true);
                             } else if (Math.random() > 0.7) {
-                                window.ChatUI.showContextualBubble("Dobra robota dzisiaj! Odpocznij, zjedz coś zdrowego i wracaj silniejszy! 🚀", true);
+                                window.ChatUI.showContextualBubble("Dobry trening. Teraz zadbaj o regenerację: pełnowartościowy posiłek, nawodnienie i sen.", true);
                             }
                         } catch(e) { console.error(e) }
                     }

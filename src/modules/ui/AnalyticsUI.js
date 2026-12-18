@@ -310,7 +310,7 @@ export const AnalyticsUI = {
                         <div class="an-rekord">
                             <div class="an-rek-opis">
                                 <div class="an-rek-nazwa" title="${esc(r.name)}">${esc(r.name)}</div>
-                                <div class="z-mut">${r.actualWeight} kg × ${r.reps} · ${new Date(r.date).toLocaleDateString("pl-PL", {day:"numeric", month:"short"})}</div>
+                                <div class="z-mut">${r.reps} × ${r.actualWeight} kg · ${new Date(r.date).toLocaleDateString("pl-PL", {day:"numeric", month:"short"})}</div>
                             </div>
                             <div class="an-rm" title="${ONE_RM_HINT}"><span class="z-mut">Szacunek 1RM:</span> <span class="an-rm-val">~${r.max1Rm.toFixed(1)} kg</span></div>
                         </div>
@@ -570,8 +570,8 @@ export const AnalyticsUI = {
                 <span class="an-partia-stan">${ikona(m.tired ? 'alert' : 'check', 16)} ${m.tired ? 'Zmęczone' : 'Gotowe'}</span>
             </div>`).join('');
         const podpowiedz = zmeczone.length
-            ? `Dziś odpuść: ${zmeczone.join(', ')}. Trenuj partie oznaczone jako gotowe.`
-            : 'Wszystkie partie są wypoczęte. Możesz trenować dowolną.';
+            ? `Dziś daj odpocząć tym partiom: ${zmeczone.join(', ')}. Możesz trenować partie oznaczone jako gotowe.`
+            : 'Wszystkie partie są wypoczęte. Możesz dziś trenować dowolną z nich.';
 
         return `
             <h3 class="z-hd an-h an-h-pierwszy">Regeneracja i atlas mięśni</h3>
@@ -648,7 +648,7 @@ export const AnalyticsUI = {
         const dataKrotka = (dt) => { const x = new Date(dt); return `${String(x.getDate()).padStart(2, '0')}.${String(x.getMonth() + 1).padStart(2, '0')}`; };
         const punkty = chartData.map((d, i) => ({
             ...d,
-            opis: `${dataKrotka(d.date)}: ${d.maxWeight} kg × ${d.reps} powt.`,
+            opis: `${dataKrotka(d.date)}: ${d.reps} × ${d.maxWeight} kg`,
             x: n > 1 ? MARGINES + i * krok : W / 2,
             y: DOL - ((d.maxWeight - lo) / (hi - lo)) * (DOL - GORA),
         }));
@@ -738,7 +738,7 @@ export const AnalyticsUI = {
 
             const statsList = topRecords.map(r => ({
                 label: r.name,
-                value: `${r.actualWeight} kg (${r.reps} powt.)`,
+                value: `${r.reps} × ${r.actualWeight} kg`,
                 color: AnalyticsUI._kolor('--ukis-color-accent')
             }));
 

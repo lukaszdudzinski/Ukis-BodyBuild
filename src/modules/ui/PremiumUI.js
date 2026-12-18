@@ -1,6 +1,8 @@
 // wyglad: zar
 import { ikona } from '../wyglad/ikony.js';
 import { hasTrainerLicenseSync } from '../trainer/trainerAccess.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+import { wOkresieBezplatnym, BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
 
 export const PremiumUI = {
     // „1 dzień”, w pozostałych przypadkach „N dni” (2–4, 5+, 12–14, 22–24: ta sama forma mianownika liczby mnogiej).
@@ -13,14 +15,22 @@ export const PremiumUI = {
         return PremiumUI.getTrialStatus().hasAccess;
     },
 
-    getTrialStatus: () => {
+    // Okres bezpłatny (aiBezplatne.js, do BEZPLATNIE_DO włącznie, data lokalna): dostęp do AI dla każdego i pole
+    // bezplatnyOkres. Po nim wszystko jak dawniej: licencja trenera → hasło → 7-dniowa próba od uki_install_date.
+    getTrialStatus: (now = new Date()) => {
+        const status = PremiumUI._statusBezOkresu(now);
+        if (!wOkresieBezplatnym(now)) return status;
+        return { ...status, hasAccess: true, bezplatnyOkres: true };
+    },
+
+    _statusBezOkresu: (now) => {
         if (hasTrainerLicenseSync()) {
             return { hasAccess: true, isProToken: true, daysLeft: 0, isTrainer: true };
         }
 
         let installDateStr = localStorage.getItem('uki_install_date');
         if (!installDateStr) {
-            installDateStr = new Date().toISOString();
+            installDateStr = now.toISOString();
             localStorage.setItem('uki_install_date', installDateStr);
         }
 
@@ -30,7 +40,6 @@ export const PremiumUI = {
         }
 
         const installDate = new Date(installDateStr);
-        const now = new Date();
         const diffMs = now.getTime() - installDate.getTime();
         const diffDays = diffMs / (1000 * 60 * 60 * 24);
 
@@ -148,7 +157,18 @@ export const PremiumUI = {
         
         const status = PremiumUI.getTrialStatus();
         
-        if (status.isProToken) {
+        if (status.bezplatnyOkres && !status.isProToken) {
+            // Okres bezpłatny: bez przycisku „Odblokuj PRO” (okno PRO się wtedy nie pokazuje).
+            banner.innerHTML = `
+                <div class="z-card pro-stan">
+                    ${ikona('check', 24)}
+                    <div class="pro-stan-txt">
+                        <div class="pro-stan-tyt">${BEZPLATNIE_DO_ETYKIETA}</div>
+                        <div class="z-sub">Funkcje AI są dostępne dla wszystkich.</div>
+                    </div>
+                </div>
+            `;
+        } else if (status.isProToken) {
             banner.innerHTML = `
                 <div class="z-card pro-stan pro-stan-pro">
                     ${ikona('check', 24)}
@@ -193,7 +213,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const status = PremiumUI.getTrialStatus();
         const appMode = !window.UkiAppStart || window.UkiAppStart.isAppMode();
         if (appMode && !status.hasAccess && !status.isProToken) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             const lastShown = localStorage.getItem('uki_ai_paywall_last_shown');
             if (lastShown !== today) {
                 localStorage.setItem('uki_ai_paywall_last_shown', today);

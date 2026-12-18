@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070707">
+    <meta name="description" content="Polityka prywatności aplikacji Uki's BodyBuild: jakie dane zapisujesz, gdzie trafiają i jak możesz nimi zarządzać.">
+    <title>Polityka prywatności — Uki's BodyBuild</title>
+    <link rel="icon" type="image/png" href="img/logo.png">
+    <link rel="stylesheet" href="styles/zar/tokens.css">
+    <link rel="stylesheet" href="styles/zar/fonts.css">
+    <script id="wyglad-start">(function () { var m = 'zar'; try { m = localStorage.getItem('ukis.bodybuild.wyglad.motyw') || localStorage.getItem('ukis.bodybuild.trener.motyw') || 'zar'; if (['zar', 'granat', 'pomarancz'].indexOf(m) < 0) m = 'zar'; } catch (e) { m = 'zar'; } document.documentElement.dataset.motyw = m; })();</script>
+    <style>
+        /* Strona polityki: te same tokeny i czcionki co landing („Czerwony żar”), układ w jednej kolumnie. */
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; background: var(--ukis-surface); }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ukis-text);
+            font-family: var(--ukis-font);
+            font-size: 16px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--ukis-surface);
+            background-image: var(--ukis-glow-1), var(--ukis-glow-2), var(--ukis-glow-3);
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+        .pp-wrap {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+        }
+        .pp-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+        }
+        .pp-marka {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            color: var(--ukis-text);
+            text-decoration: none;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 20px;
+        }
+        .pp-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--ukis-accent-line);
+            background: var(--ukis-surface);
+            object-fit: cover;
+        }
+        .pp-wroc {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 10px 16px;
+            border: 1px solid var(--ukis-glass-border);
+            border-radius: var(--ukis-radius-full);
+            color: var(--ukis-text);
+            font-size: 14px;
+            text-decoration: none;
+            background: var(--ukis-glass-bg);
+        }
+        .pp-wroc svg, .pp-uwaga svg { width: 20px; height: 20px; flex: 0 0 auto; }
+        a:focus-visible { outline: 2px solid var(--ukis-color-accent); outline-offset: 3px; }
+        h1 {
+            margin: 20px 0 8px;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 40px;
+            line-height: 1.05;
+            text-shadow: 0 4px 24px rgba(0,0,0,.6);
+        }
+        h1 em { font-style: inherit; color: var(--ukis-color-accent); }
+        .pp-data { margin: 0 0 20px; color: var(--ukis-text-secondary); font-size: 14px; }
+        .pp-uwaga {
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+            margin: 0 0 20px;
+            padding: 14px 16px;
+            border: 1px solid var(--ukis-accent-line);
+            border-radius: var(--ukis-radius-md);
+            background: var(--ukis-primary-tint);
+            color: var(--ukis-text);
+        }
+        .pp-uwaga svg { margin-top: 2px; color: var(--ukis-color-accent); }
+        .pp-uwaga p { margin: 0; }
+        section {
+            margin: 0 0 16px;
+            padding: 18px 18px 6px;
+            border: 1px solid var(--ukis-glass-border);
+            border-radius: var(--ukis-radius-md);
+            background: var(--ukis-glass-bg-solid);
+        }
+        h2 {
+            margin: 0 0 10px;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 24px;
+            line-height: 1.15;
+            color: var(--ukis-text);
+        }
+        p, ul { margin: 0 0 12px; color: var(--ukis-text-secondary); }
+        ul { padding-left: 20px; }
+        li { margin-bottom: 6px; }
+        strong { color: var(--ukis-text); font-weight: 600; }
+        a { color: var(--ukis-color-accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+        .pp-stopka {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--ukis-divider);
+            color: var(--ukis-text-secondary);
+            font-size: 13px;
+            text-align: center;
+        }
+        @media (min-width: 768px) {
+            .pp-wrap { padding-left: 32px; padding-right: 32px; }
+            h1 { font-size: 56px; }
+            section { padding: 24px 28px 12px; }
+        }
+        @media (max-width: 340px) {
+            .pp-marka span { display: none; }
+            h1 { font-size: 34px; }
+        }
+    </style>
+</head>
+<body class="dark-theme zar">
+    <div class="pp-wrap">
+        <header class="pp-top">
+            <a href="./" class="pp-marka">
+                <img src="img/landing/logo.webp" alt="" class="pp-logo" width="40" height="40">
+                <span>Uki's BodyBuild</span>
+            </a>
+            <a href="./" class="pp-wroc">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+                Wróć do aplikacji
+            </a>
+        </header>
+
+        <main>
+            <h1>Polityka <em>prywatności</em></h1>
+            <p class="pp-data">Obowiązuje od 24 grudnia 2026.</p>
+
+            <div class="pp-uwaga" role="note">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                <p>Ten dokument przygotowaliśmy sami, bez kancelarii prawnej; jeśli coś jest niejasne, napisz do nas.</p>
+            </div>
+
+            <section id="administrator">
+                <h2>Kto odpowiada za dane</h2>
+                <p>Administratorem jest Łukasz Dudziński, twórca aplikacji Uki's BodyBuild.</p>
+                <p>Kontakt: wiadomość na Instagramie <a href="https://www.instagram.com/ukibodybuild/" target="_blank" rel="noopener">@ukibodybuild</a>.</p>
+            </section>
+
+            <section id="krotko">
+                <h2>Najkrócej</h2>
+                <ul>
+                    <li>Nie ma kont ani logowania. Nie zbieramy Twojego adresu e-mail ani numeru telefonu.</li>
+                    <li>Twoje dane (treningi, Zeszyt, pomiary, zdjęcia sylwetki, dieta, nick i ustawienia) zapisują się tylko na Twoim urządzeniu. Twórca aplikacji ich nie widzi i nie przechowuje.</li>
+                    <li>Dane wychodzą z urządzenia tylko wtedy, gdy sam z funkcji AI skorzystasz po wyrażeniu zgody albo gdy sam zapiszesz plik kopii zapasowej lub plan i go komuś wyślesz.</li>
+                    <li>Nie sprzedajemy danych i nie pokazujemy reklam.</li>
+                </ul>
+            </section>
+
+            <section id="na-urzadzeniu">
+                <h2>Dane zapisane na urządzeniu</h2>
+                <p>Aplikacja zapisuje dane w pamięci przeglądarki na Twoim telefonie lub komputerze (localStorage, IndexedDB i prywatny magazyn plików przeglądarki). Należą do nich treningi, wpisy w Zeszycie, pomiary, zdjęcia sylwetki, posiłki, nick, cel, ustawienia i zgoda na AI.</p>
+                <p>Te dane zostają na urządzeniu. Aplikacja nie wysyła ich na żaden serwer, chyba że zdecydujesz inaczej (patrz niżej). Dziennik błędów aplikacji też jest zapisywany tylko na urządzeniu.</p>
+                <p>Uwaga: dane w przeglądarce i w aplikacji zainstalowanej z ikony mogą być na iPhonie osobne.</p>
+            </section>
+
+            <section id="ai">
+                <h2>Funkcje AI</h2>
+                <p>Czat z Edwardem, Analizy AI i rozpoznawanie posiłków ze zdjęć korzystają ze sztucznej inteligencji Google Gemini. Działają <strong>wyłącznie po Twojej zgodzie</strong>. Aplikacja pyta o nią przed pierwszym użyciem i bez niej nic nie wysyła.</p>
+                <p>Po zgodzie aplikacja wysyła przez serwer w Cloudflare (Cloudflare Workers) do Google:</p>
+                <ul>
+                    <li>w czacie: Twoje pytanie oraz krótkie podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je wpisałeś);</li>
+                    <li>w Analizach AI: podsumowanie treningów, pomiarów, diety, snu, stażu, celu i Twoich planów treningowych, w tym wiek i płeć, jeśli je wpisałeś;</li>
+                    <li>przy rozpoznawaniu posiłków: zdjęcie posiłku i opis, jeśli go dodasz.</li>
+                </ul>
+                <p>Nie wysyłamy Twojego imienia ani nicku. Do AI nie trafiają zdjęcia sylwetki ani dane podopiecznych ze Strefy trenera.</p>
+                <p>Serwer w Cloudflare tylko przekazuje zapytanie do Google i zwraca odpowiedź. Kod tego serwera nie zapisuje treści pytań, zdjęć ani odpowiedzi. Cloudflare jako dostawca infrastruktury może prowadzić własne, techniczne dzienniki wywołań (np. czas i kod odpowiedzi).</p>
+                <p><strong>Bezpłatny model Google Gemini.</strong> Korzystamy z bezpłatnego poziomu Gemini. Zgodnie z warunkami Google dla bezpłatnego poziomu Google może wykorzystywać przekazane dane do ulepszania swoich usług. Nie wysyłaj więc przez AI niczego, czego nie chcesz udostępniać Google. Szczegóły: <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">warunki Gemini API</a> i <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">polityka prywatności Google</a>.</p>
+                <p>Odpowiedzi AI mogą zawierać błędy i nie zastępują lekarza ani dietetyka. Ponieważ narzędzie jest bezpłatne, bywa, że dzienny limit się wyczerpie i funkcje AI chwilowo nie zadziałają.</p>
+                <p><strong>Podstawa prawna:</strong> Twoja zgoda (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO, bo dane o wadze, sylwetce czy diecie mogą być danymi o zdrowiu).</p>
+                <p><strong>Wycofanie zgody:</strong> w aplikacji wejdź w Profil, rozwiń „Zaawansowane” i wybierz „Cofnij zgodę na AI”. Od tej chwili nic już nie jest wysyłane. Dane, które trafiły wcześniej do Google, podlegają jego zasadom.</p>
+            </section>
+
+            <section id="kopia">
+                <h2>Kopia zapasowa</h2>
+                <p>Plik kopii zapasowej (Serwis, „Utwórz kopię”) tworzysz Ty i to Ty decydujesz, gdzie go zapiszesz (telefon, dysk w chmurze, e-mail). Twórca aplikacji nie ma do niego dostępu.</p>
+                <p>Plik zawiera Twoje dane z aplikacji, w tym zdjęcia, i sam nie jest zaszyfrowany. Przechowuj go tak, jak inne prywatne dokumenty. Dane Strefy trenera w pliku pozostają zaszyfrowane.</p>
+            </section>
+
+            <section id="strefa-trenera">
+                <h2>Strefa trenera</h2>
+                <p>Jeśli jesteś trenerem i włączysz Strefę trenera, dane podopiecznych wpisujesz na swoim urządzeniu. Są zapisane w sejfie zaszyfrowanym hasłem (AES-GCM 256) i nigdzie nie są wysyłane przez aplikację. Plik z planem trafia do podopiecznego dopiero wtedy, gdy trener sam kliknie „Udostępnij plik” albo go pobierze i przekaże.</p>
+                <p>Trener odpowiada za dane swoich podopiecznych: powinien ich poinformować, jak z nich korzysta, i zadbać o ich bezpieczeństwo. Dane ze Strefy trenera nigdy nie trafiają do AI.</p>
+            </section>
+
+            <section id="hosting">
+                <h2>Strona i aplikacja w sieci</h2>
+                <p>Pliki aplikacji udostępnia GitHub Pages pod adresami ukibodybuild.pl i lukaszdudzinski.github.io. Jak każdy serwer WWW, GitHub może zapisywać standardowe dzienniki połączeń (np. adres IP i czas), na które nie mamy wpływu. Zasady opisuje polityka prywatności GitHub.</p>
+                <p>Nie używamy ciasteczek reklamowych, skryptów analitycznych ani zewnętrznych czcionek. Aplikacja przechowuje swoje pliki w pamięci podręcznej przeglądarki, żeby działać bez internetu.</p>
+                <p>Strona zawiera odnośniki do usług zewnętrznych (Instagram, Suppi). Po ich otwarciu obowiązują zasady tych usług.</p>
+                <p>Aplikacja nie wysyła powiadomień push z serwera i nie zapisuje w nim żadnych danych o Tobie.</p>
+            </section>
+
+            <section id="wiek">
+                <h2>Wiek</h2>
+                <p>Z aplikacji powinny korzystać osoby pełnoletnie albo niepełnoletnie za zgodą opiekuna.</p>
+            </section>
+
+            <section id="prawa">
+                <h2>Twoje prawa</h2>
+                <p>Ponieważ dane są na Twoim urządzeniu, masz nad nimi pełną kontrolę. Zgodnie z RODO możesz:</p>
+                <ul>
+                    <li><strong>zobaczyć swoje dane</strong>: są w aplikacji, a pełny zestaw dostaniesz w pliku kopii zapasowej (Serwis, „Utwórz kopię”);</li>
+                    <li><strong>poprawić dane</strong>: edytując wpisy w aplikacji;</li>
+                    <li><strong>usunąć dane</strong>: pojedyncze wpisy usuwasz w aplikacji; zdjęcia możesz usunąć w Serwis, „Zwalnianie miejsca”; całą bazę treningów, pomiarów i diety usuwa „Formatuj bazę danych” w Serwisie. Wszystkie dane aplikacji znikają też po usunięciu danych witryny w ustawieniach przeglądarki albo odinstalowaniu aplikacji z telefonu;</li>
+                    <li><strong>wycofać zgodę na AI</strong>: w Profilu, „Zaawansowane”, „Cofnij zgodę na AI”;</li>
+                    <li><strong>złożyć skargę</strong> do Prezesa Urzędu Ochrony Danych Osobowych (<a href="https://uodo.gov.pl" target="_blank" rel="noopener">uodo.gov.pl</a>).</li>
+                </ul>
+                <p>W sprawach, których nie załatwisz w aplikacji, napisz do nas na Instagramie.</p>
+            </section>
+
+            <section id="zmiany">
+                <h2>Zmiany tej polityki</h2>
+                <p>Gdy zmienimy politykę, na tej stronie pojawi się nowa treść z nową datą wejścia w życie.</p>
+            </section>
+        </main>
+
+        <footer class="pp-stopka">
+            <p>Uki's BodyBuild. Obowiązuje od 24 grudnia 2026.</p>
+        </footer>
+    </div>
+</body>
+</html>

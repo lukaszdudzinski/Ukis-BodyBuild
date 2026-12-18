@@ -46,7 +46,9 @@
         'ukis.bodybuild.wyglad.tlo',
         'ukis.bodybuild.wyglad.z-klasycznego',
         // Przypomnienie o nowym adresie (ukibodybuild.pl) na starym hoście: tymczasowy stan banera.
-        'ukis.bodybuild.nowy-adres.ukryte'
+        'ukis.bodybuild.nowy-adres.ukryte',
+        // „Nie pokazuj więcej” okna o bezpłatnej aplikacji (src/modules/ai/aiBezplatne.js): po resecie okno wraca.
+        'ukis.bodybuild.info-ai-bezplatne'
     ];
 
     // Klucze, których nigdy nie usuwamy: uprawnienia (data instalacji, token PRO, ostatni paywall),

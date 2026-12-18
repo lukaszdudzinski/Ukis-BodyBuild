@@ -356,7 +356,7 @@ function renderSession(root, params, ctx) {
         }, icon('check'));
         return h('div', { class: `tz-set${set.done ? ' tz-done' : ''}${drop ? ' tz-drop' : ''}` },
             h('span', { class: 'tz-setnum' }, drop ? 'drop' : String(n)),
-            kg, reps, done);
+            reps, kg, done);
     };
 
     const exerciseView = (exIdx) => {
@@ -372,7 +372,7 @@ function renderSession(root, params, ctx) {
             p && p.note ? h('p', { class: 'mut tz-note' }, p.note) : null,
             h('div', { class: 'tz-sets' },
                 h('div', { class: 'tz-sets-hd mut', 'aria-hidden': 'true' },
-                    h('span', {}, 'Seria'), h('span', {}, 'kg'), h('span', {}, 'Powt.'), h('span', {})),
+                    h('span', {}, 'Seria'), h('span', {}, 'Powt.'), h('span', {}, 'kg'), h('span', {})),
                 ex.sets.map((_, setIdx) => setRow(exIdx, setIdx))),
             h('div', { class: 'tz-row' },
                 ex.last ? h('button', {

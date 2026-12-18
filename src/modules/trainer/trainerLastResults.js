@@ -112,9 +112,8 @@ export function prefillKg(last, count) {
 
 export function formatLast(last) {
     const parts = last.sets.map((s) => {
-        const kg = s.kg == null ? '–' : formatNumber(s.kg);
         const reps = s.reps == null ? '–' : String(s.reps);
-        return `${kg}×${reps}`;
+        return s.kg == null ? reps : `${reps} × ${formatNumber(s.kg)} kg`;
     });
     const [, m, d] = String(last.date).split('-');
     return `${parts.join(', ')} (${d}.${m})`;

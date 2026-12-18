@@ -1,11 +1,22 @@
 // wyglad: zar
 import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
+import { zbierzDaneEdwarda } from '../ai/edwardDane.js';
+import { notkaAiHtml, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
 import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
 
 // Dane użytkownika (tekst wiadomości, pseudonim) wchodzą do innerHTML tylko przez esc().
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Komunikaty Edwarda przy problemach z odpowiedzią (ton: zlecenie 53, 2026-12-17).
+export const EDWARD_BLEDY = {
+    brakAdresu: 'Nie mogę się połączyć, ponieważ brakuje adresu serwera AI. Ustawisz go w Profilu, w sekcji Zaawansowane.',
+    // Wspólny tekst wyczerpanego limitu (aiBezplatne.js, zlecenie 56): ten sam w czacie, Analizach AI i Diecie.
+    limit: AI_LIMIT_WYCZERPANY,
+    pustaOdpowiedz: 'Przepraszam, nie udało mi się przygotować odpowiedzi. Zadaj, proszę, pytanie jeszcze raz.',
+    polaczenie: 'Przepraszam, nie udało się połączyć z serwerem AI. Sprawdź połączenie z internetem i spróbuj ponownie za chwilę.'
+};
 
 export const ChatUI = {
     init: () => {
@@ -29,8 +40,10 @@ export const ChatUI = {
                     <div id="edward-chat-messages" class="z-chat-lista" aria-live="polite">
                         <div class="z-chat-msg z-chat-edward">
                             <div class="z-mut z-chat-autor">Edward</div>
-                            <div class="z-chat-dymek z-card">Cześć! Jestem Edward, wirtualny trener oparty na sztucznej inteligencji (AI). Masz pytania o trening, dietę czy regenerację? Wal śmiało!</div>
+                            <div class="z-chat-dymek z-card">Witaj, jestem Edward, wirtualny trener oparty na sztucznej inteligencji (AI). Pomogę Ci w sprawach treningu, odżywiania i regeneracji, opierając się na danych zapisanych w aplikacji. O co chcesz zapytać?</div>
                         </div>
+                        <!-- Notka o bezpłatnym modelu AI pod powitaniem: przewija się z rozmową, nie zabiera miejsca na 320 px -->
+                        ${notkaAiHtml('z-chat-notka')}
                     </div>
 
                     <p class="z-mut z-chat-dopisek">${AI_DOPISEK}</p>
@@ -266,24 +279,19 @@ export const ChatUI = {
         // Ensure URL is configured or use default fallback
         let workerUrl = localStorage.getItem('dietWorkerUrl') || 'https://uki-dieta.lukasz-dudzinski.workers.dev';
         if (!workerUrl) {
-            ChatUI.appendMessage("Musisz najpierw skonfigurować URL do chmury AI (Cloudflare Worker) w zakładce Profil i Ustawienia!", 'edward');
+            ChatUI.appendMessage(EDWARD_BLEDY.brakAdresu, 'edward');
             return;
         }
 
         ChatUI.showTyping();
 
         try {
-            // Wstrzyknięcie kontekstu najnowszej analizy AI (żeby Edward pamiętał co radził)
-            let finalPrompt = text;
+            // Podsumowanie danych z aplikacji (edwardDane.js, zlecenie 53): treningi, pomiary, dieta, cel i początek
+            // ostatniej Analizy AI. Tylko po zgodzie na AI; błąd odczytu nie blokuje pytania.
+            let dataSummary = '';
             try {
-                if (window.DatabaseManager) {
-                    const analyses = await window.DatabaseManager.getAiAnalyses();
-                    if (analyses && analyses.length > 0) {
-                        const lastAnalysis = analyses[0];
-                        finalPrompt = '[Ukryty Systemowy Kontekst: Użytkownik otrzymał niedawno audyt AI (' + lastAnalysis.date + '), brzmiał on następująco (skrót): ' + lastAnalysis.content.substring(0, 400) + '...]\n\nPytanie użytkownika: ' + text;
-                    }
-                }
-            } catch(e) { console.warn("Nie udało się pobrać historii analiz do kontekstu chatu."); }
+                dataSummary = await zbierzDaneEdwarda();
+            } catch (e) { console.warn('Nie udało się przygotować danych dla Edwarda.', e); }
 
             const response = await fetch(workerUrl, {
                 method: "POST",
@@ -291,15 +299,16 @@ export const ChatUI = {
                 body: JSON.stringify({
                     images: [],
                     imageBase64: null,
-                    contextText: finalPrompt,
-                    action: "chat" // Tells worker to use Chat prompt
+                    contextText: text, // samo pytanie; zasady Edwarda są na serwerze
+                    dataSummary,
+                    action: "chat"
                 })
             });
 
             if (!response.ok) {
                 const errorData = await response.text();
                 if (errorData.includes("exceeded your current quota") || errorData.includes("Quota exceeded") || response.status === 429) {
-                    throw new Error("Darmowy limit zapytań AI został wyczerpany na dziś. Wróć i spróbuj ponownie jutro!");
+                    throw new Error(EDWARD_BLEDY.limit);
                 }
                 throw new Error(errorData);
             }
@@ -310,13 +319,13 @@ export const ChatUI = {
             if (data.response) {
                 ChatUI.appendMessage(data.response, 'edward');
             } else {
-                ChatUI.appendMessage("Wybacz, zgubiłem wątek. Spróbuj jeszcze raz!", 'edward');
+                ChatUI.appendMessage(EDWARD_BLEDY.pustaOdpowiedz, 'edward');
             }
 
         } catch (error) {
             console.error("Chat Error:", error);
             ChatUI.removeTyping();
-            ChatUI.appendMessage("Ups! Błąd połączenia z serwerem. Upewnij się, że masz poprawny URL i zaktualizowanego Workera.", 'edward');
+            ChatUI.appendMessage(error && error.message === EDWARD_BLEDY.limit ? EDWARD_BLEDY.limit : EDWARD_BLEDY.polaczenie, 'edward');
         }
     }
 };

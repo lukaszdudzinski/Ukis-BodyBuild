@@ -4,6 +4,7 @@ import { isTestMode } from '../trainer/trainerAccess.js';
 import { KCAL_GOAL_KEY, BIRTH_YEAR_KEY, importKcalGoal, reportKcalIncident, saveBirthYear } from '../diet/kcalGoal.js';
 import { MediaManager } from './MediaManager.js';
 import { collectLocal, restoreLocal } from './backupScope.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 let worker = null;
 let isReady = false;
@@ -478,7 +479,7 @@ export const DatabaseManager = {
         await DatabaseManager.init();
         const cutoffDate = new Date();
         cutoffDate.setDate(cutoffDate.getDate() - days);
-        const cutoffStr = cutoffDate.toISOString().split('T')[0];
+        const cutoffStr = localDateStr(cutoffDate);
 
         const response = await sendMessage('exec', {
             sql: `SELECT date, SUM(calories) as total_calories FROM diet_logs WHERE date >= ? GROUP BY date ORDER BY date ASC`,
@@ -692,7 +693,7 @@ export const DatabaseManager = {
 
     saveAiAnalysis: async (type, content) => {
         await DatabaseManager.init();
-        const dateStr = new Date().toISOString().split('T')[0];
+        const dateStr = localDateStr();
         await sendMessage('exec', {
             sql: `INSERT INTO ai_analyses (date, type, content) VALUES (?, ?, ?)`,
             bind: [dateStr, type, content]
@@ -722,6 +723,6 @@ export const DatabaseManager = {
 window.DatabaseManager = DatabaseManager;
 // Patch to ensure diet_logs works properly
 window.debugDietLogs = async () => {
-    const logs = await DatabaseManager.getDietLogs(new Date().toISOString().split('T')[0]);
+    const logs = await DatabaseManager.getDietLogs(localDateStr());
     console.log("Current diet logs:", logs);
 };

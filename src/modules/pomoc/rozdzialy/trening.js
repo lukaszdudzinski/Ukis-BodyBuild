@@ -98,7 +98,7 @@ export default {
             bloki: [
                 { typ: 'kroki', kroki: [
                     { tekst: 'Na karcie ćwiczenia dotknij czerwonego przycisku **+ Seria**. Pojawi się wiersz serii.' },
-                    { tekst: 'W polu **kg** wpisz ciężar (może być z ułamkiem, np. 62,5). W drugim polu wpisz liczbę powtórzeń.' },
+                    { tekst: 'Wiersz czytasz jak w Zeszycie: numer serii, powtórzenia, „×”, ciężar, „kg”. W pierwszym polu wpisz liczbę powtórzeń, w drugim ciężar w **kg** (może być z ułamkiem, np. 62,5).' },
                     { tekst: 'Zrobiłeś serię? Dotknij kółka po lewej stronie wiersza. Zaznaczy się na czerwono. Następna niezaznaczona seria jest podświetlona jako bieżąca.' },
                     { tekst: 'Pomyliłeś się? Dotknij **×** po prawej, żeby usunąć serię.', obraz: { plik: 'trening-07-serie.webp', opis: 'Karta ćwiczenia z trzema seriami, w tym jedną odhaczoną i jednym dropsetem oznaczonym literą D, oraz przyciskami Seria, Dropset i Superseria', podpis: 'Karta ćwiczenia z seriami' } }
                 ] },
@@ -222,7 +222,7 @@ export default {
         },
         {
             p: 'Jak zrobić ćwiczenie na własnym ciężarze albo z gumą?',
-            o: 'W katalogu są ćwiczenia z dopiskiem „Masa ciała” albo „Guma oporowa”. Wybierz takie ćwiczenie albo dodaj własne przyciskiem **Dodaj**, np. „Pompki z gumą”. Przy serii wpisz w polu **kg** ciężar dodatkowy (dla własnego ciężaru zostaw puste albo wpisz 0) i powtórzenia.'
+            o: 'W katalogu są ćwiczenia z dopiskiem „Masa ciała” albo „Guma oporowa”. Wybierz takie ćwiczenie albo dodaj własne przyciskiem **Dodaj**, np. „Pompki z gumą”. Przy serii wpisz powtórzenia, a w polu **kg** ciężar dodatkowy (dla własnego ciężaru zostaw puste albo wpisz 0).'
         },
         {
             p: 'Plan na dziś zniknął z kalendarza. Co się stało?',

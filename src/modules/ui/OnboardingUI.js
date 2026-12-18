@@ -37,7 +37,7 @@ export const OnboardingUI = {
             <div class="z-welcome-inner">
                 <img class="z-welcome-logo" src="img/logo.png" alt="" width="112" height="112">
                 <h2 id="onboarding-title" class="z-welcome-title">Witaj w Uki's BodyBuild</h2>
-                <p class="z-sub z-welcome-lead">Cześć! Jestem Edward, Twój wirtualny asystent. Pomogę Ci prowadzić treningi, dietę i pomiary.</p>
+                <p class="z-sub z-welcome-lead">Witaj, jestem Edward, Twój wirtualny asystent. Pomogę Ci prowadzić treningi, dietę i pomiary.</p>
                 <div class="z-card z-welcome-card">
                     <label class="z-welcome-q" for="onboarding-nick-input">Jak mam się do Ciebie zwracać?</label>
                     <input type="text" id="onboarding-nick-input" class="z-in z-welcome-in" placeholder="Wpisz swoje imię lub nick" autocomplete="given-name" enterkeyhint="done" autocapitalize="words">
@@ -103,13 +103,13 @@ export const OnboardingUI = {
             if (tabId === 'diet-dashboard' && !localStorage.getItem('tutorial_context_diet')) {
                 localStorage.setItem('tutorial_context_diet', 'true');
                 if (window.ChatUI) {
-                    window.ChatUI.showContextualBubble("Hej! Tutaj Dieta! Pamiętaj, że możesz dodać posiłek analizując zdjęcie aparatem!", true);
+                    window.ChatUI.showContextualBubble("To jest Dieta. Posiłek możesz dodać także ze zdjęcia — sztuczna inteligencja oszacuje kalorie i makroskładniki.", true);
                 }
             } else if (tabId === 'nav-training' || tabId === 'training-dashboard') {
                 if (!localStorage.getItem('tutorial_context_training')) {
                     localStorage.setItem('tutorial_context_training', 'true');
                     if (window.ChatUI) {
-                        window.ChatUI.showContextualBubble("Witaj w Treningu! Tutaj zaplanujesz swoje sesje. Gotowy na wycisk?", true);
+                        window.ChatUI.showContextualBubble("To jest Trening. Tutaj zaplanujesz i poprowadzisz swoje sesje. Zacznijmy od pierwszej.", true);
                     }
                 }
             }

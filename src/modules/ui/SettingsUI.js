@@ -1,5 +1,6 @@
 // wyglad: zar
-import { hasAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
+import { hasAiConsent, hasOldAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
+import { BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
@@ -9,6 +10,7 @@ import { Wyglad, ZDARZENIE as WYGLAD_ZMIENIONY } from '../wyglad/tlo.js';
 import { nazwaMotywu } from '../wyglad/WygladUI.js';
 import { PremiumUI } from './PremiumUI.js';
 import { loadKcalGoal } from '../diet/kcalGoal.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Dane w innerHTML zawsze przez esc() (także w atrybutach w cudzysłowie).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -122,7 +124,11 @@ export const SettingsUI = {
         const status = PremiumUI.getTrialStatus();
         const pill = document.getElementById('profile-pro-pill');
         if (pill) pill.hidden = !status.isProToken;
-        ustaw('settings-app-version', window.APP_VERSION ? `${status.isProToken ? 'Heavy' : (status.hasAccess ? `Trial (${PremiumUI.dniTekst(status.daysLeft)})` : 'Light')} ${window.APP_VERSION}` : '');
+        // Okres bezpłatny (aiBezplatne.js): „Bezpłatnie do 31.01.2027” zamiast „Trial (N dni)” i „Light”.
+        const wariant = status.isProToken ? 'Heavy'
+            : status.bezplatnyOkres ? BEZPLATNIE_DO_ETYKIETA
+            : (status.hasAccess ? `Trial (${PremiumUI.dniTekst(status.daysLeft)})` : 'Light');
+        ustaw('settings-app-version', window.APP_VERSION ? `${wariant} ${window.APP_VERSION}` : '');
     },
 
     // Karta „Jestem trenerem”: przełącznik pokazujący kafelek Strefy oraz imię z ważnego kodu.
@@ -283,10 +289,13 @@ export const SettingsUI = {
         const wycofaj = document.getElementById('ai-zgoda-wycofaj');
         if (!opis) return;
         const jest = hasAiConsent();
+        const stara = hasOldAiConsent();
         opis.textContent = jest
             ? 'Udzielona. Czat, analizy i rozpoznawanie posiłków mogą wysyłać dane do Google Gemini.'
-            : 'Brak. Przed pierwszym użyciem AI aplikacja zapyta o zgodę i bez niej nic nie wyśle.';
-        if (wycofaj) wycofaj.hidden = !jest;
+            : stara
+                ? 'Do odnowienia. Opis wysyłanych danych się zmienił, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.'
+                : 'Brak. Przed pierwszym użyciem AI aplikacja zapyta o zgodę i bez niej nic nie wyśle.';
+        if (wycofaj) wycofaj.hidden = !jest && !stara;
     },
 
     initLaboratory: () => {
@@ -518,7 +527,7 @@ export const SettingsUI = {
             const a = document.createElement('a');
             a.href = url;
             const now = new Date();
-            const dateStr = now.toISOString().split('T')[0];
+            const dateStr = localDateStr(now);
             const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-'); // HH-mm-ss
             a.download = `bodybuild_backup_${dateStr}_${timeStr}.json`;
             document.body.appendChild(a);

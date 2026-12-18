@@ -870,3 +870,40 @@ a.z-li {
         transition: none;
     }
 }
+
+/* ---------- Notka o bezpłatnym modelu AI (src/modules/ai/aiBezplatne.js) ----------
+   Mały szary tekst z ikoną Lucide „info” przy oknie zgody, czacie z Edwardem, Analizach AI i Diecie. */
+.ai-notka {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 8px 0 0;
+    line-height: 1.35;
+}
+
+.ai-notka svg {
+    flex: 0 0 auto;
+    width: 14px;
+    height: 14px;
+    margin-top: 1px;
+}
+
+/* Okno zgody na AI (src/modules/ai/aiConsent.js): długi opis przewija się w oknie na niskich ekranach,
+   link do polityki prywatności podkreślony. */
+.ai-zgoda-okno {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+}
+
+.ai-zgoda-polityka {
+    margin: 8px 0 0;
+}
+
+.ai-zgoda-polityka a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ukis-touch);
+}

@@ -4,7 +4,9 @@ import { AiAnalyticsEngine } from '../ai/AiAnalyticsEngine.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
+import { notkaAiHtml, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
 import { confirmSexThen } from '../body/sexConfirm.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Encje HTML dla tekstów wstawianych przez innerHTML (treść analizy pochodzi z AI).
 const esc = (s) => String(s ?? '')
@@ -53,8 +55,9 @@ export const AiAnalyticsUI = {
                         <span class="ai-kafel-nazwa">Analiza miesięczna</span>
                     </button>
                 </div>
+                ${notkaAiHtml('ai-notka-ekran')}
                 <div id="ai-status-bar" class="z-card ai-status" role="status" style="display:none;">
-                    Trener Edward analizuje... To może potrwać kilkanaście sekund.
+                    Trener Edward analizuje Twoje dane. To może potrwać kilkanaście sekund.
                 </div>
 
                 <div class="ai-sekcja-hd">
@@ -96,7 +99,7 @@ export const AiAnalyticsUI = {
         if (!analyses || analyses.length === 0) {
             listContainer.innerHTML = `<div class="z-card ai-puste">
                 <span class="ai-kafel-ikona z-hi">${ikona('bot', 28)}</span>
-                <p class="z-sub">Brak historii analiz.<br>Wygeneruj pierwszą — Edward czeka!</p>
+                <p class="z-sub">Brak historii analiz.<br>Wygeneruj pierwszą, a Edward oceni Twoje postępy.</p>
             </div>`;
             return;
         }
@@ -262,8 +265,8 @@ export const AiAnalyticsUI = {
             const endDate = new Date();
             const startDate = new Date();
             startDate.setDate(endDate.getDate() - days);
-            const startStr = startDate.toISOString().split('T')[0];
-            const endStr = endDate.toISOString().split('T')[0];
+            const startStr = localDateStr(startDate);
+            const endStr = localDateStr(endDate);
             const recentTrainings = (allTrainings || []).filter(t => t.date >= startStr && t.date <= endStr);
 
             if (recentTrainings.length === 0) {
@@ -290,12 +293,13 @@ export const AiAnalyticsUI = {
                 const analyses = await window.DatabaseManager.getAiAnalyses();
                 if (analyses && analyses.length > 0) AiAnalyticsUI.showReport(analyses[0].id);
             } else {
-                alert('Trener Edward nie odpowiedział. Sprawdź połączenie i URL workera w Ustawieniach.');
+                alert('Trener Edward nie przygotował analizy. Sprawdź połączenie z internetem i spróbuj ponownie za chwilę.');
             }
         } catch (e) {
             console.error('AI Analysis error:', e);
             if (window.ukiLogError) window.ukiLogError('AI Analysis error', e.stack || e.toString());
-            alert('Błąd generowania analizy: ' + (e.message || 'Nieznany błąd'));
+            // Wyczerpany limit: sam wspólny komunikat (aiBezplatne.js), bez „Błąd generowania analizy”.
+            alert(e && e.message === AI_LIMIT_WYCZERPANY ? AI_LIMIT_WYCZERPANY : 'Błąd generowania analizy: ' + (e.message || 'Nieznany błąd'));
         } finally {
             if (statusBar) statusBar.style.display = 'none';
             if (weeklyBtn) weeklyBtn.disabled = false;
@@ -313,8 +317,8 @@ export const AiAnalyticsUI = {
         modal.innerHTML = `<div class="z-dialog ai-brak" role="alertdialog" aria-modal="true" aria-labelledby="ai-brak-tyt" aria-describedby="ai-brak-opis">
             <span class="ai-kafel-ikona z-hi">${ikona('bot', 28)}</span>
             <h3 id="ai-brak-tyt" class="z-hd ai-wywiad-tyt">Brak danych do analizy</h3>
-            <p id="ai-brak-opis" class="z-sub">Edward nie ma czego analizować — w ciągu ostatnich <strong class="ai-okres">${Number(days)} dni</strong> nie zostały zapisane żadne treningi.<br><br>Zaloguj co najmniej jeden trening, a Edward chętnie oceni Twoje postępy!</p>
-            <div class="z-dialog-actions"><button id="ai-nodata-close" type="button" class="z-btn">Rozumiem, zaraz trenuję!</button></div>
+            <p id="ai-brak-opis" class="z-sub">W ciągu ostatnich <strong class="ai-okres">${Number(days)} dni</strong> nie zapisano żadnego treningu, więc Edward nie ma jeszcze czego analizować.<br><br>Zapisz co najmniej jeden trening, a Edward oceni Twoje postępy.</p>
+            <div class="z-dialog-actions"><button id="ai-nodata-close" type="button" class="z-btn">Rozumiem</button></div>
         </div>`;
         document.body.appendChild(modal);
         const zamknij = () => {
@@ -480,7 +484,7 @@ export const AiAnalyticsUI = {
         localStorage.setItem('uki_workout_templates', JSON.stringify(templates));
 
         if (window.ChatUI) {
-            window.ChatUI.showContextualBubble(`Świetnie! Plan "${newTemplate.name}" (${exercises.length} ćwiczeń) został zapisany w Twoich Szablonach! Możesz go załadować w zakładce Trening.`);
+            window.ChatUI.showContextualBubble(`Plan „${esc(newTemplate.name)}” został zapisany w Szablonach (liczba ćwiczeń: ${exercises.length}). Wczytasz go w zakładce Trening.`);
         } else {
             alert(`Plan "${newTemplate.name}" został pomyślnie zapisany w Szablonach!`);
         }

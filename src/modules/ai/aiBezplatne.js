@@ -1,0 +1,167 @@
+// wyglad: zar
+// Okres bezpłatny i informacja o darmowym modelu AI (decyzje właściciela 2026-12-17, zlecenie 56).
+// Aplikacja jest bezpłatna do BEZPLATNIE_DO włącznie (data LOKALNA telefonu): funkcje AI działają wtedy dla wszystkich.
+// Funkcje AI korzystają z darmowego modelu Google Gemini z dziennym limitem, więc w aplikacji są:
+// notka przy każdym miejscu z AI, wspólny komunikat wyczerpanego limitu i okno na starcie z polem „Nie pokazuj więcej”.
+import { ikona } from '../wyglad/ikony.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+
+// Ostatni dzień okresu bezpłatnego (włącznie).
+export const BEZPLATNIE_DO = '2027-01-31';
+export const BEZPLATNIE_DO_ETYKIETA = 'Bezpłatnie do 31.01.2027';
+
+// Notka przy funkcjach AI (okno zgody, czat z Edwardem, Analizy AI, Dieta).
+export const AI_INFO_BEZPLATNE = 'Funkcje AI działają na bezpłatnym modelu Google Gemini. Przy dużym ruchu mogą chwilowo nie działać — spróbuj wtedy ponownie później.';
+
+// Wspólny komunikat wyczerpanego dziennego limitu (czat, Analizy AI, Dieta).
+export const AI_LIMIT_WYCZERPANY = 'Na dziś wyczerpał się bezpłatny limit zapytań do AI. Aplikacja jest na razie bezpłatna i korzysta z darmowego modelu Google Gemini, dlatego takie przerwy mogą się zdarzać. Spróbuj ponownie jutro.';
+
+// Okno na starcie: pokazuje się przy każdym uruchomieniu w okresie bezpłatnym, dopóki użytkownik nie zaznaczy
+// „Nie pokazuj więcej” i nie zamknie go przyciskiem „Rozumiem” (wtedy zapis daty w INFO_AI_KEY).
+export const INFO_AI_KEY = 'ukis.bodybuild.info-ai-bezplatne';
+export const INFO_AI_TYTUL = 'Aplikacja jest bezpłatna';
+export const INFO_AI_TRESC = 'Uki BodyBuild jest bezpłatna do końca stycznia 2027 i możesz korzystać ze wszystkich funkcji. '
+    + 'Funkcje AI działają na darmowym modelu Google Gemini. Przy dużym ruchu dzienny limit może się wyczerpać — '
+    + 'wtedy trener Edward, Analizy AI oraz liczenie kalorii i makroskładników posiłków w Diecie mogą chwilowo nie działać. '
+    + 'Reszta aplikacji działa normalnie.';
+export const INFO_AI_NIE_POKAZUJ = 'Nie pokazuj więcej';
+export const INFO_AI_ID = 'info-ai-bezplatne';
+
+// Okna startowe i okno zgody na AI: okno informacji czeka, aż żadnego z nich nie będzie widać.
+const INNE_OKNA = ['onboarding-modal', 'komunikat-klasyczny', 'premium-paywall-modal', 'ai-zgoda'];
+
+export function wOkresieBezplatnym(now = new Date()) {
+    return localDateStr(now) <= BEZPLATNIE_DO;
+}
+
+// Notka HTML (mały szary tekst z ikoną Lucide „info”). `klasa`: dodatkowa klasa miejsca.
+export function notkaAiHtml(klasa = '') {
+    return `<p class="z-mut ai-notka${klasa ? ` ${klasa}` : ''}">${ikona('info', 14)}<span>${AI_INFO_BEZPLATNE}</span></p>`;
+}
+
+const czytaj = (storage, k) => {
+    try { return storage.getItem(k); } catch (e) { return null; }
+};
+
+const trybAplikacji = () => {
+    try {
+        return !window.UkiAppStart || window.UkiAppStart.isAppMode();
+    } catch (e) {
+        return true;
+    }
+};
+
+const widoczne = (id) => {
+    const el = document.getElementById(id);
+    return !!el && el.style.display !== 'none';
+};
+
+// Czy któreś z innych okien (startowe, „Co nowego”, zgoda na AI) jest teraz otwarte.
+export function inneOknoOtwarte() {
+    if (INNE_OKNA.some(widoczne)) return true;
+    const coNowego = document.getElementById('changelog-modal-overlay');
+    return !!coNowego && coNowego.style.display !== 'none';
+}
+
+// Okno informacji jest teraz otwarte.
+export function oknoInfoOtwarte() {
+    return !!document.getElementById(INFO_AI_ID);
+}
+
+// Czeka, aż okno informacji się zamknie (okno zgody na AI nie może wyskoczyć razem z nim).
+export function poZamknieciuOknaInfo() {
+    if (typeof document === 'undefined' || !oknoInfoOtwarte()) return Promise.resolve();
+    return new Promise((resolve) => {
+        const obs = new MutationObserver(() => {
+            if (oknoInfoOtwarte()) return;
+            obs.disconnect();
+            resolve();
+        });
+        obs.observe(document.body, { childList: true });
+    });
+}
+
+let zamknieteWTejSesji = false;
+
+export function trzebaPokazacInfo(storage = localStorage, now = new Date()) {
+    return !zamknieteWTejSesji && wOkresieBezplatnym(now) && !czytaj(storage, INFO_AI_KEY);
+}
+
+// Pokazuje okno informacji, gdy trzeba, ale dopiero gdy nie widać innych okien (kolejka okien startowych w AppUI.js).
+export function pokazInfoAiJesliTrzeba(storage = localStorage) {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (!trybAplikacji() || !trzebaPokazacInfo(storage) || oknoInfoOtwarte()) return;
+    if (inneOknoOtwarte()) {
+        const czekaj = new MutationObserver(() => {
+            if (inneOknoOtwarte()) return;
+            czekaj.disconnect();
+            pokazInfoAiJesliTrzeba(storage);
+        });
+        czekaj.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['style'] });
+        return;
+    }
+    pokazOknoInfo(storage);
+}
+
+// Samo okno (z-dialog, jak komunikat klasyczny). Zwraca element zasłony.
+export function pokazOknoInfo(storage = localStorage) {
+    const scrim = document.createElement('div');
+    scrim.id = INFO_AI_ID;
+    scrim.className = 'z-dialog-scrim komunikat-scrim';
+    const okno = document.createElement('div');
+    okno.className = 'z-dialog komunikat-okno';
+    okno.setAttribute('role', 'dialog');
+    okno.setAttribute('aria-modal', 'true');
+    okno.setAttribute('aria-labelledby', `${INFO_AI_ID}-tytul`);
+    okno.setAttribute('aria-describedby', `${INFO_AI_ID}-tresc`);
+
+    const tytul = document.createElement('h2');
+    tytul.className = 'z-hd komunikat-tytul';
+    tytul.id = `${INFO_AI_ID}-tytul`;
+    tytul.textContent = INFO_AI_TYTUL;
+    const tresc = document.createElement('p');
+    tresc.className = 'komunikat-tresc';
+    tresc.id = `${INFO_AI_ID}-tresc`;
+    tresc.textContent = INFO_AI_TRESC;
+
+    const pole = document.createElement('label');
+    pole.className = 'z-check info-ai-pole';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.id = `${INFO_AI_ID}-nie-pokazuj`;
+    const napis = document.createElement('span');
+    napis.textContent = INFO_AI_NIE_POKAZUJ;
+    pole.append(box, napis);
+
+    const akcje = document.createElement('div');
+    akcje.className = 'z-dialog-actions';
+    const ok = document.createElement('button');
+    ok.type = 'button';
+    ok.className = 'z-btn';
+    ok.textContent = 'Rozumiem';
+    akcje.append(ok);
+    okno.append(tytul, tresc, pole, akcje);
+    scrim.appendChild(okno);
+
+    // „Rozumiem” z zaznaczonym polem: okno już nie wraca. Bez zaznaczenia (i Escape): wraca przy następnym uruchomieniu.
+    const zamknij = (zapisz) => {
+        if (zapisz) {
+            try { storage.setItem(INFO_AI_KEY, new Date().toISOString()); } catch (e) { /* prywatne okno: pokaże się jeszcze raz */ }
+        }
+        zamknieteWTejSesji = true;
+        scrim.remove();
+    };
+    ok.addEventListener('click', () => zamknij(box.checked));
+    scrim.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') zamknij(false);
+        // Fokus zostaje w oknie (aria-modal): Tab krąży między polem a przyciskiem.
+        if (e.key === 'Tab') {
+            e.preventDefault();
+            (document.activeElement === ok ? box : ok).focus();
+        }
+    });
+
+    document.body.appendChild(scrim);
+    try { ok.focus({ preventScroll: true }); } catch (e) { ok.focus(); }
+    return scrim;
+}

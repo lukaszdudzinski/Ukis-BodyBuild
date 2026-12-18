@@ -4,6 +4,7 @@ import { ExerciseCategories, isCatalogExercise } from '../../data/ExerciseCatalo
 import { suggestCatalogName } from '../../data/exerciseTraits.js';
 import { naglowek } from '../wyglad/naglowek.js';
 import { ikona } from '../wyglad/ikony.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 const esc = (s) => String(s ?? '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -265,7 +266,7 @@ export const DiagnosticsUI = {
                 try {
                     const cutoffDate = new Date();
                     cutoffDate.setDate(cutoffDate.getDate() - days);
-                    const cutoffStr = cutoffDate.toISOString().split('T')[0];
+                    const cutoffStr = localDateStr(cutoffDate);
                     const { MediaManager } = await import('../db/MediaManager.js');
 
                     let deletedDiet = 0;
@@ -364,7 +365,7 @@ export const DiagnosticsUI = {
                     const a = document.createElement('a');
                     a.href = url;
                     const now = new Date();
-                    const dateStr = now.toISOString().split('T')[0];
+                    const dateStr = localDateStr(now);
                     const timeStr = now.toTimeString().split(' ')[0].replace(/:/g, '-'); // HH-mm-ss
                     a.download = `bodybuild_backup_${dateStr}_${timeStr}.json`;
                     document.body.appendChild(a);
@@ -389,7 +390,7 @@ export const DiagnosticsUI = {
                     const a = document.createElement('a');
                     a.href = url;
                     const now = new Date();
-                    const dateStr = now.toISOString().split('T')[0];
+                    const dateStr = localDateStr(now);
                     a.download = `ukis_bodybuild_raw_backup_${dateStr}.sqlite3`;
                     document.body.appendChild(a);
                     a.click();

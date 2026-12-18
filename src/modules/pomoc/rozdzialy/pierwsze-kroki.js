@@ -94,7 +94,7 @@ export default {
             id: 'edward',
             tytul: 'Edward, wirtualny asystent',
             bloki: [
-                { typ: 'akapit', tekst: 'Edward to asystent w aplikacji. Odpowiada na pytania o trening, dietę i regenerację. Jest pod okrągłym czerwonym przyciskiem z robotem, nad dolnym paskiem.' },
+                { typ: 'akapit', tekst: 'Edward to asystent w aplikacji oparty na sztucznej inteligencji. Odpowiada na pytania o trening, dietę i regenerację, a przy odpowiedzi korzysta z krótkiego podsumowania Twoich danych z aplikacji: treningów z ostatnich 4 tygodni, ostatnich pomiarów, diety z ostatnich 7 dni, celu oraz płci i wieku, jeśli je podasz. Im więcej zapisujesz, tym trafniejsze są jego wskazówki. Jest pod okrągłym czerwonym przyciskiem z robotem, nad dolnym paskiem.' },
                 zrzut('pierwsze-kroki-05-edward-przycisk.webp', 'Menu z okrągłym czerwonym przyciskiem Edwarda nad dolnym paskiem', 'Przycisk Edwarda'),
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij przycisku z robotem (**Czat z Edwardem**). Otworzy się czat na cały ekran.' },
@@ -103,8 +103,9 @@ export default {
                     { tekst: 'Aby zamknąć czat, dotknij **X** w prawym górnym rogu (**Zamknij czat**).' }
                 ] },
                 { typ: 'akapit', tekst: 'Przycisk możesz przesunąć palcem w inne miejsce, jeśli zasłania Ci coś na ekranie. Czasem nad nim pojawia się też dymek z krótką podpowiedzią lub pochwałą. Dotknij go, żeby otworzyć czat. Sam znika po kilku sekundach.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Do końca stycznia 2027 aplikacja jest bezpłatna i funkcje AI działają dla wszystkich na bezpłatnym modelu Google Gemini, więc przy dużym ruchu dzienny limit zapytań może się wyczerpać i Edward, Analizy AI oraz liczenie kalorii posiłków chwilowo nie zadziałają — spróbuj wtedy ponownie później.' },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Czat z Edwardem działa w 7-dniowym okresie próbnym i w wersji PRO. Gdy okres próbny się skończy, po dotknięciu przycisku zobaczysz okno z propozycją wersji PRO. Stan okresu próbnego widzisz w Profilu.' },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Edward potrzebuje internetu. Twoje pytanie jest wysyłane do serwera AI, a odpowiedź wraca do aplikacji. Nie wpisuj w czacie danych, których nie chcesz wysyłać.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Edward potrzebuje internetu. Twoje pytanie razem z krótkim podsumowaniem Twoich danych (bez imienia i nicku) jest wysyłane przez serwer aplikacji w Cloudflare do Google Gemini, a odpowiedź wraca do aplikacji. Dzieje się to tylko po Twojej zgodzie na funkcje AI. Nie wpisuj w czacie danych, których nie chcesz wysyłać.' }
             ]
         },
         {
@@ -146,7 +147,7 @@ export default {
     ],
     pytania: [
         { p: 'Edward nie odpowiada i widzę okno z wersją PRO.', o: 'Twój 7-dniowy okres próbny na funkcje AI się skończył. Czat z Edwardem i Analizy AI są wtedy w wersji PRO. Reszta aplikacji działa dalej.' },
-        { p: 'Edward pisze, że jest błąd połączenia.', o: 'Sprawdź internet i spróbuj jeszcze raz. Czat potrzebuje połączenia, a Edward bywa niedostępny, gdy dzienny limit zapytań AI jest wyczerpany. Wróć wtedy jutro.' },
+        { p: 'Edward pisze, że nie udało się połączyć z serwerem AI.', o: 'Sprawdź internet i spróbuj jeszcze raz za chwilę. Gdy dzienny limit zapytań AI jest wyczerpany, Edward napisze o tym wprost. Wróć wtedy jutro.' },
         { p: 'Na Menu jest „Wolne od planu”, a miałem trenować.', o: 'Karta pokazuje plan z kalendarza w Treningu. Jeśli nie przypiszesz szablonu do dnia tygodnia, na Menu nie będzie planu. Trening możesz zacząć i tak przyciskiem **ROZPOCZNIJ**.' },
         { p: 'Jak zmienić imię, którym zwraca się Edward?', o: 'Wejdź w Profil i dotknij wiersza **Nick**. Możesz też użyć **Zobacz ponownie powitanie** i wpisać imię od nowa.' },
         { p: 'Gdzie jest przycisk Edwarda?', o: 'Przycisk jest nad dolnym paskiem. W sesji treningowej, w katalogu ćwiczeń, w Szablonach, w kreatorze szablonów i w Strefie trenera przycisk jest schowany. W sesji treningowej Edwarda znajdziesz w menu „Więcej”. Jeśli Ci przeszkadza, przesuń go palcem.' },

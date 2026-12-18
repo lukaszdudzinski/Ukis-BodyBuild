@@ -1,6 +1,7 @@
 import { assertAiConsent } from '../ai/aiConsent.js';
+import { AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
 const OVERLOAD_MSG = "Serwery Google AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
-const QUOTA_MSG = "Darmowy limit zapytań AI został wyczerpany na dziś. Wróć i spróbuj ponownie jutro!";
+const QUOTA_MSG = AI_LIMIT_WYCZERPANY; // wspólny tekst limitu (aiBezplatne.js, zlecenie 56)
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
 const INVALID_MSG = "Serwer AI zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.";
 const INCOMPLETE_MSG = "Serwer AI zwrócił niepełne dane. Spróbuj zrobić wyraźniejsze zdjęcie.";

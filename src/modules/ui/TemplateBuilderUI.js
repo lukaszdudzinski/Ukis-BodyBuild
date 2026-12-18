@@ -328,7 +328,7 @@ export const TemplateBuilderUI = {
             if (ex.sets.length > 0) {
                 const repsStr = ex.sets.map(s => esc(s.reps)).join(', ');
                 const weightStr = ex.sets.map(s => esc(s.weight)).join(', ');
-                setsDesc = `<span class="zk-opis zk-ok">${ikona('check', 14)}Ustawiono: ${ex.sets.length} serii (${repsStr} powt.) @ ${weightStr}kg</span>`;
+                setsDesc = `<span class="zk-opis zk-ok">${ikona('check', 14)}Ustawiono: ${ex.sets.length} serii: ${repsStr} powt. × ${weightStr} kg</span>`;
             } else {
                 setsDesc = `<span class="zk-opis zk-brak">${ikona('info', 14)}Brak ustawionych serii</span>`;
             }

@@ -1,5 +1,6 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { shouldPromptBackup } from './backupPolicy.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 export const BackupUI = {
     init: () => {
@@ -12,7 +13,7 @@ export const BackupUI = {
         const freq = localStorage.getItem('uki_backup_frequency') || 'activity';
         if (freq === 'never') return;
 
-        const today = new Date().toISOString().split('T')[0];
+        const today = localDateStr();
         const lastBackup = localStorage.getItem('uki_last_backup_date');
         
         let hasData = false;

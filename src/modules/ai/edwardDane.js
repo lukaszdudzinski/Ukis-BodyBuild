@@ -1,0 +1,228 @@
+// Podsumowanie danych dla czatu z Edwardem (zlecenie 53, 2026-12-17): Edward odpowiada na podstawie danych z aplikacji.
+// Krótki tekst (do EDWARD_DANE_LIMIT znaków) idzie razem z pytaniem w polu `dataSummary`, tylko po zgodzie na AI
+// (aiConsent.js), tak jak dane audytu. Bez nicku i imienia. Ciało i profil liczy aiBodyContext (ten sam co audyt AI),
+// nazwy ćwiczeń canonicalExerciseName (jak audyt), cele diety kcalGoal.js i macroTargets.js (jak ekran Diety).
+import { hasAiConsent } from './aiConsent.js';
+import { aiBodyContext } from '../body/bodyMetrics.js';
+import { readBodyProfile, normalizeDietGoal, computeKcalTarget, loadKcalGoal, isAdvancedExperience } from '../diet/kcalGoal.js';
+import { computeMacroTargets } from '../diet/macroTargets.js';
+import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+
+export const EDWARD_DANE_LIMIT = 2500;
+export const EDWARD_DNI_TRENINGI = 28;
+export const EDWARD_DNI_DIETA = 7;
+const MAX_CWICZEN = 6;
+const MAX_NAZWA = 60;
+const MAX_ANALIZA = 300;
+
+const iso = (d) => localDateStr(d);
+const dzienPrzed = (now, dni) => {
+    const d = new Date(now.getTime());
+    d.setDate(d.getDate() - dni);
+    return iso(d);
+};
+const dniMiedzy = (od, doDnia) => Math.round((Date.parse(doDnia) - Date.parse(od)) / 86400000);
+const liczba = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
+const zeZnakiem = (v) => (v > 0 ? '+' : v < 0 ? '−' : '±') + liczba(Math.abs(v));
+const przytnij = (t, max) => {
+    const s = String(t ?? '').replace(/\s+/g, ' ').trim();
+    return s.length > max ? s.slice(0, max - 1) + '…' : s;
+};
+const czytaj = (storage, klucz) => {
+    try { return storage.getItem(klucz); } catch (e) { return null; }
+};
+
+// Ćwiczenia treningu bez superserii (superseria trzyma ćwiczenia w `exercises`).
+function splaszcz(exercises) {
+    const wynik = [];
+    for (const ex of Array.isArray(exercises) ? exercises : []) {
+        if (!ex) continue;
+        if (Array.isArray(ex.exercises)) wynik.push(...splaszcz(ex.exercises));
+        else wynik.push(ex);
+    }
+    return wynik;
+}
+
+// Najlepsza seria sesji: najwyższy szacowany 1RM (Epley), przy ciężarze ciała najwięcej powtórzeń.
+function najlepszaSeria(sets) {
+    let best = null;
+    for (const s of Array.isArray(sets) ? sets : []) {
+        const reps = Number(s && s.reps);
+        const weight = Number(s && s.weight) || 0;
+        if (!Number.isFinite(reps) || reps <= 0) continue;
+        const wynik = weight > 0 ? weight * (1 + reps / 30) : 0;
+        if (!best || wynik > best.wynik || (wynik === best.wynik && reps > best.reps)) best = { weight, reps, wynik };
+    }
+    return best;
+}
+const opisSerii = (s) => (s.weight > 0 ? `${s.reps} × ${liczba(s.weight)} kg` : `${s.reps} powt. (ciężar ciała)`);
+
+function treningi(trainings, now) {
+    const od = dzienPrzed(now, EDWARD_DNI_TRENINGI - 1);
+    const dzis = iso(now);
+    const okres = (Array.isArray(trainings) ? trainings : [])
+        .filter(t => t && typeof t.date === 'string' && t.date >= od && t.date <= dzis)
+        .sort((a, b) => a.date.localeCompare(b.date));
+    if (!okres.length) return { linie: [`Treningi (ostatnie ${EDWARD_DNI_TRENINGI} dni): brak zapisanych treningów.`], cwiczenia: [], brak: true };
+
+    const mapa = new Map();
+    for (const t of okres) {
+        for (const ex of splaszcz(t.exercises)) {
+            const best = najlepszaSeria(ex.sets);
+            if (!best) continue;
+            const nazwa = przytnij(canonicalExerciseName(ex.name) || 'Ćwiczenie', MAX_NAZWA);
+            if (!mapa.has(nazwa)) mapa.set(nazwa, []);
+            mapa.get(nazwa).push({ date: t.date, best });
+        }
+    }
+    const tygodniowo = liczba(okres.length / (EDWARD_DNI_TRENINGI / 7));
+    const linie = [`Treningi (ostatnie ${EDWARD_DNI_TRENINGI} dni): ${okres.length}, średnio ${tygodniowo} w tygodniu; ostatni ${okres[okres.length - 1].date}.`];
+    const glowne = [...mapa.entries()]
+        .sort((a, b) => b[1].length - a[1].length || b[1][b[1].length - 1].date.localeCompare(a[1][a[1].length - 1].date))
+        .slice(0, MAX_CWICZEN);
+    const cwiczenia = glowne.map(([nazwa, sesje]) => {
+        const pierwsza = sesje[0];
+        const ostatnia = sesje[sesje.length - 1];
+        const najlepsza = sesje.reduce((a, s) => (s.best.wynik > a.best.wynik || (s.best.wynik === a.best.wynik && s.best.reps > a.best.reps) ? s : a));
+        const przebieg = sesje.length > 1
+            ? `najlepsza seria ${opisSerii(pierwsza.best)} (${pierwsza.date}) → ${opisSerii(ostatnia.best)} (${ostatnia.date})`
+            : `najlepsza seria ${opisSerii(ostatnia.best)} (${ostatnia.date})`;
+        const rekord = najlepsza !== pierwsza && najlepsza !== ostatnia && najlepsza.best.wynik > 0 ? `; najlepszy wynik w okresie ${opisSerii(najlepsza.best)}` : '';
+        return `- ${nazwa}: ${sesje.length} ${sesje.length === 1 ? 'sesja' : sesje.length < 5 ? 'sesje' : 'sesji'}, ${przebieg}${rekord}`;
+    });
+    if (cwiczenia.length) linie.push('Główne ćwiczenia:');
+    return { linie, cwiczenia, brak: false };
+}
+
+const POLA_CIALA = [
+    ['weight', 'waga', 'kg'], ['waist', 'talia', 'cm'], ['hips', 'biodra', 'cm'], ['chest', 'klatka', 'cm'],
+    ['thigh', 'udo', 'cm'], ['biceps', 'biceps', 'cm'], ['neck', 'szyja', 'cm']
+];
+
+function pomiary(ciało, now) {
+    const hist = ciało.pomiary_historia;
+    if (!hist.length) return { linie: ['Pomiary ciała: brak zapisanych pomiarów.'], brak: true };
+    const ost = hist[hist.length - 1];
+    const wartosci = POLA_CIALA.filter(([k]) => ost[k] !== undefined).map(([k, n, j]) => `${n} ${liczba(ost[k])} ${j}`);
+    if (ost.height !== undefined) wartosci.push(`wzrost ${liczba(ost.height)} cm`);
+    const wiek = ost.date ? dniMiedzy(ost.date, iso(now)) : null;
+    const dawno = wiek !== null && wiek > EDWARD_DNI_TRENINGI ? `, ${wiek} dni temu` : '';
+    const linie = [`Ostatni pomiar (${ost.date || 'bez daty'}${dawno}): ${wartosci.join(', ') || 'bez wartości'}.`];
+    if (hist.length > 1) {
+        const pierw = hist[0];
+        const zmiany = POLA_CIALA.filter(([k]) => ost[k] !== undefined && pierw[k] !== undefined)
+            .map(([k, n, j]) => `${n} ${zeZnakiem(ost[k] - pierw[k])} ${j}`);
+        if (zmiany.length) linie.push(`Zmiana od ${pierw.date || 'pierwszego z nich'} (${hist.length} ostatnich pomiarów): ${zmiany.join(', ')}.`);
+    }
+    return { linie, brak: false };
+}
+
+const ETYKIETY_CELU = { cut: 'redukcja', maintenance: 'utrzymanie', bulk: 'budowa masy' };
+
+function dieta(dietLogs, measurements, profil, cel, storage) {
+    const dni = new Map();
+    for (const l of Array.isArray(dietLogs) ? dietLogs : []) {
+        if (!l || typeof l.date !== 'string') continue;
+        const d = dni.get(l.date) || { kcal: 0, bialko: 0 };
+        d.kcal += Number(l.calories) || 0;
+        d.bialko += Number(l.protein) || 0;
+        dni.set(l.date, d);
+    }
+    // Cel kcal jak na ekranie Diety (bez zapisu): ręczny wygrywa, potem wyliczony, potem ostatni zapisany.
+    const { goal: zapisany } = loadKcalGoal(storage);
+    const wyliczony = computeKcalTarget(measurements, {
+        activity: parseFloat(czytaj(storage, 'dietActivity') || '1.55'),
+        goal: cel, sex: profil.sex, age: profil.age,
+        advanced: isAdvancedExperience(czytaj(storage, 'trainingExperience'))
+    });
+    const kcalCel = zapisany && zapisany.source === 'manual' ? zapisany.kcal : (wyliczony ? wyliczony.kcal : (zapisany ? zapisany.kcal : null));
+    const makro = kcalCel ? computeMacroTargets(measurements, { kcal: kcalCel, goal: cel, sex: profil.sex, age: profil.age }) : null;
+    const celTxt = kcalCel
+        ? `Cel: ${kcalCel} kcal${makro ? `, białko ok. ${makro.protein.target} g` : ''} dziennie.`
+        : 'Cel kalorii: nieustalony (brak wagi w pomiarach).';
+    if (!dni.size) return { linie: [`Dieta (ostatnie ${EDWARD_DNI_DIETA} dni): brak zapisanych posiłków. ${celTxt}`], brak: true };
+    const suma = [...dni.values()].reduce((a, d) => ({ kcal: a.kcal + d.kcal, bialko: a.bialko + d.bialko }), { kcal: 0, bialko: 0 });
+    const n = dni.size;
+    return {
+        linie: [`Dieta (ostatnie ${EDWARD_DNI_DIETA} dni): posiłki zapisane w ${n} z ${EDWARD_DNI_DIETA} dni; w tych dniach średnio ${Math.round(suma.kcal / n)} kcal i ${Math.round(suma.bialko / n)} g białka. ${celTxt}`],
+        brak: false
+    };
+}
+
+// Czysta funkcja: dane z bazy i pamięci → tekst. `storage` z getItem (localStorage albo atrapa w testach).
+export function zbudujPodsumowanie({ trainings = [], measurements = [], dietLogs = [], analyses = [], storage, now = new Date() } = {}) {
+    const profil = readBodyProfile(storage, now);
+    const pomiaryLista = Array.isArray(measurements) ? measurements : [];
+    const cialo = aiBodyContext(pomiaryLista, profil);
+    const celSurowy = czytaj(storage, 'dietGoal');
+    const cel = normalizeDietGoal(celSurowy);
+    const celTxt = !celSurowy ? 'nie podano' : (ETYKIETY_CELU[celSurowy] || przytnij(celSurowy, MAX_NAZWA));
+    const staz = czytaj(storage, 'trainingExperience');
+
+    const p = cialo.profil_ciala;
+    const profilTxt = [
+        `płeć: ${p.plec}`,
+        `wiek: ${typeof p.wiek_lat === 'number' ? `${p.wiek_lat} lat` : 'nie podano'}`,
+        `cel: ${celTxt}`,
+        staz ? `staż: ${przytnij(staz, MAX_NAZWA)}` : null
+    ].filter(Boolean).join('; ');
+    const sklad = [
+        typeof p.tkanka_tluszczowa_proc === 'number' ? `tkanka tłuszczowa ${liczba(p.tkanka_tluszczowa_proc)}%` : null,
+        typeof p.ffmi === 'number' ? `FFMI ${liczba(p.ffmi)}` : null,
+        typeof p.whr === 'number' ? `WHR ${String(p.whr).replace('.', ',')}` : null
+    ].filter(Boolean);
+
+    const tr = treningi(trainings, now);
+    const po = pomiary(cialo, now);
+    const di = dieta(dietLogs, pomiaryLista, profil, cel, storage);
+
+    const braki = [];
+    if (p.plec === 'nie podano') braki.push('płeć (Pomiary ciała)');
+    if (typeof p.wiek_lat !== 'number') braki.push('rok urodzenia (Dieta → ustawienia zapotrzebowania)');
+    if (!celSurowy) braki.push('cel (Dieta albo wywiad w Analizach AI)');
+    if (po.brak) braki.push('pomiary ciała');
+    if (tr.brak) braki.push('treningi');
+    if (di.brak) braki.push('posiłki w Diecie');
+
+    const ostatnia = Array.isArray(analyses) && analyses.length ? analyses[0] : null;
+
+    const glowa = [
+        `Dane z aplikacji na dzień ${iso(now)}.`,
+        `Profil: ${profilTxt}.`,
+        ...(sklad.length ? [`Skład ciała: ${sklad.join(', ')}.`] : []),
+        ...tr.linie
+    ];
+    const cwiczenia = [...tr.cwiczenia];
+    const ogon = [
+        ...po.linie,
+        ...di.linie,
+        ...(braki.length ? [`Brakuje w aplikacji: ${braki.join(', ')}.`] : [])
+    ];
+    let analiza = ostatnia && ostatnia.content
+        ? [`Ostatnia Analiza AI (${ostatnia.date || 'bez daty'}), początek: „${przytnij(ostatnia.content.replace(/[#*>`_]/g, ''), MAX_ANALIZA)}”`]
+        : [];
+
+    const zloz = () => [...glowa, ...cwiczenia, ...ogon, ...analiza].join('\n');
+    let tekst = zloz();
+    // Limit: najpierw znika streszczenie analizy, potem ćwiczenia od najrzadszych, na końcu twarde cięcie.
+    if (tekst.length > EDWARD_DANE_LIMIT && analiza.length) { analiza = []; tekst = zloz(); }
+    while (tekst.length > EDWARD_DANE_LIMIT && cwiczenia.length) { cwiczenia.pop(); tekst = zloz(); }
+    if (tekst.length > EDWARD_DANE_LIMIT) tekst = tekst.slice(0, EDWARD_DANE_LIMIT - 1) + '…';
+    return tekst;
+}
+
+// Zbiera dane z bazy i buduje podsumowanie. Bez zgody na AI zwraca pusty tekst (nic nie jest czytane ani wysyłane).
+export async function zbierzDaneEdwarda({ db = window.DatabaseManager, storage = localStorage, now = new Date() } = {}) {
+    if (!hasAiConsent(storage) || !db) return '';
+    const bezpiecznie = async (fn) => {
+        try { return (await fn()) || []; } catch (e) { return []; }
+    };
+    const [trainings, measurements, dietLogs, analyses] = await Promise.all([
+        bezpiecznie(() => db.getTrainings()),
+        bezpiecznie(() => db.getMeasurements()),
+        bezpiecznie(() => db.getDietLogsByDateRange(dzienPrzed(now, EDWARD_DNI_DIETA - 1), iso(now))),
+        bezpiecznie(() => db.getAiAnalyses())
+    ]);
+    return zbudujPodsumowanie({ trainings, measurements, dietLogs, analyses, storage, now });
+}

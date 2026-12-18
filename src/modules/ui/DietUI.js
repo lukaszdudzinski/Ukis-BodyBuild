@@ -1,11 +1,13 @@
 // wyglad: zar
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
+import { notkaAiHtml } from '../ai/aiBezplatne.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { DietAIEngine } from '../diet/DietAIEngine.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ikona } from '../wyglad/ikony.js';
 import { computeKcalTarget, isAdvancedExperience, normalizeDietGoal, readBodyProfile, ageFromBirthYear, saveBirthYear, profileHint, latestHeightCm, BIRTH_YEAR_ERROR, NO_DATA_HINT, resolveKcalGoal, loadKcalGoal, saveKcalGoal, useComputedKcalGoal, parseKcalInput, isPlausibleKcal, reportKcalIncident, setKcalSourceIcon, KCAL_MIN, KCAL_MAX } from '../diet/kcalGoal.js';
 import { computeMacroTargets, GOAL_WHY, MACRO_MESSAGES } from '../diet/macroTargets.js';
+import { localDateStr, shiftDate } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Dane użytkownika w innerHTML zawsze przez esc() (także w atrybutach w cudzysłowie).
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,6 +114,7 @@ export const DietUI = {
                     <span class="diet-spinner" aria-hidden="true"></span>
                     <span id="diet-loading-text">Edward analizuje...</span>
                 </div>
+                ${notkaAiHtml('diet-notka')}
             </section>
 
             <!-- Dzisiejsze posiłki -->
@@ -439,7 +442,7 @@ export const DietUI = {
     },
 
     loadTodayData: async () => {
-        const today = new Date().toISOString().split('T')[0];
+        const today = localDateStr();
         const logs = await DatabaseManager.getDietLogs(today);
         
         let totalKcal = 0;
@@ -835,7 +838,7 @@ export const DietUI = {
             
             // Adjust macros proportionally if calories changed? 
             // Or just save the manually adjusted calories. Let's just save the calories.
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             await DatabaseManager.addDietLog({
                 date: today,
                 meal_type: 'Inny',
@@ -930,11 +933,10 @@ export const DietUI = {
         const history = await DatabaseManager.getDietLogsHistory(30);
         historyContainer.innerHTML = '';
 
-        // Dni jak „dziś” w loadTodayData (data UTC), od 29 dni temu do dziś. Baza oddaje 31 dni (>= dziś − 30),
+        // Dni jak „dziś” w loadTodayData (data lokalna), od 29 dni temu do dziś. Baza oddaje 31 dni (>= dziś − 30),
         // więc średnią i skalę liczymy tylko z narysowanych dni.
-        const today = new Date().toISOString().split('T')[0];
-        const start = new Date(`${today}T00:00:00Z`);
-        const dni = Array.from({ length: 30 }, (_, i) => new Date(start.getTime() - (29 - i) * 86400000).toISOString().split('T')[0]);
+        const today = localDateStr();
+        const dni = Array.from({ length: 30 }, (_, i) => shiftDate(today, -(29 - i)));
         const wszystkie = new Map(history.map(log => [log.date, liczba(log.total_calories)]));
         const kcal = new Map(dni.filter(d => wszystkie.has(d)).map(d => [d, wszystkie.get(d)]));
         const pusto = kcal.size === 0;

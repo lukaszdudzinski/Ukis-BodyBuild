@@ -22,3 +22,10 @@
 .komunikat-okno .z-dialog-actions {
     margin-top: 20px;
 }
+
+/* Okno „Aplikacja jest bezpłatna” (src/modules/ai/aiBezplatne.js): pole „Nie pokazuj więcej” pod treścią. */
+.info-ai-pole {
+    margin-top: 12px;
+    font-size: 15px;
+    color: var(--ukis-text);
+}

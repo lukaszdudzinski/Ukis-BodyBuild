@@ -310,10 +310,24 @@ body.tz-bez-ai #bs-edward-btn {
     width: 56px;
 }
 
-.z-seria-x {
+.z-seria-x,
+.z-seria-jedn {
     flex: 0 0 auto;
     font-size: 13px;
     white-space: nowrap;
+}
+
+/* Najwęższe telefony (320 px): numer, powtórzenia × kg i „usuń” mieszczą się w wierszu. */
+@media (max-width: 340px) {
+    #active-training-view .z-seria .z-seria-kg {
+        flex-basis: 70px;
+        width: 70px;
+    }
+
+    #active-training-view .z-seria .z-seria-powt {
+        flex-basis: 50px;
+        width: 50px;
+    }
 }
 
 .z-seria-rekord {

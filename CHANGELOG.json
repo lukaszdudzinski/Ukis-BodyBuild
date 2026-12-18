@@ -1,5 +1,16 @@
 [
   {
+    "version": "v2026.12.17.01",
+    "date": "2026-12-17",
+    "changes": [
+      "🎁 Aplikacja jest bezpłatna do końca stycznia 2027, a funkcje AI są w tym czasie dostępne dla wszystkich. AI działa na darmowym modelu Google Gemini, więc przy dużym ruchu może chwilowo nie odpowiadać.",
+      "🤖 Trener Edward mówi spokojnie i rzeczowo, a odpowiadając, korzysta z Twoich treningów, pomiarów i diety. Ze względu na nowy zakres danych aplikacja raz poprosi o ponowną zgodę na AI.",
+      "📓 Zeszyt: kartka nie ucina się już przy otwartej klawiaturze, a ustawienia kopiowania działają także na wcześniejszych treningach z klientem. Przycisk Zeszytu na karcie klienta ma prostszy wygląd.",
+      "🏋️ Serie w całej aplikacji zapisujemy tak samo jak w Zeszycie: najpierw powtórzenia, potem ciężar, np. 12 × 80 kg.",
+      "🔒 Dodaliśmy politykę prywatności, a strona startowa przedstawia autora aplikacji. „Dziś” zawsze oznacza datę w Twoim telefonie, także tuż po północy."
+    ]
+  },
+  {
     "version": "v2026.12.13.02",
     "date": "2026-12-13",
     "changes": [

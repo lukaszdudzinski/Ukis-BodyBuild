@@ -6,6 +6,7 @@ import { normalizeHeightCm } from '../diet/kcalGoal.js';
 import { currentSex, saveSex } from '../body/sexConfirm.js';
 import { navyBodyFat, normalizeBfPercent, normalizeCircumferenceCm, checkCircumference } from '../body/bodyMetrics.js';
 import { ikona } from '../wyglad/ikony.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Encje HTML dla danych w innerHTML (daty i liczby z bazy, także z importu kopii).
 const esc = (s) => String(s ?? '')
@@ -44,7 +45,7 @@ export const MeasurementsUI = {
 
         const dateInput = document.getElementById('measureDate');
         if (dateInput && !dateInput.value) {
-            const today = new Date().toISOString().split('T')[0];
+            const today = localDateStr();
             dateInput.value = today;
         }
 
@@ -194,7 +195,7 @@ export const MeasurementsUI = {
             MeasurementsUI.restoreGender();
             
             // Set date back to today after reset
-            document.getElementById('measureDate').value = new Date().toISOString().split('T')[0];
+            document.getElementById('measureDate').value = localDateStr();
             
             // Reset photo
             if(preview) {
@@ -302,7 +303,7 @@ window.populateMeasurementForm = async (rawId, isEdit) => {
         if (submitBtn) submitBtn.innerHTML = napisZapisu('Aktualizuj');
     } else {
         window.currentEditMeasurementId = null;
-        document.getElementById('measureDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('measureDate').value = localDateStr();
         const submitBtn = document.querySelector('#measurementsForm button[type="submit"]');
         if (submitBtn) submitBtn.innerHTML = napisZapisu('Zapisz pomiary');
     }

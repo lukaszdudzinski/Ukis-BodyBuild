@@ -67,9 +67,7 @@ export function zeszytButton(ctx, clientId, main = false, open = null) {
         onclick: () => (open ? openSessionAsZeszyt(ctx, open) : ctx.show('zeszyt', { clientId })),
     },
         icon('notebook'),
-        h('span', { class: 'tz-zeszyt-txt' },
-            h('span', {}, 'Zeszyt'),
-            h('span', { class: 'tz-zeszyt-sub' }, 'szybki trening z klientem')));
+        'Zeszyt');
 }
 
 // ---------- Kartka (trasa zeszyt) ----------

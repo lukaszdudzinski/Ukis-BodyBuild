@@ -241,7 +241,7 @@ export const ShareUtils = {
                     ctx.fillStyle = '#aaa';
                     ctx.font = '35px Arial';
                     ex.sets.forEach((set, sIdx) => {
-                        ctx.fillText(`Seria ${sIdx + 1}: ${set.weight} kg x ${set.reps} powt.`, leftMargin + 40, currentY);
+                        ctx.fillText(`Seria ${sIdx + 1}: ${set.reps} × ${set.weight} kg`, leftMargin + 40, currentY);
                         currentY += 40;
                     });
                 } else {

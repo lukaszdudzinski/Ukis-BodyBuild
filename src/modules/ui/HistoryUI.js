@@ -69,7 +69,7 @@ export const HistoryUI = {
 
         const serie = (sets) => (!sets || sets.length === 0)
             ? '<div class="z-hist-seria z-mut"><em>Brak serii</em></div>'
-            : sets.map((set, sIdx) => `<div class="z-hist-seria z-mut">Seria ${sIdx + 1}: ${esc(set.weight)} kg × ${esc(set.reps)} powt.</div>`).join('');
+            : sets.map((set, sIdx) => `<div class="z-hist-seria z-mut">Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('');
 
         let html = ''; // Import: przycisk „Importuj” w nagłówku Historii (index.html).
         for (const [monthYear, monthRecords] of Object.entries(grouped)) {

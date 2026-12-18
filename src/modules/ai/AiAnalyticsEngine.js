@@ -1,7 +1,9 @@
 import { readBodyProfile } from '../diet/kcalGoal.js';
 import { assertAiConsent } from './aiConsent.js';
+import { AI_LIMIT_WYCZERPANY } from './aiBezplatne.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
+import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 export const AiAnalyticsEngine = {
     generate: async (days, params = {}) => {
@@ -17,8 +19,8 @@ export const AiAnalyticsEngine = {
         const endDate = new Date();
         const startDate = new Date();
         startDate.setDate(endDate.getDate() - days);
-        const startStr = startDate.toISOString().split('T')[0];
-        const endStr = endDate.toISOString().split('T')[0];
+        const startStr = localDateStr(startDate);
+        const endStr = localDateStr(endDate);
 
         // Pobierz dane
         const trainings = await window.DatabaseManager.getTrainings();
@@ -104,7 +106,7 @@ export const AiAnalyticsEngine = {
                 czas_sekundy: t.duration_seconds || 0,
                 cwiczenia: (t.exercises || []).map(e => ({
                     nazwa: canonicalExerciseName(e.name) || 'Ćwiczenie', // dawna nazwa z katalogu jako nowa: jedno ćwiczenie w analizie
-                    serie: e.sets ? e.sets.map(s => `${s.weight || 0}kg x ${s.reps || 0}`) : [],
+                    serie: e.sets ? e.sets.map(s => `${s.reps || 0} × ${s.weight || 0} kg`) : [],
                     dropsety: e.sets ? e.sets.filter(s => s.type === 'dropset' || s.isDropset).length : 0
                 }))
             })),
@@ -114,33 +116,36 @@ export const AiAnalyticsEngine = {
             ...aiBodyContext(measurements, readBodyProfile())
         };
 
-        const systemPrompt = `Jesteś wirtualnym trenerem personalnym i ekspertem ds. fizjologii, kulturystyki i dietetyki o imieniu Trener Edward z aplikacji premium Uki's BodyBuild.
-Oczekuje się od Ciebie wyczerpującej, głębokiej i merytorycznej analizy z prawdziwego zdarzenia. Płacę za to, więc nie spłycaj analizy. Bądź merytoryczny, profesjonalny i analityczny. To ma być potężna analiza dająca konkretne zalecenia i badająca trendy.
+        // Ton Edwarda (zlecenie 53, 2026-12-17): rzeczowo, uprzejmie, z empatią i wiarą w podopiecznego; bez emoji.
+        // Zasady tonu dodaje też serwer (mode: "audit"). Sekcja „Proponowany plan treningowy” zostaje: czyta ją
+        // AiAnalyticsUI.saveAsTemplate (linie z myślnikiem po nagłówku z „proponowany plan”).
+        const systemPrompt = `Jesteś Edwardem, wirtualnym trenerem personalnym i ekspertem od fizjologii wysiłku, kulturystyki i dietetyki w aplikacji Uki's BodyBuild.
+Przygotuj rzetelną, pogłębioną analizę opartą na danych: oceń trendy, wskaż mocne strony i obszary do poprawy oraz podaj konkretne zalecenia. Pisz profesjonalnie, uprzejmie i ze zrozumieniem; okazuj wiarę w możliwości podopiecznego. Bez emoji i bez slangu. Nie wymyślaj liczb, których nie ma w danych; gdy danych brakuje, napisz to wprost.
 
-Oto pełne dane użytkownika z ostatnich ${days} dni w formacie JSON (w tym dokładne rozbicie posiłków, białka, węgli, tłuszczy, stażu i regeneracji):
+Oto pełne dane użytkownika z ostatnich ${days} dni w formacie JSON (w tym dokładne rozbicie posiłków, białka, węglowodanów, tłuszczów, stażu i regeneracji):
 ${JSON.stringify(userData, null, 2)}
 
-Jeśli użytkownik miał poprzednie analizy (historia z ostatnich tygodni), oto ich streszczenie (musisz do nich nawiązać, by pokazać czy idziemy w dobrym kierunku!):
+Jeśli użytkownik miał poprzednie analizy (historia z ostatnich tygodni), oto ich streszczenie. Odnieś się do nich, aby pokazać, czy kierunek jest właściwy:
 ${recentAnalyses.map(a => `Data: ${a.date}, Konkluzja: ${a.content.substring(0, 200)}...`).join('\n')}
 
-Twoja analiza w formacie Markdown MUSI pokrywać dokładnie te punkty (bez pomijania!):
-1. **Analiza Objętości i Tonażu**: Czy objętość i ciężary są optymalne pod staż (${staz})? Czy grozi przetrenowanie?
-2. **Poprawność Splitu / Doboru Ćwiczeń**: Zbadaj jak łączone są partie mięśniowe w poszczególne dni.
-3. **Regeneracja (Odstępy i Sen) oraz Nawodnienie**: Analiza odstępów między treningami i snu (${userData.sredni_sen_godziny}).
-4. **Odżywianie i Pełne Makroskładniki vs Cel (${cel})**: 
-   - Dokładnie przeanalizuj zarejestrowane kalorie oraz BIAŁKO, WĘGLOWODANY i TŁUSZCZE (średnie dzienne: ${dietSummary.srednia_dzienna_kalorie_kcal} kcal, B: ${dietSummary.srednia_dzienna_bialko_g}g, W: ${dietSummary.srednia_dzienna_weglowodany_g}g, T: ${dietSummary.srednia_dzienna_tluszcz_g}g). 
-   - Skomentuj ilość białka na kg masy ciała i proporcje makroskładników w kontekście celu (${cel}).
-   - Zapytaj użytkownika wprost: "Czy dziennik posiłków był dokładnie wprowadzony, czy nie udało się wszystkiego zapisać?". Zwróć uwagę, że dokładność diety ma kluczowe znaczenie.
-   - Jeśli liczba zalogowanych posiłków jest niska (${dietSummary.liczba_zalogowanych_posilkow}) - zaznacz to i zmotywuj do regularnego logowania!
-5. **Analiza Pomiarów Ciała w czasie (Trend)**: 
-   - Spójrz na sekcję "pomiary_historia" (ostatnie 5 wpisów, od najstarszego do najnowszego).
+Twoja analiza w formacie Markdown musi obejmować kolejno wszystkie poniższe punkty:
+1. **Analiza objętości i tonażu**: Czy objętość i ciężary są dobrane do stażu (${staz})? Czy są oznaki przetrenowania?
+2. **Split i dobór ćwiczeń**: Oceń, jak partie mięśniowe są łączone w poszczególne dni.
+3. **Regeneracja (odstępy i sen) oraz nawodnienie**: Oceń odstępy między treningami i sen (${userData.sredni_sen_godziny}).
+4. **Odżywianie i makroskładniki a cel (${cel})**:
+   - Przeanalizuj zapisane kalorie oraz białko, węglowodany i tłuszcze (średnie dzienne: ${dietSummary.srednia_dzienna_kalorie_kcal} kcal, B: ${dietSummary.srednia_dzienna_bialko_g}g, W: ${dietSummary.srednia_dzienna_weglowodany_g}g, T: ${dietSummary.srednia_dzienna_tluszcz_g}g).
+   - Skomentuj ilość białka na kilogram masy ciała i proporcje makroskładników w kontekście celu (${cel}).
+   - Zapytaj uprzejmie: "Czy dziennik posiłków był wprowadzany dokładnie, czy część posiłków nie została zapisana?". Wyjaśnij, że dokładność zapisu diety ma kluczowe znaczenie dla oceny.
+   - Jeśli liczba zapisanych posiłków jest niska (${dietSummary.liczba_zalogowanych_posilkow}), zaznacz to i zachęć do regularnego zapisywania.
+5. **Pomiary ciała w czasie (trend)**:
+   - Przeanalizuj sekcję "pomiary_historia" (ostatnie 5 wpisów, od najstarszego do najnowszego).
    - Uwzględnij sekcję "profil_ciala" (płeć, wiek, szacunkowy BF%, FFMI, WHR) przy ocenie sylwetki, kalorii i białka.
-   - Jeśli buduje masę: czy waga i obwody rosną? Jeśli redukuje: czy waga i obwody spadają? Jakie konkretnie kroki podjąć? Zwróć uwagę na wahania.
-6. **Analiza Długoterminowa (Kierunek)**: Porównaj obecny okres do poprzednich analiz. Czy idziemy w dobrą stronę?
-7. **Podsumowanie i Gotowy Plan Treningowy**: 
-   - Podsumuj kluczowe wnioski.
-   - Na samym końcu analizy ZAWSZE przygotuj sekcję:
-### 📋 Proponowany Plan Treningowy od Edwarda
+   - Przy budowie masy: czy waga i obwody rosną? Przy redukcji: czy waga i obwody spadają? Wskaż konkretne kroki i zwróć uwagę na wahania.
+6. **Kierunek długoterminowy**: Porównaj obecny okres z poprzednimi analizami. Czy zmiany idą we właściwą stronę?
+7. **Podsumowanie i proponowany plan treningowy**:
+   - Podsumuj najważniejsze wnioski.
+   - Na samym końcu analizy zawsze przygotuj sekcję:
+### Proponowany plan treningowy od Edwarda
 Zaproponuj konkretną jednostkę treningową w czytelnej liście:
 - [Nazwa ćwiczenia] - [Liczba serii] serii x [Liczba powtórzeń] powtórzeń (np. 4 serie x 10-12 powtórzeń, ciężar startowy X kg).`;
 
@@ -152,14 +157,15 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
                 images: [],
                 imageBase64: null,
                 contextText: systemPrompt,
-                action: "chat"
+                action: "chat",
+                mode: "audit" // serwer dodaje zasady tonu Analiz AI; stary serwer to pole pomija
             })
         });
 
         if (!response.ok) {
             const errText = await response.text();
             if (errText.includes("exceeded your current quota") || errText.includes("Quota exceeded") || response.status === 429) {
-                throw new Error("Darmowy limit zapytań AI został wyczerpany na dziś. Wróć i spróbuj ponownie jutro!");
+                throw new Error(AI_LIMIT_WYCZERPANY);
             }
             throw new Error(`Cloudflare: ${errText}`);
         }
@@ -168,7 +174,7 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
         const respText = data.response || data.error || "";
         
         if (respText && (respText.includes("exceeded your current quota") || respText.includes("Quota exceeded"))) {
-            throw new Error("Darmowy limit zapytań AI został wyczerpany na dziś. Wróć i spróbuj ponownie jutro!");
+            throw new Error(AI_LIMIT_WYCZERPANY);
         }
         
         return data.response || "Błąd generowania.";

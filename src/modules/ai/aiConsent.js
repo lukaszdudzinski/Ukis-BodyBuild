@@ -1,26 +1,61 @@
 // Zgoda na funkcje AI (RODO art. 9 i AI Act art. 50; pytanie właściciela 2026-12-06).
 // Czat z Edwardem, Analizy AI i rozpoznawanie posiłków wysyłają dane (także o zdrowiu) przez serwer w Cloudflare
 // do Google Gemini. Przed pierwszym wysłaniem użytkownik dostaje informację i decyduje; zgodę cofa w Profilu.
+// Zgoda zapisuje wersję opisu (AI_ZGODA_WERSJA). Zgoda bez wersji albo ze starszą wersją nie wystarcza: przy następnym
+// użyciu AI okno pokazuje się raz z nowym opisem (decyzja właściciela 2026-12-17, zlecenie 56 pkt 7).
+import { notkaAiHtml, poZamknieciuOknaInfo } from './aiBezplatne.js';
 
 export const AI_ZGODA_KEY = 'ukis.bodybuild.ai.zgoda';
+// Wersja opisu zgody: zmiana opisu danych wysyłanych do AI = nowa wersja (wtedy wszyscy widzą okno jeszcze raz).
+// 2: czat wysyła też podsumowanie danych z aplikacji (zlecenie 53).
+export const AI_ZGODA_WERSJA = 2;
 export const AI_DOPISEK = 'Odpowiedź przygotowała sztuczna inteligencja (Google Gemini). Może zawierać błędy i nie zastępuje lekarza ani dietetyka.';
 export const AI_ZGODA_TYTUL = 'Funkcje AI';
 export const AI_ZGODA_TRESC = 'Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają ze sztucznej inteligencji Google Gemini. '
-    + 'Aby przygotować odpowiedź, aplikacja wyśle przez swój serwer w Cloudflare do Google potrzebne dane: Twoje pytanie, '
-    + 'a przy analizach także pomiary (np. wagę i poziom tkanki tłuszczowej), wiek, płeć, dietę, treningi albo zdjęcia posiłków. '
-    + 'Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Dane klientów ze Strefy trenera nigdy nie trafiają do AI. '
-    + 'Zgodę możesz cofnąć w Profilu → Zaawansowane.';
+    + 'Aby przygotować odpowiedź, aplikacja wysyła przez swój serwer w Cloudflare do Google: w czacie Twoje pytanie '
+    + 'i podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je podasz), '
+    + 'w Analizach AI podsumowanie treningów, pomiarów, diety, snu, stażu i Twoich planów treningowych razem z wiekiem i płcią, a w Diecie zdjęcie i opis posiłku. '
+    + 'Aplikacja nie wysyła imienia ani nicku, zdjęć sylwetki ani danych ze Strefy trenera. '
+    + 'Korzystamy z bezpłatnego poziomu Google Gemini. Zgodnie z warunkami Google przekazane dane mogą być wykorzystywane '
+    + 'przez Google do ulepszania usług — nie wysyłaj przez AI niczego, czego nie chcesz udostępniać. '
+    + 'Zgodę możesz cofnąć w Profil → Zaawansowane → „Cofnij zgodę na AI”.';
+// Polityka prywatności (plik polityka-prywatnosci.html w katalogu aplikacji), w nowej karcie jak inne linki zewnętrzne.
+export const AI_ZGODA_POLITYKA = 'polityka-prywatnosci.html';
 
 const czytaj = (storage) => {
     try { return storage.getItem(AI_ZGODA_KEY); } catch (e) { return null; }
 };
 
+// Zapis zgody: {"wersja": N, "data": ISO}. Dawny zapis (sama data ISO) to zgoda bez wersji, czyli starsza.
+export function aiConsentRecord(storage = localStorage) {
+    const v = czytaj(storage);
+    if (!v) return null;
+    try {
+        const o = JSON.parse(v);
+        if (o && typeof o === 'object' && Number.isFinite(o.wersja)) return { wersja: o.wersja, data: o.data || null };
+    } catch (e) { /* dawny zapis: sama data */ }
+    return { wersja: 1, data: v };
+}
+
+// Wartość zapisu zgody w bieżącej wersji (też dla testów).
+export function aiConsentValue(now = new Date()) {
+    return JSON.stringify({ wersja: AI_ZGODA_WERSJA, data: now.toISOString() });
+}
+
+// Zgoda na bieżący opis (tylko ona pozwala wysyłać dane do AI).
 export function hasAiConsent(storage = localStorage) {
-    return !!czytaj(storage);
+    const z = aiConsentRecord(storage);
+    return !!z && z.wersja >= AI_ZGODA_WERSJA;
+}
+
+// Zgoda udzielona na starszy opis: przy następnym użyciu AI okno pokaże nowy opis.
+export function hasOldAiConsent(storage = localStorage) {
+    const z = aiConsentRecord(storage);
+    return !!z && z.wersja < AI_ZGODA_WERSJA;
 }
 
 export function giveAiConsent(storage = localStorage, now = new Date()) {
-    try { storage.setItem(AI_ZGODA_KEY, now.toISOString()); } catch (e) { /* prywatne okno */ }
+    try { storage.setItem(AI_ZGODA_KEY, aiConsentValue(now)); } catch (e) { /* prywatne okno */ }
 }
 
 export function withdrawAiConsent(storage = localStorage) {
@@ -35,7 +70,7 @@ export function askAiConsent() {
         scrim.className = 'z-dialog-scrim';
         scrim.id = 'ai-zgoda';
         const okno = document.createElement('div');
-        okno.className = 'z-dialog';
+        okno.className = 'z-dialog ai-zgoda-okno';
         okno.setAttribute('role', 'dialog');
         okno.setAttribute('aria-modal', 'true');
         okno.setAttribute('aria-labelledby', 'ai-zgoda-tytul');
@@ -48,6 +83,16 @@ export function askAiConsent() {
         opis.id = 'ai-zgoda-opis';
         opis.className = 'z-sub';
         opis.textContent = AI_ZGODA_TRESC;
+        const polityka = document.createElement('p');
+        polityka.className = 'z-sub ai-zgoda-polityka';
+        const link = document.createElement('a');
+        link.href = AI_ZGODA_POLITYKA;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = 'Polityka prywatności';
+        polityka.append(link);
+        const notka = document.createElement('div');
+        notka.innerHTML = notkaAiHtml('ai-zgoda-notka');
         const akcje = document.createElement('div');
         akcje.className = 'z-dialog-actions';
         const koniec = (wynik) => {
@@ -69,7 +114,7 @@ export function askAiConsent() {
         };
         przycisk('Nie teraz', 'z-ghost', false);
         const tak = przycisk('Zgadzam się', 'z-btn', true);
-        okno.append(tytul, opis, akcje);
+        okno.append(tytul, opis, polityka, notka.firstElementChild, akcje);
         scrim.append(okno);
         scrim.addEventListener('click', (e) => { if (e.target === scrim) koniec(false); });
         document.addEventListener('keydown', klawisz, true);
@@ -80,6 +125,9 @@ export function askAiConsent() {
 
 // Przed każdym wysłaniem do AI: true, gdy zgoda jest albo właśnie została udzielona.
 export async function ensureAiConsent() {
+    if (hasAiConsent()) return true;
+    // Okno informacji o bezpłatnej aplikacji (aiBezplatne.js) i okno zgody nigdy naraz.
+    await poZamknieciuOknaInfo();
     if (hasAiConsent()) return true;
     return askAiConsent();
 }
