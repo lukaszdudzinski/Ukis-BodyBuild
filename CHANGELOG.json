@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.18.03",
+    "date": "2026-12-18",
+    "changes": [
+      "🗑️ W Serwisie jest nowy przycisk „Usuń wszystkie moje dane”: jednym ruchem usuwa z telefonu treningi, pomiary, dietę, zdjęcia, Zeszyt i Strefę trenera. Odświeżyliśmy też zrzuty ekranu w Pomocy."
+    ]
+  },
+  {
     "version": "v2026.12.18.02",
     "date": "2026-12-18",
     "changes": [

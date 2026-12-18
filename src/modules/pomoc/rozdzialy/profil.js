@@ -10,7 +10,7 @@ export default {
     sciezka: 'Dolny pasek → Profil (albo awatar w lewym górnym rogu Menu)',
     wstep: [
         { typ: 'akapit', tekst: 'W **Profilu** ustawiasz swój nick, awatar, staż treningowy, odstęp pomiarów, cel kaloryczny oraz przełączniki aplikacji. Stąd wejdziesz też do **Wyglądu**, gdzie zmienisz motyw kolorów i tło aplikacji.' },
-        { typ: 'akapit', tekst: 'Kopia zapasowa i narzędzia naprawcze są w zakładce **Serwis** (ikona klucza na dolnym pasku), opisanej w osobnym rozdziale.' }
+        { typ: 'akapit', tekst: 'Kopia zapasowa i narzędzia naprawcze są w zakładce **Serwis** (ikona klucza na dolnym pasku). Tam jest też przycisk **Usuń wszystkie moje dane**.' }
     ],
     sekcje: [
         {
@@ -147,6 +147,7 @@ export default {
         { p: 'Dlaczego nie mogę zmniejszyć przyciemnienia tapety do zera?', o: 'Aplikacja automatycznie pilnuje minimalnego przyciemnienia dla wybranego zdjęcia, żeby przy jasnym tle napisy nie przestały być czytelne.' },
         { p: 'Czy w aplikacji jest jasny motyw?', o: 'Nie. Aplikacja używa ciemnych motywów; do wyboru są **Czerwony żar**, **Grafit i granat** oraz **Czerń i pomarańcz**.' },
         { p: 'Czy zdjęcie awatara albo tapety jest wysyłane do internetu?', o: 'Same pliki zostają w pamięci telefonu (oraz w pliku kopii zapasowej, gdy ją eksportujesz). Zdjęcie awatara razem z nickiem pojawia się tylko na grafikach do udostępnienia (**Pochwal się odznakami**, **Udostępnij rekordy**, **Udostępnij progres**), jeśli sam je komuś wyślesz.' },
-        { p: 'Gdzie znajdę kopię zapasową swoich danych?', o: 'Kopia zapasowa znajduje się w zakładce **Serwis** (ikona klucza na dolnym pasku), nie w Profilu.' }
+        { p: 'Gdzie znajdę kopię zapasową swoich danych?', o: 'Kopia zapasowa znajduje się w zakładce **Serwis** (ikona klucza na dolnym pasku), nie w Profilu. Kopia obejmuje wszystkie dane, także zdjęcia.' },
+        { p: 'Jak usunąć wszystkie swoje dane z telefonu?', o: 'W zakładce **Serwis** przewiń na sam dół i dotknij **Usuń wszystkie moje dane**. Aplikacja dwa razy zapyta o potwierdzenie, a w drugim oknie trzeba wpisać słowo USUŃ. Znikną treningi, pomiary, dieta, zdjęcia, Zeszyt, Strefa trenera z klientami i ustawienia. Tego nie da się cofnąć, więc jeśli chcesz coś zachować, najpierw zrób kopię zapasową.' }
     ]
 };

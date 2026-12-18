@@ -75,6 +75,7 @@ export const SKIPPED_KEYS = {
   'ukis.bodybuild.wyglad.z-klasycznego': 'znacznik migracji',
   'ukis.bodybuild.nowy-adres.ukryte': 'przypomnienie o nowym adresie na tym telefonie',
   'ukis.bodybuild.info-ai-bezplatne': '„Nie pokazuj więcej” okna o bezpłatnej aplikacji na tym telefonie',
+  'ukis.bodybuild.usun-wszystko': 'chwilowa flaga „Usuń wszystkie moje dane” (do przeładowania)',
 };
 
 // Wartości kluczy z LOCAL_KEYS, które są na tym telefonie.

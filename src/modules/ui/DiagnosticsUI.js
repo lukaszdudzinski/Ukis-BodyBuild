@@ -4,6 +4,7 @@ import { ExerciseCategories, isCatalogExercise } from '../../data/ExerciseCatalo
 import { suggestCatalogName } from '../../data/exerciseTraits.js';
 import { naglowek } from '../wyglad/naglowek.js';
 import { ikona } from '../wyglad/ikony.js';
+import { zaplanujUsuwanie } from '../db/usunWszystkieDane.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 const esc = (s) => String(s ?? '')
@@ -158,6 +159,15 @@ export const DiagnosticsUI = {
                     Formatuj bazę danych
                 </button>
             </section>
+
+            <section class="z-card z-alert z-serwis-karta" aria-labelledby="serwis-t-usun">
+                <div class="z-serwis-tyt z-serwis-tyt-awaria" id="serwis-t-usun" role="heading" aria-level="3">${ikona('trash')}Usuń wszystkie moje dane</div>
+                <p class="z-sub z-serwis-opis">Usuwa z tego telefonu wszystko, co zapisała aplikacja: treningi, pomiary, dietę, zdjęcia, Zeszyt, Strefę trenera z klientami, ustawienia, zgodę na AI i wpisany kod. <strong class="z-serwis-mocny">Tego nie da się cofnąć.</strong> Jeśli chcesz zachować dane, najpierw utwórz kopię wyżej.</p>
+                <button type="button" id="usun-wszystkie-dane-btn" class="z-ghost z-danger z-serwis-szeroki">
+                    ${ikona('trash', 18)}
+                    Usuń wszystkie moje dane
+                </button>
+            </section>
             </div>
         `;
 
@@ -244,6 +254,23 @@ export const DiagnosticsUI = {
                         alert("Błąd podczas usuwania pliku: " + e.message);
                     }
                 }
+            });
+        }
+
+        const usunWszystkoBtn = document.getElementById('usun-wszystkie-dane-btn');
+        if (usunWszystkoBtn) {
+            usunWszystkoBtn.addEventListener('click', () => {
+                const pierwsze = confirm('Usunąć wszystkie dane aplikacji z tego telefonu?\n\nZnikną treningi, pomiary, dieta, zdjęcia, Zeszyt, Strefa trenera z klientami i ustawienia. Tego nie da się cofnąć.');
+                if (!pierwsze) return;
+                const slowo = prompt('Aby potwierdzić, wpisz USUŃ');
+                if (slowo === null) return;
+                if (slowo.trim().normalize('NFC').toUpperCase() !== 'USUŃ') {
+                    alert('Nic nie zostało usunięte: wpisane słowo to nie „USUŃ”.');
+                    return;
+                }
+                zaplanujUsuwanie();
+                // Usuwanie rusza przy starcie, zanim aplikacja otworzy bazę (src/main.js).
+                window.location.reload();
             });
         }
 

@@ -86,7 +86,9 @@
         'ukis.bodybuild.trener.sekcje',
         'ukis.bodybuild.zeszyt.ustawienia',
         'ukis.bodybuild.zeszyt.niezapisane',
-        'ukis.bodybuild.ai.zgoda'
+        'ukis.bodybuild.ai.zgoda',
+        // Chwilowa flaga „Usuń wszystkie moje dane” (src/modules/db/usunWszystkieDane.js), znika po przeładowaniu.
+        'ukis.bodybuild.usun-wszystko'
     ];
 
     // Prefiksy kluczy chronionych (baza sqlite w trybie kvvfs).

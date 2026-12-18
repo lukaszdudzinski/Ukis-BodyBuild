@@ -24,6 +24,15 @@ import { zastosujWyglad } from './modules/wyglad/tlo.js';
 import { sledzKlawiature } from './modules/wyglad/klawiatura.js';
 import { WygladUI } from './modules/wyglad/WygladUI.js';
 import { PomocUI } from './modules/pomoc/PomocUI.js';
+import { usuwanieZaplanowane, wykonajZaplanowaneUsuwanie } from './modules/db/usunWszystkieDane.js';
+
+// „Usuń wszystkie moje dane” (Serwis): kasowanie przed otwarciem bazy, potem start na czysto.
+if (usuwanieZaplanowane()) {
+    await wykonajZaplanowaneUsuwanie();
+    alert('Wszystkie dane aplikacji zostały usunięte z tego telefonu.');
+    location.reload();
+    await new Promise(() => {});
+}
 
 // Motyw i kolor paska systemu przed budową interfejsu (migracja motywu Strefy w środku, spec rozdz. 10).
 zastosujWyglad();
