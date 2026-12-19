@@ -125,6 +125,12 @@ export const TemplateBuilderUI = {
             </div>
         `;
 
+        // Escape (i systemowe „Wstecz” w Androidzie, src/modules/ui/wstecz.js) zamyka bazę ćwiczeń jak „Zamknij”.
+        const baza = document.getElementById('builder-catalog-modal');
+        if (baza) baza.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') { e.preventDefault(); baza.style.display = 'none'; }
+        });
+
         TemplateBuilderUI.renderCatalog();
         TemplateBuilderUI.renderCart();
     },

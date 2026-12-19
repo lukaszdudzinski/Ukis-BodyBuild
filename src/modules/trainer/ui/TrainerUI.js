@@ -25,6 +25,7 @@ import { createVault } from '../trainerVault.js';
 import { deviceKeyStore } from '../trainerDeviceKey.js';
 import { createAutoLock } from '../trainerLock.js';
 import { DatabaseManager } from '../../db/DatabaseManager.js';
+import { dodajKrokWstecz } from '../../ui/wstecz.js';
 import { KLUCZE } from '../../wyglad/wygladModel.js';
 import { Wyglad, ZDARZENIE as WYGLAD_ZMIENIONY } from '../../wyglad/tlo.js';
 
@@ -556,6 +557,12 @@ export function init() {
     const container = document.getElementById(TAB_ID);
     if (!container || els) return;
     els = buildShell(container);
+    // Systemowe „Wstecz” (Android) działa jak strzałka w nagłówku Strefy, dopóki jest dokąd wracać.
+    dodajKrokWstecz(TAB_ID, () => {
+        if (stack.length < 2 || els.back.hidden) return false;
+        goBack();
+        return true;
+    });
     // Zmiana motywu w ekranie „Wygląd” (albo gdziekolwiek przez window.Wyglad) przechodzi na Strefę.
     document.addEventListener(WYGLAD_ZMIENIONY, (e) => {
         const id = e.detail && e.detail.motyw;

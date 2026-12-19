@@ -24,6 +24,7 @@ import { zastosujWyglad } from './modules/wyglad/tlo.js';
 import { sledzKlawiature } from './modules/wyglad/klawiatura.js';
 import { WygladUI } from './modules/wyglad/WygladUI.js';
 import { PomocUI } from './modules/pomoc/PomocUI.js';
+import { initWstecz } from './modules/ui/wstecz.js';
 import { usuwanieZaplanowane, wykonajZaplanowaneUsuwanie } from './modules/db/usunWszystkieDane.js';
 
 // „Usuń wszystkie moje dane” (Serwis): kasowanie przed otwarciem bazy, potem start na czysto.
@@ -84,6 +85,9 @@ const initApp = () => {
     DatabaseManager.migrateExercises();
     ChangelogUI.init();
     AppUI.init();
+
+    // Przycisk „Wstecz” w Androidzie: zamyka okna i cofa ekrany zamiast zamykać aplikację (zgłoszenie 61).
+    initWstecz();
 
     // Ekran „Wygląd” (wejście z Profilu).
     WygladUI.init();

@@ -577,6 +577,10 @@ export const DiagnosticsUI = {
                     `;
                     
                     document.body.insertAdjacentHTML('beforeend', modalHtml);
+                    // Escape (i systemowe „Wstecz” w Androidzie) zamyka okno jak „Zamknij”, bez zapisu.
+                    document.getElementById(modalId).addEventListener('keydown', (e) => {
+                        if (e.key === 'Escape') { e.preventDefault(); e.currentTarget.remove(); }
+                    });
 
                     document.getElementById('map-save-btn').addEventListener('click', async () => {
                         const mapDict = {};

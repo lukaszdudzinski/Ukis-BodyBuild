@@ -51,7 +51,8 @@ export default {
                     { tekst: 'W oknie, które się pojawi, dotknij **Zainstaluj**.', obraz: szkic('szkic-android-3.svg', 'Szkic: okno z przyciskiem Zainstaluj') }
                 ] },
                 { typ: 'akapit', tekst: 'Po chwili ikona **Uki\'s BodyBuild** pojawi się na ekranie głównym albo na liście aplikacji.' },
-                { typ: 'obraz', obraz: { plik: 'instalacja-03-android.webp', opis: 'Te same kroki dla Androida na stronie powitalnej', podpis: 'Kroki dla Androida na stronie powitalnej' } }
+                { typ: 'obraz', obraz: { plik: 'instalacja-03-android.webp', opis: 'Te same kroki dla Androida na stronie powitalnej', podpis: 'Kroki dla Androida na stronie powitalnej' } },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Przycisk **Wstecz** w Androidzie zamyka otwarte okno i cofa do poprzedniego ekranu, a w Menu pyta **Zamknąć aplikację?** i dopiero kolejne **Wstecz** zamyka aplikację (po zaznaczeniu **Nie pokazuj więcej** wystarczy jedno).' }
             ]
         },
         {

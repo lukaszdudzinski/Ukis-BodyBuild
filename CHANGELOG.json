@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.19.01",
+    "date": "2026-12-19",
+    "changes": [
+      "📱 Android: przycisk Wstecz w telefonie zamyka teraz otwarte okno albo cofa do poprzedniego ekranu, zamiast zamykać całą aplikację. W Menu aplikacja zapyta, czy chcesz ją zamknąć (możesz zaznaczyć „Nie pokazuj więcej”)."
+    ]
+  },
+  {
     "version": "v2026.12.18.03",
     "date": "2026-12-18",
     "changes": [

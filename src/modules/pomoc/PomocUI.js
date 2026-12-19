@@ -6,6 +6,7 @@ import { ikona } from '../wyglad/ikony.js';
 import { naglowek } from '../wyglad/naglowek.js';
 import { ROZDZIALY, rozdzial } from './rozdzialy/index.js';
 import { fragmentyTekstu } from './pomocModel.js';
+import { dodajKrokWstecz } from '../ui/wstecz.js';
 
 const EKRAN = 'help-screen';
 const PROFIL = 'settings-panel';
@@ -111,6 +112,12 @@ export const PomocUI = {
         window.PomocUI = PomocUI;
         const wiersz = document.getElementById('profile-pomoc');
         if (wiersz) wiersz.addEventListener('click', () => PomocUI.otworz());
+        // Systemowe „Wstecz” (Android): z rozdziału wraca do spisu.
+        dodajKrokWstecz(EKRAN, () => {
+            if (!aktualny) return false;
+            PomocUI.wstecz();
+            return true;
+        });
     },
 
     // Bez argumentu pokazuje spis. Nieznany id też kończy na spisie.
