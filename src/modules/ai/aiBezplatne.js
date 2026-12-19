@@ -16,6 +16,56 @@ export const AI_INFO_BEZPLATNE = 'Funkcje AI działają na bezpłatnym modelu Go
 // Wspólny komunikat wyczerpanego dziennego limitu (czat, Analizy AI, Dieta).
 export const AI_LIMIT_WYCZERPANY = 'Na dziś wyczerpał się bezpłatny limit zapytań do AI. Aplikacja jest na razie bezpłatna i korzysta z darmowego modelu Google Gemini, dlatego takie przerwy mogą się zdarzać. Spróbuj ponownie jutro.';
 
+// Dzienny limit zapytań do AI na telefon (zlecenie 63, decyzja właściciela 2026-12-19). Serwer liczy zapytania po
+// losowym identyfikatorze aplikacji i po przekroczeniu odpowiada 429 { error: "limit-telefonu", limit }.
+export const LIMIT_TELEFONU_DOMYSLNY = 20;
+export const AI_LIMIT_TELEFONU = 'Na tym telefonie wykorzystano dzisiejszy limit 20 zapytań do AI. Limit odnowi się jutro. Reszta aplikacji działa normalnie.';
+
+// Komunikat z liczbą z odpowiedzi serwera (gdy jej brak: 20).
+export function komunikatLimituTelefonu(limit) {
+    const n = Number.isInteger(limit) && limit > 0 ? limit : LIMIT_TELEFONU_DOMYSLNY;
+    return AI_LIMIT_TELEFONU.replace(`limit ${LIMIT_TELEFONU_DOMYSLNY} zapytań`, `limit ${n} zapytań`);
+}
+
+// Odpowiedź serwera (obiekt albo surowy tekst) to wyczerpany limit tego telefonu? Zwraca komunikat albo null.
+export function limitTelefonuZOdpowiedzi(odpowiedz) {
+    let body = odpowiedz;
+    if (typeof odpowiedz === 'string') {
+        try { body = JSON.parse(odpowiedz); } catch (e) { return null; }
+    }
+    return body && body.error === 'limit-telefonu' ? komunikatLimituTelefonu(body.limit) : null;
+}
+
+// Losowy identyfikator tej instalacji aplikacji, tylko do dziennego limitu na serwerze. Nie jedzie w kopii zapasowej
+// (nowy telefon dostaje nowy), znika przy „Usuń wszystkie moje dane” (prefiks ukis.bodybuild.).
+export const URZADZENIE_KEY = 'ukis.bodybuild.ai.urzadzenie';
+export const NAGLOWEK_URZADZENIA = 'X-Ukis-Urzadzenie';
+let urzadzenieWPamieci = null; // prywatne okno bez localStorage: jeden identyfikator na sesję
+
+const nowyIdentyfikator = () => {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    // Starsze przeglądarki: UUID v4 z getRandomValues.
+    const b = crypto.getRandomValues(new Uint8Array(16));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    const h = [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
+    return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+};
+
+export function identyfikatorUrzadzenia(storage = localStorage) {
+    const zapisany = czytaj(storage, URZADZENIE_KEY);
+    if (zapisany) return zapisany;
+    const id = urzadzenieWPamieci || nowyIdentyfikator();
+    try { storage.setItem(URZADZENIE_KEY, id); } catch (e) { /* prywatne okno: zostaje w pamięci */ }
+    urzadzenieWPamieci = id;
+    return id;
+}
+
+// Nagłówki każdego zapytania do serwera AI (czat, Analizy AI, Dieta).
+export function naglowkiAi() {
+    return { 'Content-Type': 'application/json', [NAGLOWEK_URZADZENIA]: identyfikatorUrzadzenia() };
+}
+
 // Okno na starcie: pokazuje się przy każdym uruchomieniu w okresie bezpłatnym, dopóki użytkownik nie zaznaczy
 // „Nie pokazuj więcej” i nie zamknie go przyciskiem „Rozumiem” (wtedy zapis daty w INFO_AI_KEY).
 export const INFO_AI_KEY = 'ukis.bodybuild.info-ai-bezplatne';
@@ -23,6 +73,7 @@ export const INFO_AI_TYTUL = 'Aplikacja jest bezpłatna';
 export const INFO_AI_TRESC = 'Uki BodyBuild jest bezpłatna do końca stycznia 2027 i możesz korzystać ze wszystkich funkcji. '
     + 'Funkcje AI działają na darmowym modelu Google Gemini. Przy dużym ruchu dzienny limit może się wyczerpać — '
     + 'wtedy trener Edward, Analizy AI oraz liczenie kalorii i makroskładników posiłków w Diecie mogą chwilowo nie działać. '
+    + 'Każdy telefon może wysłać do AI 20 zapytań dziennie. '
     + 'Reszta aplikacji działa normalnie.';
 export const INFO_AI_NIE_POKAZUJ = 'Nie pokazuj więcej';
 export const INFO_AI_ID = 'info-ai-bezplatne';

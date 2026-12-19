@@ -1,6 +1,6 @@
 import { readBodyProfile } from '../diet/kcalGoal.js';
 import { assertAiConsent } from './aiConsent.js';
-import { AI_LIMIT_WYCZERPANY } from './aiBezplatne.js';
+import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
@@ -152,7 +152,7 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
         // Wyślij do Workera
         const response = await fetch(workerUrl, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
             body: JSON.stringify({
                 images: [],
                 imageBase64: null,
@@ -164,6 +164,9 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
 
         if (!response.ok) {
             const errText = await response.text();
+            // Dzienny limit tego telefonu (serwer: 429 limit-telefonu): sam komunikat, bez „Błąd generowania analizy”.
+            const limitTelefonu = limitTelefonuZOdpowiedzi(errText);
+            if (limitTelefonu) throw Object.assign(new Error(limitTelefonu), { dlaUzytkownika: true });
             if (errText.includes("exceeded your current quota") || errText.includes("Quota exceeded") || response.status === 429) {
                 throw new Error(AI_LIMIT_WYCZERPANY);
             }

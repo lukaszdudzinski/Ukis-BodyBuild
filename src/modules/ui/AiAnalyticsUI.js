@@ -299,7 +299,9 @@ export const AiAnalyticsUI = {
             console.error('AI Analysis error:', e);
             if (window.ukiLogError) window.ukiLogError('AI Analysis error', e.stack || e.toString());
             // Wyczerpany limit: sam wspólny komunikat (aiBezplatne.js), bez „Błąd generowania analizy”.
-            alert(e && e.message === AI_LIMIT_WYCZERPANY ? AI_LIMIT_WYCZERPANY : 'Błąd generowania analizy: ' + (e.message || 'Nieznany błąd'));
+            // Tak samo dzienny limit tego telefonu (e.dlaUzytkownika, zlecenie 63).
+            const czytelny = e && (e.message === AI_LIMIT_WYCZERPANY || e.dlaUzytkownika);
+            alert(czytelny ? e.message : 'Błąd generowania analizy: ' + (e.message || 'Nieznany błąd'));
         } finally {
             if (statusBar) statusBar.style.display = 'none';
             if (weeklyBtn) weeklyBtn.disabled = false;

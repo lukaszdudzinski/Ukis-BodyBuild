@@ -1,7 +1,7 @@
 // wyglad: zar
 import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { zbierzDaneEdwarda } from '../ai/edwardDane.js';
-import { notkaAiHtml, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
+import { notkaAiHtml, AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
 import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
@@ -295,7 +295,7 @@ export const ChatUI = {
 
             const response = await fetch(workerUrl, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
                 body: JSON.stringify({
                     images: [],
                     imageBase64: null,
@@ -307,6 +307,9 @@ export const ChatUI = {
 
             if (!response.ok) {
                 const errorData = await response.text();
+                // Dzienny limit tego telefonu (serwer: 429 limit-telefonu): komunikat z liczbą z serwera.
+                const limitTelefonu = limitTelefonuZOdpowiedzi(errorData);
+                if (limitTelefonu) throw Object.assign(new Error(limitTelefonu), { dlaUzytkownika: true });
                 if (errorData.includes("exceeded your current quota") || errorData.includes("Quota exceeded") || response.status === 429) {
                     throw new Error(EDWARD_BLEDY.limit);
                 }
@@ -325,7 +328,8 @@ export const ChatUI = {
         } catch (error) {
             console.error("Chat Error:", error);
             ChatUI.removeTyping();
-            ChatUI.appendMessage(error && error.message === EDWARD_BLEDY.limit ? EDWARD_BLEDY.limit : EDWARD_BLEDY.polaczenie, 'edward');
+            const czytelny = error && (error.message === EDWARD_BLEDY.limit || error.dlaUzytkownika);
+            ChatUI.appendMessage(czytelny ? error.message : EDWARD_BLEDY.polaczenie, 'edward');
         }
     }
 };

@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.19.02",
+    "date": "2026-12-19",
+    "changes": [
+      "🤖 Każdy telefon ma teraz dzienny limit 20 zapytań do AI (trener Edward, Analizy AI i liczenie posiłków w Diecie). Dzięki temu darmowe AI wystarczy dla wszystkich. Limit odnawia się o północy."
+    ]
+  },
+  {
     "version": "v2026.12.19.01",
     "date": "2026-12-19",
     "changes": [

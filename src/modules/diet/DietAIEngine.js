@@ -1,5 +1,5 @@
 import { assertAiConsent } from '../ai/aiConsent.js';
-import { AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
+import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
 const OVERLOAD_MSG = "Serwery Google AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
 const QUOTA_MSG = AI_LIMIT_WYCZERPANY; // wspólny tekst limitu (aiBezplatne.js, zlecenie 56)
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
@@ -58,6 +58,10 @@ const safeSnippet = (text, contextText) => {
 const classifyFailure = (status, raw, body) => {
     const errText = body && typeof body.error === 'string' ? body.error : raw;
     const info = { status, raw, model: body && body.model };
+
+    // Dzienny limit tego telefonu (serwer: 429 limit-telefonu, zlecenie 63): bez ponawiania, liczba z serwera.
+    const limitTelefonu = limitTelefonuZOdpowiedzi(body);
+    if (limitTelefonu) return dietError(limitTelefonu, { ...info, kind: 'limit-telefonu' });
 
     if (status === 429 || isQuotaText(errText)) {
         if (body && body.quota === 'minute') {
@@ -145,9 +149,7 @@ export const DietAIEngine = {
         try {
             response = await fetch(url, {
                 method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
+                headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
                 body: JSON.stringify({
                     images: imageList,
                     imageBase64: imageList.length > 0 ? imageList[0] : null,
