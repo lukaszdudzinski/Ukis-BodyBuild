@@ -36,7 +36,8 @@ export default {
                     { tekst: 'Na liście wybierz **Do ekranu głównego**. Jeśli jej nie widzisz, przewiń listę w dół.', obraz: szkic('szkic-ios-4.svg', 'Szkic: lista z pozycją Do ekranu głównego') },
                     { tekst: 'Zostaw włączony przełącznik **Otwórz jako aplikację**. Dotknij **Dodaj** w prawym górnym rogu.', obraz: szkic('szkic-ios-5.svg', 'Szkic: okno z przyciskiem Dodaj i włączonym przełącznikiem Otwórz jako aplikację') }
                 ] },
-                { typ: 'akapit', tekst: 'Na ekranie telefonu pojawi się ikona **Uki\'s BodyBuild**.' },
+                { typ: 'akapit', tekst: 'Te kroki dotyczą **iOS 26 i nowszego**. Na ekranie telefonu pojawi się ikona **Uki\'s BodyBuild**.' },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: '**Starszy iPhone (iOS 18 lub wcześniejszy)?** Ikona **Udostępnij** jest od razu na dolnym pasku Safari. Dotknij jej, przewiń listę w dół i wybierz **Do ekranu początkowego**, a potem **Dodaj**.' },
                 { typ: 'obraz', obraz: { plik: 'instalacja-02-iphone.webp', opis: 'Te same kroki dla iPhone\'a na stronie powitalnej', podpis: 'Te same kroki znajdziesz też na stronie powitalnej' } },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Zawsze otwieraj aplikację z nowej ikony. Na iPhonie dane w Safari i w aplikacji z ikony są osobne. Trening zapisany w Safari nie pojawi się w aplikacji.' }
             ]

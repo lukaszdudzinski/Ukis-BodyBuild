@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.20.01",
+    "date": "2026-12-20",
+    "changes": [
+      "📲 Instrukcja instalacji na iPhonie mówi teraz wprost, że opisuje iOS 26 i nowszy, a dla starszych iPhone'ów ma osobną wskazówkę."
+    ]
+  },
+  {
     "version": "v2026.12.19.02",
     "date": "2026-12-19",
     "changes": [
