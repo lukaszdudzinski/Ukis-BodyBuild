@@ -629,6 +629,11 @@
     width: 100%;
 }
 
+/* Drugi przycisk kontaktu (e-mail) pod Instagramem: mniejszy odstęp. */
+#landing-page .lp-insta + .lp-mail {
+    margin-top: 12px;
+}
+
 /* ---------- Wsparcie i stopka ---------- */
 #landing-page .lp-wsparcie {
     display: flex;

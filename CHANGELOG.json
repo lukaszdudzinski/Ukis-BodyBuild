@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.21.01",
+    "date": "2026-12-21",
+    "changes": [
+      "👤 W sekcji „O mnie” na stronie jest teraz adres e-mail, pod którym możesz się ze mną skontaktować."
+    ]
+  },
+  {
     "version": "v2026.12.20.01",
     "date": "2026-12-20",
     "changes": [
