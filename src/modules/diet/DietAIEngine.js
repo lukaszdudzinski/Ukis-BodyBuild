@@ -1,5 +1,6 @@
 import { assertAiConsent } from '../ai/aiConsent.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
+import { assertAiDostepne, wylaczoneZOdpowiedzi } from '../ai/aiWylaczone.js';
 const OVERLOAD_MSG = "Serwery Google AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
 const QUOTA_MSG = AI_LIMIT_WYCZERPANY; // wspólny tekst limitu (aiBezplatne.js, zlecenie 56)
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
@@ -59,6 +60,10 @@ const classifyFailure = (status, raw, body) => {
     const errText = body && typeof body.error === 'string' ? body.error : raw;
     const info = { status, raw, model: body && body.model };
 
+    // AI wyłączone w wersji testowej (serwer: 403 ai-wylaczone): bez ponawiania.
+    const wylaczone = wylaczoneZOdpowiedzi(body);
+    if (wylaczone) return dietError(wylaczone, { ...info, kind: 'ai-wylaczone' });
+
     // Dzienny limit tego telefonu (serwer: 429 limit-telefonu, zlecenie 63): bez ponawiania, liczba z serwera.
     const limitTelefonu = limitTelefonuZOdpowiedzi(body);
     if (limitTelefonu) return dietError(limitTelefonu, { ...info, kind: 'limit-telefonu' });
@@ -89,6 +94,7 @@ export const DietAIEngine = {
     retryJitterMs: 1000,
 
     analyzeImage: async (imagesBase64, contextText) => {
+        assertAiDostepne();
         assertAiConsent();
         // Z LocalStorage pobieramy URL do naszego Workera Cloudflare (lub używamy domyślnego dla wszystkich klientów)
         if (window.PremiumUI && !window.PremiumUI.checkPremium()) {

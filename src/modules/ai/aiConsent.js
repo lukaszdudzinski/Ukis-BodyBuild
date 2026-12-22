@@ -8,17 +8,23 @@ import { notkaAiHtml, poZamknieciuOknaInfo } from './aiBezplatne.js';
 export const AI_ZGODA_KEY = 'ukis.bodybuild.ai.zgoda';
 // Wersja opisu zgody: zmiana opisu danych wysyłanych do AI = nowa wersja (wtedy wszyscy widzą okno jeszcze raz).
 // 2: czat wysyła też podsumowanie danych z aplikacji (zlecenie 53).
-export const AI_ZGODA_WERSJA = 2;
+// 3: Analizy AI wysyłają też cel kalorii i makro; wprost: bez nazwiska i danych kontaktowych (właściciel 2026-12-22).
+export const AI_ZGODA_WERSJA = 3;
 export const AI_DOPISEK = 'Odpowiedź przygotowała sztuczna inteligencja (Google Gemini). Może zawierać błędy i nie zastępuje lekarza ani dietetyka.';
 export const AI_ZGODA_TYTUL = 'Funkcje AI';
-export const AI_ZGODA_TRESC = 'Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają ze sztucznej inteligencji Google Gemini. '
-    + 'Aby przygotować odpowiedź, aplikacja wysyła przez swój serwer w Cloudflare do Google: w czacie Twoje pytanie '
-    + 'i podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je podasz), '
-    + 'w Analizach AI podsumowanie treningów, pomiarów, diety, snu, stażu i Twoich planów treningowych razem z wiekiem i płcią, a w Diecie zdjęcie i opis posiłku. '
-    + 'Aplikacja nie wysyła imienia ani nicku, zdjęć sylwetki ani danych ze Strefy trenera. '
-    + 'Korzystamy z bezpłatnego poziomu Google Gemini. Zgodnie z warunkami Google przekazane dane mogą być wykorzystywane '
-    + 'przez Google do ulepszania usług — nie wysyłaj przez AI niczego, czego nie chcesz udostępniać. '
-    + 'Zgodę możesz cofnąć w Profil → Zaawansowane → „Cofnij zgodę na AI”.';
+export const AI_ZGODA_TRESC = [
+    'Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają ze sztucznej inteligencji Google Gemini. '
+    + 'Aby przygotować odpowiedź, aplikacja wysyła dane przez swój serwer w Cloudflare do Google:',
+    '• w czacie: Twoje pytanie i podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je podasz),\n'
+    + '• w Analizach AI: podsumowanie treningów, pomiarów, diety, celów kalorii i makro, snu, stażu i nazw Twoich planów treningowych razem z wiekiem i płcią,\n'
+    + '• w Diecie: zdjęcie i opis posiłku.',
+    'Aplikacja nie wysyła imienia, nazwiska, nicku, adresu, telefonu ani e-maila, a także zdjęć sylwetki i danych ze Strefy trenera. '
+    + 'Nie wpisuj takich danych w pytaniach, opisach posiłków ani nazwach planów.',
+    'Korzystamy z bezpłatnego poziomu Google Gemini. Zgodnie z warunkami Google przekazane dane mogą być wykorzystywane '
+    + 'przez Google do ulepszania usług — nie wysyłaj przez AI niczego, czego nie chcesz udostępniać.',
+    'Funkcje AI są tylko dla osób, które ukończyły 18 lat. Wybierając „Zgadzam się”, potwierdzasz swój wiek i zgadzasz się na wysyłanie tych danych, także danych o zdrowiu, do analizy przez AI. '
+    + 'Zgodę możesz cofnąć w Profil → Zaawansowane → „Cofnij zgodę na AI”.'
+].join('\n\n');
 // Polityka prywatności (plik polityka-prywatnosci.html w katalogu aplikacji), w nowej karcie jak inne linki zewnętrzne.
 export const AI_ZGODA_POLITYKA = 'polityka-prywatnosci.html';
 
@@ -119,7 +125,8 @@ export function askAiConsent() {
         scrim.addEventListener('click', (e) => { if (e.target === scrim) koniec(false); });
         document.addEventListener('keydown', klawisz, true);
         document.body.append(scrim);
-        tak.focus();
+        tak.focus({ preventScroll: true }); // długi opis czyta się od początku, przyciski są pod nim
+        okno.scrollTop = 0;
     });
 }
 

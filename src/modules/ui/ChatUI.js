@@ -2,6 +2,7 @@
 import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { zbierzDaneEdwarda } from '../ai/edwardDane.js';
 import { notkaAiHtml, AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
+import { wymagajAi, wylaczoneZOdpowiedzi } from '../ai/aiWylaczone.js';
 import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
@@ -132,6 +133,7 @@ export const ChatUI = {
         const input = document.getElementById('edward-chat-input');
 
         toggleBtn.addEventListener('click', () => {
+            if (!wymagajAi()) return;
             if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
                 window.PremiumUI.showPremiumPaywall();
                 return;
@@ -211,6 +213,7 @@ export const ChatUI = {
 
         if (clickable) {
             bubble.addEventListener('click', () => {
+                if (!wymagajAi()) return;
                 if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
                     window.PremiumUI.showPremiumPaywall();
                     return;
@@ -269,6 +272,7 @@ export const ChatUI = {
         const text = input.value.trim();
         if (!text) return;
 
+        if (!wymagajAi()) return;
         // Zgoda na AI przed pierwszym wysłaniem (aiConsent.js): bez niej wiadomość zostaje w polu.
         if (!(await ensureAiConsent())) return;
         assertAiConsent();
@@ -307,6 +311,8 @@ export const ChatUI = {
 
             if (!response.ok) {
                 const errorData = await response.text();
+                const wylaczone = wylaczoneZOdpowiedzi(errorData);
+                if (wylaczone) throw Object.assign(new Error(wylaczone), { dlaUzytkownika: true });
                 // Dzienny limit tego telefonu (serwer: 429 limit-telefonu): komunikat z liczbą z serwera.
                 const limitTelefonu = limitTelefonuZOdpowiedzi(errorData);
                 if (limitTelefonu) throw Object.assign(new Error(limitTelefonu), { dlaUzytkownika: true });

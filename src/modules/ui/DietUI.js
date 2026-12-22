@@ -1,6 +1,7 @@
 // wyglad: zar
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
-import { notkaAiHtml } from '../ai/aiBezplatne.js';
+import { notkaAiHtml, AI_DANE_DIETA } from '../ai/aiBezplatne.js';
+import { aiDostepne, wymagajAi, AI_WYLACZONE_DIETA } from '../ai/aiWylaczone.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { DietAIEngine } from '../diet/DietAIEngine.js';
 import { MediaManager } from '../db/MediaManager.js';
@@ -49,6 +50,24 @@ const oddajFokus = (el, zapas) => {
 // Szerokość/wysokość w procentach z jednym miejscem po przecinku, najwyżej 100 %.
 const procent = (czesc, calosc) => `${calosc > 0 ? Math.min(100, Math.round((czesc / calosc) * 1000) / 10) : 0}%`;
 
+// AI ogląda do 3 zdjęć posiłku. Przy posiłku zapisuje się jedno, więc bez AI można dodać jedno.
+const maxZdjec = () => (aiDostepne() ? 3 : 1);
+
+// Pola ręcznego posiłku: liczba nieujemna (przecinek albo kropka), puste = 0, błędna = null. Zapis w pełnych jednostkach.
+const POLA_POSILKU = [
+    { id: 'kcal', nazwa: 'Kalorie', max: 10000 },
+    { id: 'bialko', nazwa: 'Białko', max: 1000 },
+    { id: 'wegle', nazwa: 'Węgle', max: 1000 },
+    { id: 'tluszcze', nazwa: 'Tłuszcze', max: 1000 }
+];
+const liczbaPosilku = (tekst, max) => {
+    const t = String(tekst || '').trim().replace(',', '.');
+    if (!t) return 0;
+    if (!/^\d+(\.\d+)?$/.test(t)) return null;
+    const n = Math.round(Number(t));
+    return n <= max ? n : null;
+};
+
 export const DietUI = {
     attachedImages: [],
 
@@ -58,7 +77,12 @@ export const DietUI = {
 
         // Inicjalizacja struktury UI (okno ustawień z poprzedniego renderu siedzi w <body>, patrz bindEvents)
         document.getElementById('diet-tdee-modal')?.remove();
+        // Ponowne rysowanie (zmiana kodu AI w Profilu) nie gubi opisu ani nie chowa dołączonych zdjęć.
+        const opis = document.getElementById('diet-context-input')?.value || '';
         DietUI.renderUI(dashboard);
+        const pole = document.getElementById('diet-context-input');
+        if (pole) pole.value = opis;
+        DietUI.renderImagePreviews();
 
         // Podpięcie zdarzeń przed wczytaniem danych: okno celu kcal (także z Profilu, DietUI.otworzCelKcal)
         // działa od razu, nawet gdy baza jeszcze się otwiera.
@@ -108,13 +132,15 @@ export const DietUI = {
                 <input type="file" id="diet-camera-input" accept="image/*" multiple hidden>
                 <div class="diet-dodaj-akcje">
                     <button type="button" id="diet-attach-btn" class="z-ghost">${ikona('camera', 18)}Zdjęcie</button>
-                    <button type="button" id="diet-analyze-btn" class="z-btn">${ikona('sparkles', 18)}Analizuj z AI</button>
+                    <button type="button" id="diet-analyze-btn" class="${aiDostepne() ? 'z-btn' : 'z-ghost'}">${ikona('sparkles', 18)}Analizuj z AI</button>
                 </div>
+                <button type="button" id="diet-manual-btn" class="${aiDostepne() ? 'z-ghost' : 'z-btn'} diet-dodaj-recznie">${ikona('plus', 18)}Dodaj posiłek</button>
                 <div id="diet-loading" class="diet-loading z-sub" role="status" hidden>
                     <span class="diet-spinner" aria-hidden="true"></span>
                     <span id="diet-loading-text">Edward analizuje...</span>
                 </div>
-                ${notkaAiHtml('diet-notka')}
+                ${aiDostepne() ? `${notkaAiHtml('diet-notka-dane', AI_DANE_DIETA)}
+                ${notkaAiHtml('diet-notka')}` : ''}
             </section>
 
             <!-- Dzisiejsze posiłki -->
@@ -206,6 +232,8 @@ export const DietUI = {
         if (analyzeBtn) {
             analyzeBtn.addEventListener('click', DietUI.handleAnalyze);
         }
+
+        document.getElementById('diet-manual-btn')?.addEventListener('click', DietUI.otworzRecznyPosilek);
 
         const configBtn = document.getElementById('diet-config-btn');
         const modal = document.getElementById('diet-tdee-modal');
@@ -658,7 +686,7 @@ export const DietUI = {
             
             const hint = document.createElement('span');
             hint.className = 'z-mut diet-zdjecia-ile';
-            hint.textContent = `Zdjęć: ${DietUI.attachedImages.length}/3`;
+            hint.textContent = `Zdjęć: ${DietUI.attachedImages.length}/${maxZdjec()}`;
             previewContainer.appendChild(hint);
         } else {
             previewContainer.hidden = true;
@@ -671,8 +699,8 @@ export const DietUI = {
         
         try {
             for (const file of files) {
-                if (DietUI.attachedImages.length >= 3) {
-                    alert('Możesz dodać maksymalnie 3 zdjęcia posiłku na raz.');
+                if (DietUI.attachedImages.length >= maxZdjec()) {
+                    alert(maxZdjec() === 1 ? 'Do posiłku możesz dodać jedno zdjęcie.' : 'Możesz dodać maksymalnie 3 zdjęcia posiłku na raz.');
                     break;
                 }
                 const base64 = await DietUI.resizeAndToBase64(file);
@@ -695,7 +723,123 @@ export const DietUI = {
         DietUI.renderImagePreviews();
     },
 
+    // Ręczny posiłek (decyzja właściciela 2026-12-22): nazwa z pola opisu, dołączone zdjęcie, kalorie i makro z klawiatury.
+    otworzRecznyPosilek: () => {
+        document.getElementById('diet-manual-overlay')?.remove();
+        const contextInput = document.getElementById('diet-context-input');
+        const skad = document.activeElement;
+        const modal = document.createElement('div');
+        modal.id = 'diet-manual-overlay';
+        modal.className = 'z-sheet-scrim diet-okno-scrim';
+        const pole = (id, etykieta) => `
+                    <div class="diet-okno-pole">
+                        <label class="z-lab" for="diet-manual-${id}">${etykieta}</label>
+                        <input type="text" inputmode="decimal" maxlength="7" id="diet-manual-${id}" class="z-in" autocomplete="off" placeholder="0" aria-describedby="diet-manual-blad">
+                    </div>`;
+        modal.innerHTML = `
+            <div class="z-sheet diet-okno" role="dialog" aria-modal="true" aria-labelledby="diet-manual-tytul">
+                <div class="z-sheet-grip" aria-hidden="true"></div>
+                <div class="z-sheet-head">
+                    <h3 id="diet-manual-tytul" class="z-hd diet-okno-tytul">Dodaj posiłek</h3>
+                </div>
+                <div class="diet-okno-fotki"></div>
+                <div class="diet-okno-pole">
+                    <label class="z-lab" for="diet-manual-nazwa">Nazwa</label>
+                    <input type="text" maxlength="200" id="diet-manual-nazwa" class="z-in" autocomplete="off" placeholder="np. owsianka z bananem" aria-describedby="diet-manual-blad">
+                </div>
+                ${pole('kcal', 'Kalorie (kcal)')}
+                <div class="diet-okno-makra">${pole('bialko', 'Białko (g)')}${pole('wegle', 'Węgle (g)')}${pole('tluszcze', 'Tłuszcze (g)')}
+                </div>
+                <p class="z-mut diet-okno-opis">Jeśli nie wpiszesz kalorii, policzymy je z makroskładników.</p>
+                <div id="diet-manual-blad" class="diet-okno-blad diet-manual-blad" role="alert" hidden></div>
+                <div class="diet-okno-akcje">
+                    <button type="button" id="diet-manual-cancel" class="z-ghost">Anuluj</button>
+                    <button type="button" id="diet-manual-save" class="z-btn">Zapisz posiłek</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const el = (id) => modal.querySelector(`#diet-manual-${id}`);
+        el('nazwa').value = contextInput ? contextInput.value.trim().slice(0, 200) : '';
+
+        const [zdjecie = null, ...nadmiar] = DietUI.attachedImages;
+        if (zdjecie) {
+            const img = document.createElement('img');
+            img.className = 'diet-okno-foto';
+            img.alt = 'Zdjęcie posiłku';
+            modal.querySelector('.diet-okno-fotki').append(img);
+            if (nadmiar.length) {
+                const info = document.createElement('p');
+                info.className = 'z-mut diet-okno-opis';
+                info.textContent = 'Przy posiłku zapisze się tylko pierwsze zdjęcie.';
+                modal.querySelector('.diet-okno-fotki').after(info);
+            }
+            MediaManager.getMediaUrl(zdjecie).then((url) => { if (url) img.src = url; });
+        }
+
+        const zamknij = () => {
+            modal.remove();
+            oddajFokus(skad, () => document.getElementById('diet-manual-btn'));
+        };
+        // Stuknięcie w tło nie kasuje wpisanych liczb: zamyka Anuluj, Escape albo zapis.
+        podepnijArkusz(modal, zamknij, { zasloneZamyka: false });
+        el('cancel').addEventListener('click', zamknij);
+        el(el('nazwa').value ? 'kcal' : 'nazwa').focus();
+
+        const pokazBlad = (tekst, pole) => {
+            el('blad').textContent = tekst;
+            el('blad').hidden = !tekst;
+            modal.querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
+            if (pole) {
+                pole.setAttribute('aria-invalid', 'true');
+                pole.focus();
+            }
+        };
+        el('save').addEventListener('click', async () => {
+            const nazwa = el('nazwa').value.trim();
+            if (!nazwa && !zdjecie) {
+                pokazBlad('Wpisz nazwę posiłku albo dodaj zdjęcie.', el('nazwa'));
+                return;
+            }
+            const w = {};
+            for (const p of POLA_POSILKU) {
+                w[p.id] = liczbaPosilku(el(p.id).value, p.max);
+                if (w[p.id] === null) {
+                    pokazBlad(`${p.nazwa}: wpisz liczbę od 0 do ${p.max}.`, el(p.id));
+                    return;
+                }
+            }
+            const kcal = el('kcal').value.trim() ? w.kcal : w.bialko * 4 + w.wegle * 4 + w.tluszcze * 9;
+            pokazBlad('');
+            el('save').disabled = true;
+            try {
+                await DatabaseManager.addDietLog({
+                    date: localDateStr(),
+                    meal_type: 'Inny',
+                    food_name: nazwa || 'Posiłek',
+                    calories: kcal,
+                    protein: w.bialko,
+                    carbs: w.wegle,
+                    fat: w.tluszcze,
+                    thumbnail: zdjecie
+                });
+            } catch (e) {
+                console.error(e);
+                el('save').disabled = false;
+                pokazBlad('Nie udało się zapisać posiłku. Spróbuj ponownie.');
+                return;
+            }
+            nadmiar.forEach((id) => MediaManager.deleteMedia(id)); // przy posiłku zostaje jedno zdjęcie
+            if (contextInput) contextInput.value = '';
+            DietUI.attachedImages = [];
+            DietUI.renderImagePreviews();
+            zamknij();
+            DietUI.loadTodayData();
+        });
+    },
+
     handleAnalyze: async () => {
+        if (!wymagajAi(AI_WYLACZONE_DIETA)) return;
         if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
             window.PremiumUI.showPremiumPaywall();
             return;

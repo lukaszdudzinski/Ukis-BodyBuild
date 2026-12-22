@@ -10,7 +10,7 @@ export default {
     sciezka: 'Menu → kafelki „Pomiary”, „Analiza” i „Analizy AI”',
     wstep: [
         { typ: 'akapit', tekst: 'Postępy śledzisz na trzech ekranach dostępnych z Menu: **Pomiary** (waga, obwody i zdjęcia sylwetki), **Analiza** (wykresy siły, sylwetki i regeneracji) oraz **Analizy AI** (raporty przygotowane przez trenera Edwarda).' },
-        { typ: 'akapit', tekst: 'Ekrany **Pomiary** i **Analiza** działają w pełni bez internetu i bez wersji PRO. Wersja PRO (albo 7-dniowy okres próbny liczony od pierwszego uruchomienia aplikacji) jest potrzebna dopiero do generowania nowych raportów w **Analizy AI**.' }
+        { typ: 'akapit', tekst: 'Ekrany **Pomiary** i **Analiza** działają w pełni bez internetu i bez wersji PRO. Wersja PRO (albo 7-dniowy okres próbny liczony od pierwszego uruchomienia aplikacji) jest potrzebna dopiero do generowania nowych raportów w **Analizy AI**. W wersji testowej tworzenie raportów jest wyłączone.' }
     ],
     sekcje: [
         {
@@ -129,6 +129,7 @@ export default {
             id: 'analizy-ai',
             tytul: 'Analizy AI (PRO)',
             bloki: [
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**W wersji testowej wsparcie AI jest wyłączone.** Nowych raportów na razie nie utworzysz, ale zapisane wcześniej możesz czytać. Opis poniżej dotyczy działającego AI.' },
                 { typ: 'akapit', tekst: 'Na górze ekranu **Analizy AI** widać dwa kafelki: **7 dni — Analiza tygodniowa** i **30 dni — Analiza miesięczna**, a pod nimi **Historia analiz** pogrupowana według roku i miesiąca.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Na ekranie Menu dotknij kafelka **Analizy AI** (z plakietką PRO).', obraz: { plik: 'pomiary-09-ai-ekran.webp', opis: 'Ekran Analizy AI PRO z kafelkami 7 dni i 30 dni oraz sekcją Historia analiz z przyciskami Czytaj i Usuń', podpis: 'Ekran Analizy AI i historia raportów' } },
@@ -156,7 +157,7 @@ export default {
                     { tekst: 'Wpisz albo zatwierdź nazwę nowego planu. Aplikacja przeniesie z raportu ćwiczenia z seriami, powtórzeniami i ciężarem (gdy w raporcie nie ma listy ćwiczeń, zobaczysz komunikat). Zapisany szablon przejrzyj i popraw w zakładce Trening. Zanim zaczniesz, skonsultuj plan z profesjonalnym trenerem.' },
                     { tekst: 'Żeby zapisać treść raportu jako plik tekstowy, dotknij **Raport TXT**; żeby wyjść z czytnika, dotknij **Wróć do aplikacji**.' }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła przez serwer aplikacji w Cloudflare do Google Gemini szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła przez serwer aplikacji w Cloudflare do Google Gemini szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Imię, nazwisko, dane kontaktowe, zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
             ]
         }
     ],

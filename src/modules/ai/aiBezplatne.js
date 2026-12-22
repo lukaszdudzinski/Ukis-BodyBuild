@@ -4,6 +4,7 @@
 // Funkcje AI korzystają z darmowego modelu Google Gemini z dziennym limitem, więc w aplikacji są:
 // notka przy każdym miejscu z AI, wspólny komunikat wyczerpanego limitu i okno na starcie z polem „Nie pokazuj więcej”.
 import { ikona } from '../wyglad/ikony.js';
+import { kodAi, aiDostepne, NAGLOWEK_KODU } from './aiWylaczone.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Ostatni dzień okresu bezpłatnego (włącznie).
@@ -12,6 +13,10 @@ export const BEZPLATNIE_DO_ETYKIETA = 'Bezpłatnie do 31.01.2027';
 
 // Notka przy funkcjach AI (okno zgody, czat z Edwardem, Analizy AI, Dieta).
 export const AI_INFO_BEZPLATNE = 'Funkcje AI działają na bezpłatnym modelu Google Gemini. Przy dużym ruchu mogą chwilowo nie działać — spróbuj wtedy ponownie później.';
+
+// Co analizuje AI i czego nie wysyłamy: na ekranach Dieta i Analizy AI (właściciel 2026-12-22). Pełny opis: okno zgody.
+export const AI_DANE_DIETA = 'Opis i zdjęcie posiłku analizuje model AI Google Gemini, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
+export const AI_DANE_ANALIZY = 'Twoje treningi, dietę i pomiary analizuje model AI Google Gemini, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
 
 // Wspólny komunikat wyczerpanego dziennego limitu (czat, Analizy AI, Dieta).
 export const AI_LIMIT_WYCZERPANY = 'Na dziś wyczerpał się bezpłatny limit zapytań do AI. Aplikacja jest na razie bezpłatna i korzysta z darmowego modelu Google Gemini, dlatego takie przerwy mogą się zdarzać. Spróbuj ponownie jutro.';
@@ -63,7 +68,12 @@ export function identyfikatorUrzadzenia(storage = localStorage) {
 
 // Nagłówki każdego zapytania do serwera AI (czat, Analizy AI, Dieta).
 export function naglowkiAi() {
-    return { 'Content-Type': 'application/json', [NAGLOWEK_URZADZENIA]: identyfikatorUrzadzenia() };
+    const kod = kodAi();
+    return {
+        'Content-Type': 'application/json',
+        [NAGLOWEK_URZADZENIA]: identyfikatorUrzadzenia(),
+        ...(kod ? { [NAGLOWEK_KODU]: encodeURIComponent(kod) } : {}) // nagłówek przyjmuje tylko ASCII
+    };
 }
 
 // Okno na starcie: pokazuje się przy każdym uruchomieniu w okresie bezpłatnym, dopóki użytkownik nie zaznaczy
@@ -75,19 +85,24 @@ export const INFO_AI_TRESC = 'Uki BodyBuild jest bezpłatna do końca stycznia 2
     + 'wtedy trener Edward, Analizy AI oraz liczenie kalorii i makroskładników posiłków w Diecie mogą chwilowo nie działać. '
     + 'Każdy telefon może wysłać do AI 20 zapytań dziennie. '
     + 'Reszta aplikacji działa normalnie.';
+// Wersja testowa z wyłączonym AI (aiWylaczone.js).
+export const INFO_AI_TRESC_WYLACZONE = 'Uki BodyBuild jest bezpłatna do końca stycznia 2027. '
+    + 'W tej wersji testowej wsparcie AI jest wyłączone: nie działa czat z trenerem Edwardem, tworzenie Analiz AI '
+    + 'ani liczenie kalorii ze zdjęć. Posiłki zapiszesz ręcznie, także ze zdjęciem. '
+    + 'Reszta aplikacji działa normalnie.';
 export const INFO_AI_NIE_POKAZUJ = 'Nie pokazuj więcej';
 export const INFO_AI_ID = 'info-ai-bezplatne';
 
 // Okna startowe i okno zgody na AI: okno informacji czeka, aż żadnego z nich nie będzie widać.
-const INNE_OKNA = ['onboarding-modal', 'komunikat-klasyczny', 'premium-paywall-modal', 'ai-zgoda'];
+const INNE_OKNA = ['onboarding-modal', 'komunikat-klasyczny', 'premium-paywall-modal', 'ai-zgoda', 'ai-wylaczone'];
 
 export function wOkresieBezplatnym(now = new Date()) {
     return localDateStr(now) <= BEZPLATNIE_DO;
 }
 
 // Notka HTML (mały szary tekst z ikoną Lucide „info”). `klasa`: dodatkowa klasa miejsca.
-export function notkaAiHtml(klasa = '') {
-    return `<p class="z-mut ai-notka${klasa ? ` ${klasa}` : ''}">${ikona('info', 14)}<span>${AI_INFO_BEZPLATNE}</span></p>`;
+export function notkaAiHtml(klasa = '', tekst = AI_INFO_BEZPLATNE) {
+    return `<p class="z-mut ai-notka${klasa ? ` ${klasa}` : ''}">${ikona('info', 14)}<span>${tekst}</span></p>`;
 }
 
 const czytaj = (storage, k) => {
@@ -173,7 +188,7 @@ export function pokazOknoInfo(storage = localStorage) {
     const tresc = document.createElement('p');
     tresc.className = 'komunikat-tresc';
     tresc.id = `${INFO_AI_ID}-tresc`;
-    tresc.textContent = INFO_AI_TRESC;
+    tresc.textContent = aiDostepne(storage) ? INFO_AI_TRESC : INFO_AI_TRESC_WYLACZONE;
 
     const pole = document.createElement('label');
     pole.className = 'z-check info-ai-pole';

@@ -1,6 +1,7 @@
 import { readBodyProfile, normalizeDietGoal } from '../diet/kcalGoal.js';
 import { celeDiety, splaszcz } from './edwardDane.js';
 import { assertAiConsent } from './aiConsent.js';
+import { assertAiDostepne, wylaczoneZOdpowiedzi } from './aiWylaczone.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
@@ -91,6 +92,7 @@ function cwiczeniaZListy(linie) {
 
 export const AiAnalyticsEngine = {
     generate: async (days, params = {}) => {
+        assertAiDostepne();
         assertAiConsent();
         if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
             window.PremiumUI.showPremiumPaywall();
@@ -257,6 +259,8 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
 
         if (!response.ok) {
             const errText = await response.text();
+            const wylaczone = wylaczoneZOdpowiedzi(errText);
+            if (wylaczone) throw Object.assign(new Error(wylaczone), { dlaUzytkownika: true });
             // Dzienny limit tego telefonu (serwer: 429 limit-telefonu): sam komunikat, bez „Błąd generowania analizy”.
             const limitTelefonu = limitTelefonuZOdpowiedzi(errText);
             if (limitTelefonu) throw Object.assign(new Error(limitTelefonu), { dlaUzytkownika: true });

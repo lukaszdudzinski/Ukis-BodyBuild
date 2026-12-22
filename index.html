@@ -26,7 +26,7 @@
     <!-- Jeden theme-color: tlo.js ustawia go na --ukis-surface bieżącego motywu -->
     <meta name="theme-color" content="#070707">
     <meta name="copyright" content="© 2026 Łukasz Dudziński — Uki BodyBuild. Wszelkie prawa zastrzeżone (zob. LICENSE).">
-    <meta name="app-version" content="v2026.12.22.01">
+    <meta name="app-version" content="v2026.12.22.02">
     <title>Uki's BodyBuild</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -87,7 +87,7 @@
 
             <section class="lp-hero">
                 <div class="lp-hero-tekst">
-                    <p class="lp-eyebrow"><span class="lp-kropka" aria-hidden="true"></span>Trening · Dieta · Analiza · Trener AI</p>
+                    <p class="lp-eyebrow"><span class="lp-kropka" aria-hidden="true"></span>Trening · Dieta · Analiza</p>
                     <h1 class="lp-h1">Dźwigaj<br>i <em>rośnij.</em></h1>
                     <p class="lp-lead">Mój cel: pomóc Ci wrócić do formy i być sprawnym na lata. Uki BodyBuild pomaga go dowieźć: zapisujesz trening i dietę, a postępy widzisz na wykresach.</p>
                     <div class="lp-cta">
@@ -117,7 +117,7 @@
                 <div class="lp-sekcja-head">
                     <p class="lp-nadtytul">Zobacz aplikację</p>
                     <h2 id="lp-ekrany-tytul" class="lp-h2">Wszystko, czego potrzebujesz na siłowni</h2>
-                    <p class="lp-opis">Trening, dieta i analiza sylwetki w jednym miejscu — z trenerem Edwardem AI pod ręką.</p>
+                    <p class="lp-opis">Trening, dieta i analiza sylwetki w jednym miejscu.</p>
                 </div>
                 <ul class="lp-galeria" tabindex="0" aria-label="Ekrany aplikacji">
                     <li class="z-card lp-slajd">
@@ -130,9 +130,9 @@
                     </li>
                     <li class="z-card lp-slajd">
                         <div class="lp-slajd-tekst">
-                            <span class="lp-ikona" aria-hidden="true"><svg class="lp-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></span>
-                            <h3>Trener Edward AI</h3>
-                            <p>Zrób zdjęcie talerza albo opisz posiłek, a Edward policzy kalorie i makro. Podsumuje też Twój progres treningowy.</p>
+                            <span class="lp-ikona" aria-hidden="true"><svg class="lp-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span>
+                            <h3>Dieta i makro</h3>
+                            <p>Zapisz posiłek, także ze zdjęciem, i zobacz kalorie oraz makro na tle dziennego celu.</p>
                         </div>
                         <div class="lp-slajd-ekran"><figure class="lp-tel"><img src="img/landing/dieta.webp" width="600" height="1298" loading="lazy" alt="Ekran diety: zjedzone kalorie na tle dziennego celu, białko, węgle i tłuszcze oraz lista dzisiejszych posiłków"></figure></div>
                     </li>
@@ -600,6 +600,9 @@
                                 <label class="z-lab" for="diet-worker-url">Adres serwera AI</label>
                                 <input type="url" id="diet-worker-url" class="z-in" placeholder="https://uki-dieta...workers.dev" autocomplete="off">
                                 <p class="z-mut profil-opis">Serwer w Cloudflare przekazuje pytania do sztucznej inteligencji Google Gemini (czat z Edwardem, Analizy AI, kalorie ze zdjęć).</p>
+                                <label class="z-lab" for="ai-kod">Kod dostępu do AI</label>
+                                <input type="text" id="ai-kod" class="z-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64">
+                                <p class="z-mut profil-opis">W wersji testowej wsparcie AI jest wyłączone. Kod włącza je na tym telefonie.</p>
                                 <p class="z-lab" id="ai-zgoda-stan">Zgoda na funkcje AI</p>
                                 <p class="z-mut profil-opis" id="ai-zgoda-opis-profil"></p>
                                 <button type="button" class="z-ghost" id="ai-zgoda-wycofaj" hidden>Cofnij zgodę na AI</button>

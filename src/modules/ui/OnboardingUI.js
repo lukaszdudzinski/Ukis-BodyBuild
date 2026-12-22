@@ -1,4 +1,5 @@
 // wyglad: zar
+import { aiDostepne } from '../ai/aiWylaczone.js';
 import { avatarDataUri, resolveGender, loadAvatarChoice } from './defaultAvatar.js';
 
 export const OnboardingUI = {
@@ -103,7 +104,9 @@ export const OnboardingUI = {
             if (tabId === 'diet-dashboard' && !localStorage.getItem('tutorial_context_diet')) {
                 localStorage.setItem('tutorial_context_diet', 'true');
                 if (window.ChatUI) {
-                    window.ChatUI.showContextualBubble("To jest Dieta. Posiłek możesz dodać także ze zdjęcia — sztuczna inteligencja oszacuje kalorie i makroskładniki.", true);
+                    window.ChatUI.showContextualBubble(aiDostepne()
+                        ? "To jest Dieta. Posiłek możesz dodać także ze zdjęcia — sztuczna inteligencja oszacuje kalorie i makroskładniki."
+                        : "To jest Dieta. Wpisz, co jadłeś, dodaj zdjęcie, jeśli chcesz, i dotknij „Dodaj posiłek”.", true);
                 }
             } else if (tabId === 'nav-training' || tabId === 'training-dashboard') {
                 if (!localStorage.getItem('tutorial_context_training')) {

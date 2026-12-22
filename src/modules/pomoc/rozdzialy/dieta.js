@@ -5,11 +5,11 @@ const zrzut = (plik, opis, podpis) => ({ typ: 'obraz', obraz: { plik, opis, ...(
 export default {
     id: 'dieta',
     tytul: 'Dieta',
-    opis: 'Cel kaloryczny, makroskładniki, posiłki z AI i historia 30 dni',
+    opis: 'Cel kaloryczny, makroskładniki, posiłki i historia 30 dni',
     ikona: 'utensils',
     sciezka: 'Menu → kafelek „Dieta”',
     wstep: [
-        { typ: 'akapit', tekst: 'Ekran **Dieta** pokazuje, ile kalorii i makroskładników zjadłeś dzisiaj oraz jak blisko jesteś swojego dziennego celu. Posiłki rozpoznaje sztuczna inteligencja z opisu albo ze zdjęcia.' },
+        { typ: 'akapit', tekst: 'Ekran **Dieta** pokazuje, ile kalorii i makroskładników zjadłeś dzisiaj oraz jak blisko jesteś swojego dziennego celu. Posiłek zapisujesz ręcznie, także ze zdjęciem.' },
         { typ: 'akapit', tekst: 'Cel kalorii i makro aplikacja wylicza sama z Twoich pomiarów. Możesz go też wpisać ręcznie.' }
     ],
     sekcje: [
@@ -67,10 +67,26 @@ export default {
             ]
         },
         {
+            id: 'dodaj-recznie',
+            tytul: 'Dodaj posiłek',
+            bloki: [
+                { typ: 'akapit', tekst: 'Posiłki dodaje się w karcie **Co dzisiaj jadłeś?**. Zapis działa bez internetu.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Wpisz lub podyktuj, co zjadłeś. Opis stanie się nazwą posiłku.' },
+                    { tekst: 'Jeśli chcesz, dotknij **Zdjęcie** i dodaj zdjęcie posiłku.' },
+                    { tekst: 'Dotknij **Dodaj posiłek**.' },
+                    { tekst: 'Wpisz **Kalorie**, **Białko**, **Węgle** i **Tłuszcze**, np. z etykiety. Bez wpisanych kalorii aplikacja policzy je z makroskładników.' },
+                    { tekst: 'Dotknij **Zapisz posiłek**. Wpis pojawi się na liście i w sumie dnia.' }
+                ] },
+                { typ: 'akapit', tekst: 'Wystarczy sama nazwa albo samo zdjęcie. Posiłek bez liczb zapisze się z wartością 0 kcal.' }
+            ]
+        },
+        {
             id: 'dodaj-ai',
             tytul: 'Dodaj posiłek przez AI',
             bloki: [
-                { typ: 'akapit', tekst: 'Posiłki dodaje się w karcie **Co dzisiaj jadłeś?**. Wystarczy opis słowami, samo zdjęcie albo jedno i drugie naraz.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**W wersji testowej wsparcie AI jest wyłączone.** Przycisk **Analizuj z AI** pokaże tylko tę informację. Posiłek zapisz przyciskiem **Dodaj posiłek**. Opis poniżej dotyczy działającego AI.' },
+                { typ: 'akapit', tekst: 'AI liczy posiłek z karty **Co dzisiaj jadłeś?**. Wystarczy opis słowami, samo zdjęcie albo jedno i drugie naraz.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij pola **Napisz lub podyktuj…** i wpisz, co zjadłeś, np. „150 g piersi z kurczaka, 80 g ryżu i brokuły”. Możesz też użyć mikrofonu na klawiaturze telefonu.' },
                     { tekst: 'Opcjonalnie dotknij **Zdjęcie** i wybierz z aparatu lub galerii do 3 zdjęć posiłku. Pod polem pojawią się miniatury z licznikiem, np. „Zdjęć: 1/3”.' },
@@ -90,7 +106,7 @@ export default {
                     { tekst: 'Przeczytaj informację w oknie **Funkcje AI**.' },
                     { tekst: 'Dotknij **Zgadzam się**, żeby uruchomić analizę, albo **Nie teraz**, jeśli nie chcesz niczego wysyłać.', obraz: { plik: 'dieta-06-zgoda.webp', opis: 'Okno Funkcje AI z opisem przesyłania danych do Google Gemini oraz przyciskami Nie teraz i Zgadzam się', podpis: 'Jednorazowa zgoda na funkcje AI' } }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Opis posiłku i dołączone zdjęcia są wysyłane przez serwer aplikacji w Cloudflare do Google Gemini. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Bez Twojej zgody nic nie opuszcza telefonu. Zgodę możesz cofnąć w **Profil → Zaawansowane → Cofnij zgodę na AI**.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Opis posiłku i dołączone zdjęcia są wysyłane przez serwer aplikacji w Cloudflare do Google Gemini. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych. Nie wpisuj ich w opisie posiłku. Bez Twojej zgody nic nie opuszcza telefonu. Zgodę możesz cofnąć w **Profil → Zaawansowane → Cofnij zgodę na AI**.' }
             ]
         },
         {
@@ -135,7 +151,7 @@ export default {
         }
     ],
     pytania: [
-        { p: 'Czy mogę dodać nowy posiłek bez internetu albo bez wersji PRO?', o: 'Dodanie nowego posiłku korzysta z **Analizuj z AI**, więc wymaga internetu oraz 7-dniowego okresu próbnego (liczonego od pierwszego uruchomienia aplikacji) albo wersji PRO. Bez sieci możesz przeglądać zapisane posiłki, klonować dzisiejszy posiłek i zmieniać cel kaloryczny.' },
+        { p: 'Czy mogę dodać nowy posiłek bez internetu albo bez wersji PRO?', o: 'Tak. Dotknij **Dodaj posiłek** i wpisz nazwę, kalorie i makroskładniki. Internetu wymaga tylko **Analizuj z AI**.' },
         { p: 'Dlaczego mój cel to 2000 kcal bez żadnej ikony?', o: 'W Pomiarach nie ma jeszcze zapisanej wagi. Dodaj wagę i wzrost w kafelku **Pomiary**, a aplikacja wyliczy Twój cel automatycznie.' },
         { p: 'Zmieniłem wagę w Pomiarach, ale cel kalorii w Diecie się nie zmienił.', o: 'Masz ustawiony cel ręczny (przy celu widać ikonę dłoni). Dotknij koła zębatego w prawym górnym rogu ekranu Dieta, wybierz **Przywróć wyliczony**, a potem **Zapisz ustawienia**.' },
         { p: 'AI policzyło za dużo albo za mało kalorii. Co zrobić?', o: 'W oknie **Potwierdź posiłek** popraw liczbę w polu **Kalorie** przed zapisem. Przy opisie posiłku pomaga podanie gramatury albo liczby sztuk (np. „2 jajka, 50 g chleba żytniego”).' },

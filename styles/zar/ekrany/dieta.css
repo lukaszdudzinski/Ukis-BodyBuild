@@ -161,8 +161,13 @@
     flex: 1.4 1 0;
 }
 
-#diet-dashboard .diet-dodaj-akcje svg {
+#diet-dashboard .diet-dodaj-akcje svg,
+#diet-dashboard .diet-dodaj-recznie svg {
     flex: none;
+}
+
+#diet-dashboard .diet-dodaj-recznie {
+    width: 100%;
 }
 
 #diet-dashboard [hidden] {
@@ -616,6 +621,18 @@
 
 .diet-okno-akcje > * {
     flex: 1 1 0;
+}
+
+/* ---------- Ręczny posiłek ---------- */
+.diet-okno-makra .diet-okno-pole {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    margin-bottom: 0;
+}
+
+.diet-manual-blad {
+    margin: 0 0 14px;
 }
 
 /* ---------- Posiłki z dnia ---------- */

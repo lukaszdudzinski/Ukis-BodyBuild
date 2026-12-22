@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.22.02",
+    "date": "2026-12-22",
+    "changes": [
+      "🍽️ Posiłek zapiszesz teraz ręcznie: nazwa, kalorie, makro i zdjęcie, także bez internetu. W wersji testowej wsparcie AI jest wyłączone, więc nic nie trafia do sztucznej inteligencji."
+    ]
+  },
+  {
     "version": "v2026.12.22.01",
     "date": "2026-12-22",
     "changes": [

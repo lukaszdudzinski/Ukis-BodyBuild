@@ -1,3 +1,4 @@
+import { wymagajAi, AI_WYLACZONE_ANALIZY } from './modules/ai/aiWylaczone.js';
 import { AppUI, APP_VERSION } from './modules/ui/AppUI.js';
 import { MeasurementsUI } from './modules/ui/MeasurementsUI.js';
 import { TrainingUI } from './modules/ui/TrainingUI.js';
@@ -128,6 +129,10 @@ const initApp = () => {
     DiagnosticsUI.init();
     NumpadUI.init();
     BackupUI.init();
+
+    // Kafel „Analizy AI” przy wyłączonym AI (aiWylaczone.js): komunikat nad ekranem z zapisanymi analizami.
+    // Faza przechwytywania: okno jest, zanim zmieni się zakładka, więc pytanie o płeć nie wyskoczy razem z nim.
+    document.querySelector('.z-menu-kafel[data-sekcja="ai"]')?.addEventListener('click', () => wymagajAi(AI_WYLACZONE_ANALIZY), true);
 
     // AI Analytics — renders on tab open
     document.addEventListener('tabChanged', (e) => {

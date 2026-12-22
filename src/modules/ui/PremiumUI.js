@@ -2,6 +2,7 @@
 import { ikona } from '../wyglad/ikony.js';
 import { hasTrainerLicenseSync } from '../trainer/trainerAccess.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+import { aiDostepne, AI_WYLACZONE } from '../ai/aiWylaczone.js';
 import { wOkresieBezplatnym, BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
 
 export const PremiumUI = {
@@ -164,7 +165,7 @@ export const PremiumUI = {
                     ${ikona('check', 24)}
                     <div class="pro-stan-txt">
                         <div class="pro-stan-tyt">${BEZPLATNIE_DO_ETYKIETA}</div>
-                        <div class="z-sub">Funkcje AI są dostępne dla wszystkich.</div>
+                        <div class="z-sub">${aiDostepne() ? 'Funkcje AI są dostępne dla wszystkich.' : AI_WYLACZONE}</div>
                     </div>
                 </div>
             `;
@@ -174,7 +175,7 @@ export const PremiumUI = {
                     ${ikona('check', 24)}
                     <div class="pro-stan-txt">
                         <div class="pro-stan-tyt">Wersja PRO aktywna</div>
-                        <div class="z-sub">Wszystkie funkcje AI odblokowane. Dziękujemy!</div>
+                        <div class="z-sub">${aiDostepne() ? 'Wszystkie funkcje AI odblokowane. Dziękujemy!' : `${AI_WYLACZONE} Dziękujemy za wsparcie!`}</div>
                     </div>
                 </div>
             `;

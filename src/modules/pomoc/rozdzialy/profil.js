@@ -105,6 +105,7 @@ export default {
                 { typ: 'kroki', kroki: [
                     { tekst: 'Na dole Profilu dotknij wiersza **Zaawansowane**, żeby go rozwinąć.', obraz: { plik: 'profil-05-pomoc-zaaw.webp', opis: 'Sekcja Pomoc oraz rozwinięta sekcja Zaawansowane z adresem serwera AI i zaznaczonym przyciskiem Cofnij zgodę na AI', podpis: 'Pomoc i ustawienia zaawansowane' } },
                     { tekst: 'Żeby wycofać zgodę na wysyłanie danych do Google Gemini, dotknij **Cofnij zgodę na AI**. Cofnięcie działa od razu — przed kolejnym zapytaniem aplikacja zapyta o zgodę ponownie.' },
+                    { tekst: 'Pole **Kod dostępu do AI** zostaw puste. W wersji testowej wsparcie AI jest wyłączone, a kod włącza je tylko na wybranych telefonach.' },
                     { tekst: 'Pole **Adres serwera AI** zostaw puste, żeby aplikacja używała domyślnego serwera w Cloudflare; wpisz adres tylko wtedy, gdy korzystasz z własnego serwera.' }
                 ] },
                 { typ: 'akapit', tekst: 'Na samym dole ekranu Profil widać aktualny wariant i numer wersji aplikacji.' }

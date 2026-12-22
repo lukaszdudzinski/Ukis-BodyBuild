@@ -92,6 +92,7 @@
         // Identyfikator telefonu do dziennego limitu AI (src/modules/ai/aiBezplatne.js): reset pamięci podręcznej
         // nie daje nowego limitu.
         'ukis.bodybuild.ai.urzadzenie',
+        'ukis.bodybuild.ai.kod',
         // Chwilowa flaga „Usuń wszystkie moje dane” (src/modules/db/usunWszystkieDane.js), znika po przeładowaniu.
         'ukis.bodybuild.usun-wszystko'
     ];

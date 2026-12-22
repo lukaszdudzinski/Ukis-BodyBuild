@@ -1,4 +1,5 @@
 // wyglad: zar
+import { kodAi, zapiszKodAi } from '../ai/aiWylaczone.js';
 import { hasAiConsent, hasOldAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
 import { BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
@@ -272,6 +273,17 @@ export const SettingsUI = {
             withdrawAiConsent();
             SettingsUI.renderAiConsent();
         });
+        // Kod dostępu do AI w wersji testowej (aiWylaczone.js); po zmianie Dieta rysuje się od nowa (przyciski i notki).
+        const kodInput = document.getElementById('ai-kod');
+        if (kodInput) {
+            kodInput.value = kodAi();
+            kodInput.addEventListener('change', () => {
+                zapiszKodAi(kodInput.value);
+                kodInput.value = kodAi();
+                PremiumUI.renderPremiumBanner();
+                if (window.DietUI) window.DietUI.init();
+            });
+        }
         const workerUrlInput = document.getElementById('diet-worker-url');
 
         if (workerUrlInput) {

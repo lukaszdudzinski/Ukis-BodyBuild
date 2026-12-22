@@ -106,7 +106,7 @@ export default {
         { p: 'Otwieram adres i znowu widzę stronę z instrukcją, a nie aplikację.', o: 'Otworzyłeś adres w przeglądarce. Strona z instrukcją pokazuje się tylko tam. Aplikację uruchamiaj z ikony na ekranie telefonu.' },
         { p: 'Na iPhonie nie widzę „Do ekranu głównego”.', o: 'Sprawdź, czy jesteś w Safari. Po **Udostępnij** dotknij **Pokaż więcej** i przewiń listę w dół. Jeśli używasz innej przeglądarki, skopiuj adres i otwórz go w Safari.' },
         { p: 'Na Androidzie w menu nie ma „Zainstaluj aplikację”.', o: 'Wybierz **Dodaj do ekranu głównego**, a potem **Zainstaluj**. Jeśli aplikacja jest już zainstalowana, Chrome może nie pokazać tej pozycji. Poszukaj ikony na ekranie głównym albo na liście aplikacji. Jeśli używasz innej przeglądarki, otwórz adres w Chrome.' },
-        { p: 'Czy potrzebuję internetu?', o: 'Do instalacji i aktualizacji tak. Trening, dietę i pomiary zapiszesz bez internetu. Internet jest potrzebny do funkcji AI, np. do rozpoznawania posiłku ze zdjęcia.' },
+        { p: 'Czy potrzebuję internetu?', o: 'Do instalacji i aktualizacji tak. Trening, dietę i pomiary zapiszesz bez internetu. Internetu wymagają tylko funkcje AI, które w wersji testowej są wyłączone.' },
         { p: 'Mam kilka telefonów. Czy dane same się przeniosą?', o: 'Nie. Każdy telefon ma swoje dane. Przenosisz je kopią zapasową (punkt 6).' }
     ]
 };

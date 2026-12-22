@@ -4,7 +4,8 @@ import { AiAnalyticsEngine, ANALIZA_ZASTRZEZENIE, planZAnalizy, zakresAnalizy } 
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
-import { notkaAiHtml, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
+import { notkaAiHtml, AI_DANE_ANALIZY, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
+import { aiDostepne, wymagajAi, AI_WYLACZONE, AI_WYLACZONE_ANALIZY } from '../ai/aiWylaczone.js';
 import { confirmSexThen } from '../body/sexConfirm.js';
 
 // Encje HTML dla tekstów wstawianych przez innerHTML (treść analizy pochodzi z AI).
@@ -57,7 +58,10 @@ export const AiAnalyticsUI = {
                         <span class="ai-kafel-akcja">Zrób analizę</span>
                     </button>
                 </div>
-                ${notkaAiHtml('ai-notka-ekran')}
+                ${aiDostepne()
+                    ? `${notkaAiHtml('ai-notka-dane', AI_DANE_ANALIZY)}
+                ${notkaAiHtml('ai-notka-ekran')}`
+                    : notkaAiHtml('ai-notka-ekran', `${AI_WYLACZONE} ${AI_WYLACZONE_ANALIZY}`)}
                 <div id="ai-status-bar" class="z-card ai-status" role="status" style="display:none;">
                     Trener Edward analizuje Twoje dane. To może potrwać kilkanaście sekund.
                 </div>
@@ -73,6 +77,7 @@ export const AiAnalyticsUI = {
         `;
 
         const wymagajPro = (dni) => () => {
+            if (!wymagajAi(AI_WYLACZONE_ANALIZY)) return;
             if (window.PremiumUI && !window.PremiumUI.checkPremium()) {
                 window.PremiumUI.showPremiumPaywall();
                 return;
@@ -257,6 +262,7 @@ export const AiAnalyticsUI = {
     },
 
     generateAnalysis: async (days, params = {}) => {
+        if (!wymagajAi(AI_WYLACZONE_ANALIZY)) return;
         const statusBar = document.getElementById('ai-status-bar');
         const weeklyBtn = document.getElementById('ai-gen-weekly-btn');
         const monthlyBtn = document.getElementById('ai-gen-monthly-btn');
