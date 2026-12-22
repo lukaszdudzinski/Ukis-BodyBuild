@@ -1,9 +1,93 @@
-import { readBodyProfile } from '../diet/kcalGoal.js';
+import { readBodyProfile, normalizeDietGoal } from '../diet/kcalGoal.js';
+import { celeDiety, splaszcz } from './edwardDane.js';
 import { assertAiConsent } from './aiConsent.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+
+// Zastrzeżenie pod raportem i w pliku TXT (uwaga właściciela 22.12.2026). Stały tekst aplikacji, nie zależy od AI.
+export const ANALIZA_ZASTRZEZENIE = 'Proponowany plan to podpowiedź. Zanim zaczniesz, skonsultuj go z profesjonalnym trenerem. '
+    + 'Trafność analizy zależy od tego, czy regularnie i dokładnie zapisujesz w aplikacji treningi, posiłki i pomiary.';
+
+// Okres analizy: dokładnie `days` dni kalendarzowych razem z dzisiejszym (data lokalna telefonu).
+export function zakresAnalizy(days, now = new Date()) {
+    const start = new Date(now.getTime());
+    start.setDate(start.getDate() - (Math.max(1, days) - 1));
+    return { startStr: localDateStr(start), endStr: localDateStr(now) };
+}
+
+// Ćwiczenia treningu do polecenia. Superseria trzyma ćwiczenia w środku: rozkładamy ją i numerujemy, żeby AI widziało
+// nazwy i serie, a nie puste „Ćwiczenie”. Cardio nie ma serii, więc idzie z czasem w minutach.
+export function cwiczeniaDoAnalizy(exercises) {
+    let nr = 0;
+    return (Array.isArray(exercises) ? exercises : []).filter(Boolean).flatMap((pozycja) => {
+        const superseria = Array.isArray(pozycja.exercises) ? ++nr : null;
+        return splaszcz([pozycja]).map((e) => {
+            const serie = Array.isArray(e.sets) ? e.sets.filter(Boolean) : [];
+            const minuty = Math.round((Number(e.cardioSeconds) || 0) / 60) || Number(e.duration_minutes) || 0;
+            return {
+                nazwa: canonicalExerciseName(e.name) || 'Ćwiczenie', // dawna nazwa z katalogu jako nowa: jedno ćwiczenie w analizie
+                ...(superseria ? { superseria } : {}),
+                serie: serie.map(s => `${s.reps || 0} × ${s.weight || 0} kg`),
+                dropsety: serie.filter(s => s.type === 'dropset' || s.isDropset).length,
+                ...(minuty > 0 ? { czas_min: minuty } : {})
+            };
+        });
+    });
+}
+
+// Streszczenie poprzedniej analizy: jej podsumowanie (bez listy ćwiczeń), a gdy go nie ma — początek.
+export function streszczenieAnalizy(content, max = 500) {
+    const tekst = String(content ?? '');
+    const od = tekst.search(/podsumowanie i proponowany plan/i);
+    const fragment = od === -1 ? tekst : tekst.slice(od).replace(/^.*\n?/, '').split(/^#{1,6}\s.*proponowany plan/im)[0];
+    return (fragment.trim() || tekst).slice(0, max).trim();
+}
+
+// Lista ćwiczeń z sekcji „Proponowany plan treningowy” raportu → ćwiczenia szablonu. Bez listy zwraca [].
+// Szukamy od ostatniej wzmianki o planie wstecz (punkt 7 „Podsumowanie i proponowany plan” ma pod sobą wnioski, nie
+// ćwiczenia), aż znajdzie się lista: zdanie „Ten plan treningowy wykonuj…” pod listą nie może jej ukryć.
+export function planZAnalizy(content) {
+    const linie = String(content ?? '').split('\n').map((l) => l.trim());
+    const starty = linie.flatMap((l, i) => (/proponowany plan|plan treningowy/i.test(l) && !/^[-•]\s/.test(l) ? [i] : []));
+    for (const od of starty.length ? starty.reverse() : [-1]) {
+        const plan = cwiczeniaZListy(linie.slice(od + 1));
+        if (plan.length) return plan;
+    }
+    return [];
+}
+
+// Pozycje listy z liczbą serii → ćwiczenia z seriami, powtórzeniami i ciężarem.
+function cwiczeniaZListy(linie) {
+    const PUNKT = /^(?:[-*•]|\d+[.)])\s+/;
+    const SERIE = /(\d+)\s*(?:seri\w*|[x×]\s*\d)/i;
+    const wynik = [];
+    let nazwaWyzej = '';
+    for (const linia of linie) {
+        if (wynik.length && /^#{1,6}\s.*(uwag|wskaz|zalece|podsumow)/i.test(linia)) break;
+        if (!PUNKT.test(linia)) continue;
+        const tekst = linia.replace(PUNKT, '').replace(/\*\*/g, '').trim();
+        const serie = SERIE.exec(tekst);
+        if (!serie) { nazwaWyzej = tekst.replace(/:$/, '').trim(); continue; }
+        // Myślnik w środku nazwy (np. „Pull-up”) nie dzieli: rozdziela dopiero myślnik ze spacjami albo dwukropek.
+        const nazwa = tekst.slice(0, serie.index).split(/\s+[-–—]\s*|:/)[0].trim() || nazwaWyzej;
+        if (nazwa.length < 3) continue;
+        const reszta = tekst.slice(serie.index);
+        const powt = /(\d+)\s*(?:[-–]\s*\d+)?\s*(?:powt|reps)/i.exec(reszta) || /[x×]\s*(\d+)/i.exec(reszta);
+        const kg = /(\d+(?:[.,]\d+)?)\s*kg/i.exec(reszta);
+        const ile = Math.min(10, Math.max(1, parseInt(serie[1], 10)));
+        wynik.push({
+            name: nazwa,
+            sets: Array.from({ length: ile }, () => ({
+                weight: kg ? parseFloat(kg[1].replace(',', '.')) : 0,
+                reps: powt ? parseInt(powt[1], 10) : 10,
+                isCompleted: false
+            }))
+        });
+    }
+    return wynik;
+}
 
 export const AiAnalyticsEngine = {
     generate: async (days, params = {}) => {
@@ -16,11 +100,7 @@ export const AiAnalyticsEngine = {
         const workerUrl = localStorage.getItem('dietWorkerUrl') || 'https://uki-dieta.lukasz-dudzinski.workers.dev';
         if (!workerUrl) throw new Error("Brak URL do API AI.");
 
-        const endDate = new Date();
-        const startDate = new Date();
-        startDate.setDate(endDate.getDate() - days);
-        const startStr = localDateStr(startDate);
-        const endStr = localDateStr(endDate);
+        const { startStr, endStr } = zakresAnalizy(days);
 
         // Pobierz dane
         const trainings = await window.DatabaseManager.getTrainings();
@@ -61,19 +141,34 @@ export const AiAnalyticsEngine = {
             };
         });
 
-        const activeDaysCount = Math.max(1, days);
+        // Średnia z dni, w których coś zapisano: dzień bez wpisów to brak danych, a nie 0 kcal (tak samo liczy czat Edwarda).
+        const dniZZapisem = new Set((dietLogs || []).map(l => l.date)).size;
+        const srednia = (suma) => (dniZZapisem ? Math.round(suma / dniZZapisem) : 'brak danych');
         const dietSummary = {
             liczba_zalogowanych_posilkow: dietLogs.length,
+            dni_z_zapisanymi_posilkami: dniZZapisem,
+            dni_w_okresie: days,
             suma_kalorie_kcal: totalKcal,
-            srednia_dzienna_kalorie_kcal: Math.round(totalKcal / activeDaysCount),
+            srednia_dzienna_kalorie_kcal: srednia(totalKcal),
             suma_bialko_g: Math.round(totalProtein),
-            srednia_dzienna_bialko_g: Math.round(totalProtein / activeDaysCount),
+            srednia_dzienna_bialko_g: srednia(totalProtein),
             suma_weglowodany_g: Math.round(totalCarbs),
-            srednia_dzienna_weglowodany_g: Math.round(totalCarbs / activeDaysCount),
+            srednia_dzienna_weglowodany_g: srednia(totalCarbs),
             suma_tluszcz_g: Math.round(totalFat),
-            srednia_dzienna_tluszcz_g: Math.round(totalFat / activeDaysCount),
+            srednia_dzienna_tluszcz_g: srednia(totalFat),
             posilki_szczegoly: detailedMeals
         };
+
+        // Cele z ekranu Dieta: analiza ocenia te same liczby, które użytkownik widzi w Diecie.
+        const profil = readBodyProfile();
+        const { kcal: celKcal, makro } = celeDiety(measurements, profil, normalizeDietGoal(cel), localStorage);
+        const celeDzienne = celKcal && makro ? {
+            kalorie_kcal: celKcal,
+            bialko_g: `${makro.protein.low}–${makro.protein.high}`,
+            weglowodany_g: makro.carbs === null ? 'brak danych' : makro.carbs,
+            tluszcz_g: makro.fat.target,
+            tluszcz_minimum_g: makro.fat.floor
+        } : 'BRAK DANYCH — bez wagi w Pomiarach aplikacja nie wylicza celów kalorii i makroskładników.';
 
         // Pobierz szablony planów
         let plans = "Brak utworzonych planów.";
@@ -104,16 +199,13 @@ export const AiAnalyticsEngine = {
                 data: t.date,
                 nazwa: t.name || 'Trening',
                 czas_sekundy: t.duration_seconds || 0,
-                cwiczenia: (t.exercises || []).map(e => ({
-                    nazwa: canonicalExerciseName(e.name) || 'Ćwiczenie', // dawna nazwa z katalogu jako nowa: jedno ćwiczenie w analizie
-                    serie: e.sets ? e.sets.map(s => `${s.reps || 0} × ${s.weight || 0} kg`) : [],
-                    dropsety: e.sets ? e.sets.filter(s => s.type === 'dropset' || s.isDropset).length : 0
-                }))
+                cwiczenia: cwiczeniaDoAnalizy(t.exercises)
             })),
             pelne_dane_diety_makroskladniki: dietSummary,
+            cele_dzienne_z_ekranu_dieta: celeDzienne,
             // 5 najnowszych pomiarów (od najstarszego z nich) oraz płeć, wiek, BF%, FFMI i WHR.
             // getMeasurements() zwraca od najnowszego, więc dawne .slice(-5) wysyłało 5 najstarszych.
-            ...aiBodyContext(measurements, readBodyProfile())
+            ...aiBodyContext(measurements, profil)
         };
 
         // Ton Edwarda (zlecenie 53, 2026-12-17): rzeczowo, uprzejmie, z empatią i wiarą w podopiecznego; bez emoji.
@@ -126,15 +218,16 @@ Oto pełne dane użytkownika z ostatnich ${days} dni w formacie JSON (w tym dok�
 ${JSON.stringify(userData, null, 2)}
 
 Jeśli użytkownik miał poprzednie analizy (historia z ostatnich tygodni), oto ich streszczenie. Odnieś się do nich, aby pokazać, czy kierunek jest właściwy:
-${recentAnalyses.map(a => `Data: ${a.date}, Konkluzja: ${a.content.substring(0, 200)}...`).join('\n')}
+${recentAnalyses.map(a => `Data: ${a.date}, podsumowanie: ${streszczenieAnalizy(a.content)}`).join('\n')}
 
 Twoja analiza w formacie Markdown musi obejmować kolejno wszystkie poniższe punkty:
 1. **Analiza objętości i tonażu**: Czy objętość i ciężary są dobrane do stażu (${staz})? Czy są oznaki przetrenowania?
 2. **Split i dobór ćwiczeń**: Oceń, jak partie mięśniowe są łączone w poszczególne dni.
-3. **Regeneracja (odstępy i sen) oraz nawodnienie**: Oceń odstępy między treningami i sen (${userData.sredni_sen_godziny}).
+3. **Regeneracja (odstępy i sen) oraz nawodnienie**: Oceń odstępy między treningami i sen (${userData.sredni_sen_godziny}). Aplikacja nie zapisuje ilości wypijanych płynów: nie oceniaj nawodnienia, podaj tylko jedną ogólną wskazówkę.
 4. **Odżywianie i makroskładniki a cel (${cel})**:
-   - Przeanalizuj zapisane kalorie oraz białko, węglowodany i tłuszcze (średnie dzienne: ${dietSummary.srednia_dzienna_kalorie_kcal} kcal, B: ${dietSummary.srednia_dzienna_bialko_g}g, W: ${dietSummary.srednia_dzienna_weglowodany_g}g, T: ${dietSummary.srednia_dzienna_tluszcz_g}g).
-   - Skomentuj ilość białka na kilogram masy ciała i proporcje makroskładników w kontekście celu (${cel}).
+   - Przeanalizuj zapisane kalorie oraz białko, węglowodany i tłuszcze (${dniZZapisem ? `posiłki zapisane w ${dniZZapisem} z ${days} dni; w tych dniach średnio ${dietSummary.srednia_dzienna_kalorie_kcal} kcal, B: ${dietSummary.srednia_dzienna_bialko_g} g, W: ${dietSummary.srednia_dzienna_weglowodany_g} g, T: ${dietSummary.srednia_dzienna_tluszcz_g} g` : 'brak zapisanych posiłków w tym okresie'}). Dni bez wpisów to brak danych, a nie dni bez jedzenia.
+   - Porównaj średnie z sekcją "cele_dzienne_z_ekranu_dieta" i podaj różnicę dla kalorii, białka, węglowodanów i tłuszczu. Nie proponuj innych celów niż te z aplikacji. Gdy celów brak, poproś o dodanie wagi i wzrostu w Pomiarach.
+   - Skomentuj ilość białka na kilogram masy ciała w kontekście celu (${cel}).
    - Zapytaj uprzejmie: "Czy dziennik posiłków był wprowadzany dokładnie, czy część posiłków nie została zapisana?". Wyjaśnij, że dokładność zapisu diety ma kluczowe znaczenie dla oceny.
    - Jeśli liczba zapisanych posiłków jest niska (${dietSummary.liczba_zalogowanych_posilkow}), zaznacz to i zachęć do regularnego zapisywania.
 5. **Pomiary ciała w czasie (trend)**:

@@ -1,12 +1,11 @@
 // wyglad: zar
 import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
-import { AiAnalyticsEngine } from '../ai/AiAnalyticsEngine.js';
+import { AiAnalyticsEngine, ANALIZA_ZASTRZEZENIE, planZAnalizy, zakresAnalizy } from '../ai/AiAnalyticsEngine.js';
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
 import { notkaAiHtml, AI_LIMIT_WYCZERPANY } from '../ai/aiBezplatne.js';
 import { confirmSexThen } from '../body/sexConfirm.js';
-import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Encje HTML dla tekstów wstawianych przez innerHTML (treść analizy pochodzi z AI).
 const esc = (s) => String(s ?? '')
@@ -43,16 +42,19 @@ export const AiAnalyticsUI = {
     render: async (container) => {
         container.innerHTML = `
             <div class="ai-ekran">
+                <p class="z-sub ai-kafle-opis">Wybierz okres, a Edward przygotuje analizę.</p>
                 <div class="ai-kafle">
                     <button type="button" id="ai-gen-weekly-btn" class="z-card z-hero ai-kafel">
                         <span class="ai-kafel-ikona">${ikona('sparkles', 22)}</span>
                         <span class="z-big">7 dni</span>
                         <span class="ai-kafel-nazwa">Analiza tygodniowa</span>
+                        <span class="ai-kafel-akcja">Zrób analizę</span>
                     </button>
                     <button type="button" id="ai-gen-monthly-btn" class="z-card ai-kafel">
                         <span class="ai-kafel-ikona z-hi">${ikona('line-chart', 22)}</span>
                         <span class="z-big">30 dni</span>
                         <span class="ai-kafel-nazwa">Analiza miesięczna</span>
+                        <span class="ai-kafel-akcja">Zrób analizę</span>
                     </button>
                 </div>
                 ${notkaAiHtml('ai-notka-ekran')}
@@ -262,11 +264,7 @@ export const AiAnalyticsUI = {
         // Walidacja — sprawdź czy są jakiekolwiek dane do analizy
         try {
             const allTrainings = await window.DatabaseManager.getTrainings();
-            const endDate = new Date();
-            const startDate = new Date();
-            startDate.setDate(endDate.getDate() - days);
-            const startStr = localDateStr(startDate);
-            const endStr = localDateStr(endDate);
+            const { startStr, endStr } = zakresAnalizy(days);
             const recentTrainings = (allTrainings || []).filter(t => t.date >= startStr && t.date <= endStr);
 
             if (recentTrainings.length === 0) {
@@ -377,6 +375,7 @@ export const AiAnalyticsUI = {
                 <div class="z-card ai-tresc">
                     ${parsedContent}
                 </div>
+                <p class="z-card z-sub ai-zastrzezenie">${ANALIZA_ZASTRZEZENIE}</p>
                 <p class="z-mut ai-dopisek">${AI_DOPISEK}</p>
                 <div class="ai-czytnik-dol">
                     <button type="button" class="z-btn" onclick="window.AiAnalyticsUI.importPlanToTemplates(${idArg})">${ikona('copy', 20)} Zapisz proponowany trening jako szablon</button>
@@ -402,66 +401,10 @@ export const AiAnalyticsUI = {
         const analysis = analyses.find(a => a.id === id);
         if (!analysis) return;
 
-        const content = analysis.content || '';
-        
-        // Parsowanie ćwiczeń z sekcji planu treningowego
-        const exercises = [];
-        const lines = content.split('\n');
-        let inPlanSection = false;
-
-        for (let line of lines) {
-            const clean = line.trim();
-            if (clean.toLowerCase().includes('plan treningowy') || clean.toLowerCase().includes('proponowany plan')) {
-                inPlanSection = true;
-                continue;
-            }
-
-            if (inPlanSection || lines.length < 50) {
-                // Szukamy linii zaczynających się od myślnika lub liczby np. "- Wyciskanie sztangi - 4 serie x 10-12 powt"
-                if (clean.startsWith('-') || clean.startsWith('*') || /^\d+\./.test(clean)) {
-                    let exText = clean.replace(/^[-*\d.]+\s*/, '').replace(/\*\*/g, '').trim();
-                    if (exText.length > 3) {
-                        // Wyciągnij nazwę ćwiczenia (wszystko przed myślnikiem lub dwukropkiem jeśli jest)
-                        let exName = exText;
-                        let setsCount = 4;
-                        let repsCount = 10;
-                        let weightCount = 0;
-
-                        if (exText.includes('-') || exText.includes(':')) {
-                            const parts = exText.split(/[-:]/);
-                            exName = parts[0].trim();
-                            const details = parts.slice(1).join(' ');
-                            
-                            const setsMatch = details.match(/(\d+)\s*(?:seri|ser)/i);
-                            if (setsMatch) setsCount = parseInt(setsMatch[1]);
-
-                            const repsMatch = details.match(/(\d+)(?:-\d+)?\s*(?:powt|powtórzeń|reps)/i);
-                            if (repsMatch) repsCount = parseInt(repsMatch[1]);
-                        }
-
-                        // Tworzenie zestawu serii
-                        const sets = [];
-                        for (let s = 1; s <= Math.min(10, Math.max(1, setsCount)); s++) {
-                            sets.push({ weight: weightCount, reps: repsCount, isCompleted: false });
-                        }
-
-                        exercises.push({
-                            id: 'ex_' + Date.now() + '_' + Math.random().toString(36).substr(2, 5),
-                            name: exName,
-                            type: 'strength',
-                            sets: sets
-                        });
-                    }
-                }
-            }
-        }
-
-        // Jeśli nie znaleziono automatycznie, stwórzmy domyślny zestaw z nazwami ćwiczeń
+        const exercises = planZAnalizy(analysis.content).map((e, i) => ({ id: `ex_${Date.now()}_${i}`, type: 'strength', ...e }));
         if (exercises.length === 0) {
-            exercises.push(
-                { id: 'ex_1', name: 'Zalecane ćwiczenie 1 (od Edwarda)', type: 'strength', sets: [{ weight: 50, reps: 10, isCompleted: false }, { weight: 50, reps: 10, isCompleted: false }, { weight: 50, reps: 10, isCompleted: false }] },
-                { id: 'ex_2', name: 'Zalecane ćwiczenie 2 (od Edwarda)', type: 'strength', sets: [{ weight: 40, reps: 12, isCompleted: false }, { weight: 40, reps: 12, isCompleted: false }, { weight: 40, reps: 12, isCompleted: false }] }
-            );
+            alert('W tej analizie nie ma listy ćwiczeń, którą można zapisać jako szablon. Wygeneruj nową analizę albo ułóż plan w zakładce Trening.');
+            return;
         }
 
         const defaultPlanName = `Plan Edwarda: ${analysis.type === 'monthly' ? 'Miesięczny' : 'Tygodniowy'} (${new Date().toLocaleDateString('pl-PL')})`;
@@ -501,7 +444,7 @@ export const AiAnalyticsUI = {
         const dateStr = new Date(analysis.date).toLocaleDateString('pl-PL', {day:'numeric', month:'long', year:'numeric'}).replace(/ /g, '_');
         const fileName = `Raport_Trener_Edward_${analysis.type}_${dateStr}.txt`;
         
-        const blob = new Blob([analysis.content], { type: "text/plain;charset=utf-8" });
+        const blob = new Blob([`${analysis.content}\n\n---\n${ANALIZA_ZASTRZEZENIE}\n${AI_DOPISEK}\n`], { type: "text/plain;charset=utf-8" });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;

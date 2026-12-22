@@ -144,7 +144,7 @@ export default {
             bloki: [
                 { typ: 'akapit', tekst: 'W okresie próbnym (7 dni od pierwszego uruchomienia aplikacji) albo z aktywną wersją PRO wygenerujesz raport w kilku krokach. Jeśli płeć nie była jeszcze potwierdzona, przed wywiadem pojawi się jednorazowe okno jej sprawdzenia (**Zgadza się** albo **Zmień**).' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij **7 dni — Analiza tygodniowa** albo **30 dni — Analiza miesięczna**.' },
+                    { tekst: 'Dotknij **Zrób analizę** na kaflu **7 dni** (Analiza tygodniowa) albo **30 dni** (Analiza miesięczna).' },
                     { tekst: 'W arkuszu **Wywiad trenera Edwarda** ustaw **Średni sen na dobę** (przyciski minus i plus co 0,5 h), wybierz **Twój staż treningowy** oraz **Główny cel sylwetkowy**.' },
                     { tekst: 'Dotknij **Generuj analizę**.', obraz: { plik: 'pomiary-11-ai-wywiad.webp', opis: 'Arkusz Wywiad trenera Edwarda ze średnim snem, stażem treningowym, celem sylwetkowym i zaznaczonym przyciskiem Generuj analizę', podpis: 'Wywiad przed wygenerowaniem analizy' } }
                 ] },
@@ -153,10 +153,10 @@ export default {
                 { typ: 'akapit', tekst: '**Zapisz plan z raportu albo pobierz tekst:**' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'W czytniku gotowego raportu przewiń na dół i dotknij **Zapisz proponowany trening jako szablon**.', obraz: { plik: 'pomiary-12-ai-raport.webp', opis: 'Czytnik raportu analizy AI z treścią podsumowania, dopiskiem o sztucznej inteligencji i zaznaczonymi przyciskami Zapisz proponowany trening jako szablon oraz Raport TXT', podpis: 'Czytnik gotowego raportu AI' } },
-                    { tekst: 'Wpisz albo zatwierdź nazwę nowego planu. Aplikacja wyciągnie ćwiczenia z listy w raporcie z domyślnymi seriami (gdy nie znajdzie listy, zapisze dwa zastępcze ćwiczenia) — zapisany szablon przejrzyj i popraw w zakładce Trening.' },
+                    { tekst: 'Wpisz albo zatwierdź nazwę nowego planu. Aplikacja przeniesie z raportu ćwiczenia z seriami, powtórzeniami i ciężarem (gdy w raporcie nie ma listy ćwiczeń, zobaczysz komunikat). Zapisany szablon przejrzyj i popraw w zakładce Trening. Zanim zaczniesz, skonsultuj plan z profesjonalnym trenerem.' },
                     { tekst: 'Żeby zapisać treść raportu jako plik tekstowy, dotknij **Raport TXT**; żeby wyjść z czytnika, dotknij **Wróć do aplikacji**.' }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła przez serwer aplikacji w Cloudflare do Google Gemini szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel oraz fragmenty do 4 poprzednich analiz. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła przez serwer aplikacji w Cloudflare do Google Gemini szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
             ]
         }
     ],

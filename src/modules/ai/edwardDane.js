@@ -34,7 +34,7 @@ const czytaj = (storage, klucz) => {
 };
 
 // Ćwiczenia treningu bez superserii (superseria trzyma ćwiczenia w `exercises`).
-function splaszcz(exercises) {
+export function splaszcz(exercises) {
     const wynik = [];
     for (const ex of Array.isArray(exercises) ? exercises : []) {
         if (!ex) continue;
@@ -120,6 +120,20 @@ function pomiary(ciało, now) {
 
 const ETYKIETY_CELU = { cut: 'redukcja', maintenance: 'utrzymanie', bulk: 'budowa masy' };
 
+// Cele Diety (kcal i makro) dokładnie jak na ekranie Diety, bez zapisu: ręczny cel wygrywa, potem wyliczony,
+// potem ostatni zapisany. Wspólne dla czatu Edwarda i Analiz AI, żeby oba mówiły to samo co Dieta.
+export function celeDiety(measurements, profil, cel, storage) {
+    const { goal: zapisany } = loadKcalGoal(storage);
+    const wyliczony = computeKcalTarget(measurements, {
+        activity: parseFloat(czytaj(storage, 'dietActivity') || '1.55'),
+        goal: cel, sex: profil.sex, age: profil.age,
+        advanced: isAdvancedExperience(czytaj(storage, 'trainingExperience'))
+    });
+    const kcal = zapisany && zapisany.source === 'manual' ? zapisany.kcal : (wyliczony ? wyliczony.kcal : (zapisany ? zapisany.kcal : null));
+    const makro = kcal ? computeMacroTargets(measurements, { kcal, goal: cel, sex: profil.sex, age: profil.age }) : null;
+    return { kcal, makro };
+}
+
 function dieta(dietLogs, measurements, profil, cel, storage) {
     const dni = new Map();
     for (const l of Array.isArray(dietLogs) ? dietLogs : []) {
@@ -129,15 +143,7 @@ function dieta(dietLogs, measurements, profil, cel, storage) {
         d.bialko += Number(l.protein) || 0;
         dni.set(l.date, d);
     }
-    // Cel kcal jak na ekranie Diety (bez zapisu): ręczny wygrywa, potem wyliczony, potem ostatni zapisany.
-    const { goal: zapisany } = loadKcalGoal(storage);
-    const wyliczony = computeKcalTarget(measurements, {
-        activity: parseFloat(czytaj(storage, 'dietActivity') || '1.55'),
-        goal: cel, sex: profil.sex, age: profil.age,
-        advanced: isAdvancedExperience(czytaj(storage, 'trainingExperience'))
-    });
-    const kcalCel = zapisany && zapisany.source === 'manual' ? zapisany.kcal : (wyliczony ? wyliczony.kcal : (zapisany ? zapisany.kcal : null));
-    const makro = kcalCel ? computeMacroTargets(measurements, { kcal: kcalCel, goal: cel, sex: profil.sex, age: profil.age }) : null;
+    const { kcal: kcalCel, makro } = celeDiety(measurements, profil, cel, storage);
     const celTxt = kcalCel
         ? `Cel: ${kcalCel} kcal${makro ? `, białko ok. ${makro.protein.target} g` : ''} dziennie.`
         : 'Cel kalorii: nieustalony (brak wagi w pomiarach).';

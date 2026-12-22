@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.22.01",
+    "date": "2026-12-22",
+    "changes": [
+      "📊 Analizy AI liczą dokładniej: widzą ćwiczenia z superserii i cardio, średnią diety liczą z dni, w których coś zapisano, i porównują ją z celem kalorii i makro z Diety. Kafle 7 i 30 dni mają teraz wyraźny przycisk „Zrób analizę”."
+    ]
+  },
+  {
     "version": "v2026.12.21.01",
     "date": "2026-12-21",
     "changes": [
