@@ -28,9 +28,15 @@
             }
         },
 
-        // Dawniej czekało na powitanie nowego wyglądu; tego okna już nie ma, więc cb biegnie od razu.
+        // Okno akceptacji regulaminu (src/modules/ui/regulamin.js) jest pierwsze: powitanie Edwarda, „Co nowego?”
+        // i dalsze okna startowe czekają na akceptację. Bez niego cb biegnie od razu.
+        czekaNaRegulamin: false,
         whenWelcomeClosed: function (cb) {
-            cb();
+            if (UkiAppStart.czekaNaRegulamin) {
+                document.addEventListener('regulaminZaakceptowany', function () { cb(); }, { once: true });
+            } else {
+                cb();
+            }
         }
     };
 

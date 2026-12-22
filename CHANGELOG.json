@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.22.03",
+    "date": "2026-12-22",
+    "changes": [
+      "📜 Aplikacja ma teraz regulamin, a polityka prywatności dokładniej opisuje Twoje prawa. Przy pierwszym uruchomieniu poprosimy o jego akceptację. Oba dokumenty znajdziesz w Profilu."
+    ]
+  },
+  {
     "version": "v2026.12.22.02",
     "date": "2026-12-22",
     "changes": [

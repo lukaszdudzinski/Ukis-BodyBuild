@@ -14,6 +14,18 @@ export default {
     ],
     sekcje: [
         {
+            id: 'regulamin',
+            tytul: 'Akceptacja regulaminu',
+            bloki: [
+                { typ: 'akapit', tekst: 'Przy pierwszym uruchomieniu aplikacja prosi o akceptację regulaminu. Okno **Zanim zaczniesz** pokazuje najważniejsze zasady i linki do pełnego regulaminu oraz polityki prywatności.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Przeczytaj zasady. Pełny tekst otworzysz, dotykając **Regulamin**.' },
+                    { tekst: 'Dotknij **Akceptuję regulamin**. Bez tego nie przejdziesz dalej.' }
+                ] },
+                { typ: 'akapit', tekst: 'Aplikacja zapyta ponownie tylko wtedy, gdy regulamin istotnie się zmieni, na nowym telefonie albo po usunięciu wszystkich danych. Regulamin i politykę prywatności znajdziesz też w Profilu.' }
+            ]
+        },
+        {
             id: 'powitanie',
             tytul: 'Powitanie przy pierwszym uruchomieniu',
             bloki: [

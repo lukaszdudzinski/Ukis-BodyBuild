@@ -93,6 +93,7 @@
         // nie daje nowego limitu.
         'ukis.bodybuild.ai.urzadzenie',
         'ukis.bodybuild.ai.kod',
+        'ukis.bodybuild.regulamin',
         // Chwilowa flaga „Usuń wszystkie moje dane” (src/modules/db/usunWszystkieDane.js), znika po przeładowaniu.
         'ukis.bodybuild.usun-wszystko'
     ];

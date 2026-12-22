@@ -25,6 +25,7 @@ import { zastosujWyglad } from './modules/wyglad/tlo.js';
 import { sledzKlawiature } from './modules/wyglad/klawiatura.js';
 import { WygladUI } from './modules/wyglad/WygladUI.js';
 import { PomocUI } from './modules/pomoc/PomocUI.js';
+import { pokazRegulaminJesliTrzeba } from './modules/ui/regulamin.js';
 import { initWstecz } from './modules/ui/wstecz.js';
 import { usuwanieZaplanowane, wykonajZaplanowaneUsuwanie } from './modules/db/usunWszystkieDane.js';
 
@@ -85,6 +86,8 @@ const initApp = () => {
     console.log("Starting App Initialization...");
     DatabaseManager.migrateExercises();
     ChangelogUI.init();
+    // Regulamin przed wszystkimi oknami startowymi (powitanie, „Co nowego?”, informacja o bezpłatnej aplikacji).
+    pokazRegulaminJesliTrzeba();
     AppUI.init();
 
     // Przycisk „Wstecz” w Androidzie: zamyka okna i cofa ekrany zamiast zamykać aplikację (zgłoszenie 61).

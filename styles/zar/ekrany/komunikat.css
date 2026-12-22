@@ -29,3 +29,70 @@
     font-size: 15px;
     color: var(--ukis-text);
 }
+
+/* Akceptacja regulaminu (src/modules/ui/regulamin.js): pod oknem „Zamknąć aplikację?” (3000), nad resztą aplikacji. */
+.regulamin-scrim {
+    z-index: 2990;
+}
+
+/* Na niskich ekranach przewija się sam tekst, a linki i przycisk są zawsze widoczne. */
+.regulamin-okno {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    outline: none;
+}
+
+.regulamin-okno > * {
+    flex: none;
+}
+
+.regulamin-okno > .komunikat-tresc {
+    flex: 0 1 auto;
+    min-height: 72px;
+    overflow-y: auto;
+}
+
+.regulamin-okno .komunikat-tresc p {
+    margin: 0;
+}
+
+.regulamin-lista {
+    margin: 10px 0 0;
+    padding-left: 20px;
+}
+
+.regulamin-lista li + li {
+    margin-top: 6px;
+}
+
+.regulamin-linki {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 20px;
+    margin: 8px 0 0;
+    font-size: 15px;
+}
+
+.regulamin-linki a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--ukis-touch);
+    color: var(--ukis-text);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
+.regulamin-okno .z-dialog-actions {
+    margin-top: 10px;
+}
+
+.regulamin-okno .z-dialog-actions .z-btn {
+    width: 100%;
+}
+
+.regulamin-odmowa {
+    margin: 12px 0 0;
+    font-size: 13px;
+    line-height: 1.45;
+}

@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#070707">
+    <meta name="description" content="Regulamin aplikacji Uki's BodyBuild: zasady korzystania, zdrowie, opłaty i reklamacje.">
+    <title>Regulamin — Uki's BodyBuild</title>
+    <link rel="icon" type="image/png" href="img/logo.png">
+    <link rel="stylesheet" href="styles/zar/tokens.css">
+    <link rel="stylesheet" href="styles/zar/fonts.css">
+    <script id="wyglad-start">(function () { var m = 'zar'; try { m = localStorage.getItem('ukis.bodybuild.wyglad.motyw') || localStorage.getItem('ukis.bodybuild.trener.motyw') || 'zar'; if (['zar', 'granat', 'pomarancz'].indexOf(m) < 0) m = 'zar'; } catch (e) { m = 'zar'; } document.documentElement.dataset.motyw = m; })();</script>
+    <style>
+        /* Strona regulaminu (style jak w polityce prywatności): te same tokeny i czcionki co landing („Czerwony żar”), układ w jednej kolumnie. */
+        *, *::before, *::after { box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; background: var(--ukis-surface); }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--ukis-text);
+            font-family: var(--ukis-font);
+            font-size: 16px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            background-color: var(--ukis-surface);
+            background-image: var(--ukis-glow-1), var(--ukis-glow-2), var(--ukis-glow-3);
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+        }
+        .pp-wrap {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 20px calc(40px + env(safe-area-inset-bottom, 0px));
+        }
+        .pp-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-bottom: 12px;
+        }
+        .pp-marka {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            color: var(--ukis-text);
+            text-decoration: none;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 20px;
+        }
+        .pp-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 2px solid var(--ukis-accent-line);
+            background: var(--ukis-surface);
+            object-fit: cover;
+        }
+        .pp-wroc {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 44px;
+            padding: 10px 16px;
+            border: 1px solid var(--ukis-glass-border);
+            border-radius: var(--ukis-radius-full);
+            color: var(--ukis-text);
+            font-size: 14px;
+            text-decoration: none;
+            background: var(--ukis-glass-bg);
+        }
+        .pp-wroc svg { width: 20px; height: 20px; flex: 0 0 auto; }
+        a:focus-visible { outline: 2px solid var(--ukis-color-accent); outline-offset: 3px; }
+        h1 {
+            margin: 20px 0 8px;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 40px;
+            line-height: 1.05;
+            text-shadow: 0 4px 24px rgba(0,0,0,.6);
+        }
+        h1 em { font-style: inherit; color: var(--ukis-color-accent); }
+        .pp-data { margin: 0 0 20px; color: var(--ukis-text-secondary); font-size: 14px; }
+        section {
+            margin: 0 0 16px;
+            padding: 18px 18px 6px;
+            border: 1px solid var(--ukis-glass-border);
+            border-radius: var(--ukis-radius-md);
+            background: var(--ukis-glass-bg-solid);
+        }
+        h2 {
+            margin: 0 0 10px;
+            font-family: var(--ukis-font-display);
+            font-style: italic;
+            font-weight: 700;
+            font-size: 24px;
+            line-height: 1.15;
+            color: var(--ukis-text);
+        }
+        p, ul { margin: 0 0 12px; color: var(--ukis-text-secondary); }
+        ul { padding-left: 20px; }
+        li { margin-bottom: 6px; }
+        strong { color: var(--ukis-text); font-weight: 600; }
+        a { color: var(--ukis-color-accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+        .pp-stopka {
+            margin-top: 28px;
+            padding-top: 20px;
+            border-top: 1px solid var(--ukis-divider);
+            color: var(--ukis-text-secondary);
+            font-size: 13px;
+            text-align: center;
+        }
+        @media (min-width: 768px) {
+            .pp-wrap { padding-left: 32px; padding-right: 32px; }
+            h1 { font-size: 56px; }
+            section { padding: 24px 28px 12px; }
+        }
+        @media (max-width: 340px) {
+            .pp-marka span { display: none; }
+            h1 { font-size: 34px; }
+        }
+    </style>
+</head>
+<body class="dark-theme zar">
+    <div class="pp-wrap">
+        <header class="pp-top">
+            <a href="./" class="pp-marka">
+                <img src="img/landing/logo.webp" alt="" class="pp-logo" width="40" height="40">
+                <span>Uki's BodyBuild</span>
+            </a>
+            <a href="./" class="pp-wroc">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m15 18-6-6 6-6"/></svg>
+                Wróć do aplikacji
+            </a>
+        </header>
+
+        <main>
+            <h1><em>Regulamin</em></h1>
+            <p class="pp-data">Obowiązuje od 24 grudnia 2026.</p>
+
+            <section id="kto">
+                <h2>Kto prowadzi aplikację</h2>
+                <p>Aplikację Uki's BodyBuild tworzy i udostępnia Łukasz Dudziński (dalej: twórca).</p>
+                <p>Kontakt: e-mail <a href="mailto:uki.warsaw@gmail.com">uki.warsaw@gmail.com</a> albo wiadomość na Instagramie <a href="https://www.instagram.com/ukibodybuild/" target="_blank" rel="noopener">@ukibodybuild</a>.</p>
+            </section>
+
+            <section id="usluga">
+                <h2>Co dostajesz</h2>
+                <p>Aplikacja działa w przeglądarce i po dodaniu do ekranu początkowego telefonu. Służy do:</p>
+                <ul>
+                    <li>planowania i zapisywania treningów oraz oglądania historii i wykresów;</li>
+                    <li>zapisywania posiłków, pomiarów i zdjęć sylwetki;</li>
+                    <li>prowadzenia podopiecznych w Strefie trenera, jeśli masz kod dostępu od twórcy.</li>
+                </ul>
+                <p>To wersja testowa. Funkcje AI (czat z Edwardem, Analizy AI, rozpoznawanie posiłków) są w niej wyłączone.</p>
+            </section>
+
+            <section id="umowa">
+                <h2>Akceptacja regulaminu i wiek</h2>
+                <p>Umowa o korzystanie z aplikacji zaczyna się, gdy dotkniesz „Akceptuję regulamin”. Trwa bezterminowo, dopóki jej nie zakończysz.</p>
+                <p>Z aplikacji mogą korzystać osoby, które ukończyły 18 lat, a młodsze za zgodą rodzica lub opiekuna. Funkcje AI są przeznaczone wyłącznie dla osób, które ukończyły 18 lat.</p>
+            </section>
+
+            <section id="oplaty">
+                <h2>Opłaty</h2>
+                <p>Do 31 stycznia 2027 aplikacja jest bezpłatna. Nie podajesz danych karty i żadna opłata nie naliczy się sama.</p>
+                <p>Jeśli po tym terminie część funkcji będzie płatna, zobaczysz w aplikacji cenę i zasady. Zapłacisz tylko wtedy, gdy sam wyraźnie zamówisz płatną funkcję.</p>
+                <p>Koszt przesyłania danych rozlicza Twój operator internetu.</p>
+            </section>
+
+            <section id="wymagania">
+                <h2>Czego potrzebujesz</h2>
+                <ul>
+                    <li>telefonu, tabletu lub komputera z aktualną przeglądarką, np. Safari albo Chrome;</li>
+                    <li>internetu przy pierwszym uruchomieniu i aktualizacjach; później większość funkcji działa bez niego;</li>
+                    <li>włączonej pamięci witryn w przeglądarce i wolnego miejsca na dane i zdjęcia.</li>
+                </ul>
+                <p>Nową wersję instalujesz sam, przyciskiem „Zaktualizuj”.</p>
+            </section>
+
+            <section id="zdrowie">
+                <h2>Zdrowie i bezpieczeństwo treningu</h2>
+                <p>Aplikacja nie jest wyrobem medycznym. Nie stawia diagnoz i nie zastępuje lekarza, fizjoterapeuty, dietetyka ani trenera.</p>
+                <p>Kalorie, makroskładniki, skład ciała i oceny sylwetki to szacunki. Mogą różnić się od rzeczywistości.</p>
+                <p>Zanim zaczniesz ćwiczyć lub zmienisz dietę, skonsultuj się z lekarzem, jeśli chorujesz, masz uraz, jesteś w ciąży, przyjmujesz leki albo masz wątpliwości. Przerwij trening, gdy poczujesz ból, duszność lub zawroty głowy. Ciężar i ćwiczenia dobieraj do swoich możliwości.</p>
+            </section>
+
+            <section id="dane">
+                <h2>Twoje dane i kopia zapasowa</h2>
+                <p>Dane zapisują się tylko na Twoim urządzeniu. Twórca ich nie ma, więc nie odtworzy ich za Ciebie.</p>
+                <p>Możesz je stracić, gdy usuniesz aplikację, wyczyścisz dane przeglądarki albo zgubisz telefon. Dlatego regularnie twórz kopię zapasową (Serwis, „Utwórz kopię”) i trzymaj plik w bezpiecznym miejscu.</p>
+                <p>Jak chronimy prywatność, opisuje <a href="polityka-prywatnosci.html">polityka prywatności</a>.</p>
+            </section>
+
+            <section id="zasady">
+                <h2>Zasady korzystania</h2>
+                <p>Nie wolno:</p>
+                <ul>
+                    <li>wpisywać ani przekazywać przez aplikację treści bezprawnych;</li>
+                    <li>zapisywać danych i zdjęć innych osób bez ich zgody lub innej podstawy prawnej;</li>
+                    <li>zakłócać działania aplikacji i jej serwera ani obchodzić zabezpieczeń;</li>
+                    <li>kopiować, zmieniać, rozpowszechniać ani sprzedawać aplikacji bez pisemnej zgody twórcy, poza przypadkami, na które pozwala prawo.</li>
+                </ul>
+                <p>Aplikacja jest chroniona prawem autorskim. Możesz z niej korzystać na własne potrzeby, a trener z kodem dostępu także do prowadzenia swoich podopiecznych.</p>
+            </section>
+
+            <section id="trener">
+                <h2>Strefa trenera</h2>
+                <p>Kod dostępu trenera jest imienny. Nie przekazuj go innym osobom.</p>
+                <p>Trener sam odpowiada za plany, zalecenia i dane swoich podopiecznych. Powinien mieć podstawę prawną do przetwarzania tych danych i poinformować o tym podopiecznego.</p>
+                <p>Zapisz kod awaryjny. Bez hasła i kodu awaryjnego nikt nie odzyska danych ze Strefy trenera, także twórca.</p>
+            </section>
+
+            <section id="zagrozenia">
+                <h2>Bezpieczeństwo w sieci</h2>
+                <p>Z każdą usługą internetową wiąże się ryzyko, np. złośliwe oprogramowanie, podszywanie się pod stronę albo dostęp innej osoby do Twojego telefonu. Dlatego:</p>
+                <ul>
+                    <li>otwieraj aplikację tylko z adresów ukibodybuild.pl i lukaszdudzinski.github.io;</li>
+                    <li>ustaw blokadę ekranu i aktualizuj telefon;</li>
+                    <li>nie wysyłaj pliku kopii zapasowej osobom, którym nie ufasz.</li>
+                </ul>
+                <p>Aplikacja zapisuje na urządzeniu swoje pliki, żeby działać bez internetu, oraz dane, które wpisujesz. Nie instaluje innych programów.</p>
+            </section>
+
+            <section id="odpowiedzialnosc">
+                <h2>Odpowiedzialność</h2>
+                <p>Twórca dba o działanie aplikacji, ale wersja testowa może zawierać błędy i mieć przerwy w działaniu.</p>
+                <p>Twórca nie odpowiada za skutki używania aplikacji wbrew regulaminowi ani za utratę danych, których kopii nie zrobiłeś, w zakresie, na jaki pozwala prawo.</p>
+                <p>Regulamin nie ogranicza praw, które prawo daje konsumentom, ani odpowiedzialności, której wyłączyć nie wolno, np. za szkodę wyrządzoną umyślnie lub szkodę na osobie.</p>
+            </section>
+
+            <section id="zakonczenie">
+                <h2>Zakończenie korzystania</h2>
+                <p>Możesz przestać korzystać z aplikacji w każdej chwili, bez opłat i bez podawania przyczyny. Wybierz w Serwisie „Usuń wszystkie moje dane” i usuń aplikację z telefonu.</p>
+                <p>Twórca może zakończyć udostępnianie aplikacji lub funkcji z ważnego powodu, np. zmiany prawa, warunków dostawców albo zakończenia projektu. Uprzedzi o tym w aplikacji co najmniej 14 dni wcześniej, chyba że prawo lub bezpieczeństwo wymaga szybszego działania.</p>
+            </section>
+
+            <section id="reklamacje">
+                <h2>Reklamacje</h2>
+                <p>Gdy coś nie działa, napisz na <a href="mailto:uki.warsaw@gmail.com">uki.warsaw@gmail.com</a>. Opisz problem, podaj model telefonu i wersję aplikacji (widać ją w Profilu). Zrzut ekranu pomoże, ale zasłoń na nim prywatne dane.</p>
+                <p>Odpowiemy w ciągu 14 dni. Jeśli jesteś konsumentem i nie zgadzasz się z odpowiedzią, bezpłatnej pomocy udzieli Ci miejski lub powiatowy rzecznik konsumentów.</p>
+            </section>
+
+            <section id="zmiany">
+                <h2>Zmiany regulaminu i prawo</h2>
+                <p>Regulamin może się zmienić z ważnego powodu, np. gdy dojdą nowe funkcje, opłaty albo zmieni się prawo. Przy istotnej zmianie aplikacja poprosi o ponowną akceptację. Jeśli się nie zgodzisz, możesz przestać korzystać z aplikacji.</p>
+                <p>Obowiązuje prawo polskie. Jeśli jesteś konsumentem i mieszkasz w innym kraju, zachowujesz ochronę, którą daje Ci prawo tego kraju.</p>
+                <p>Regulamin możesz zapisać lub wydrukować z przeglądarki.</p>
+            </section>
+        </main>
+
+        <footer class="pp-stopka">
+            <p>Uki's BodyBuild. Obowiązuje od 24 grudnia 2026.</p>
+        </footer>
+    </div>
+</body>
+</html>

@@ -77,6 +77,7 @@ export const SKIPPED_KEYS = {
   'ukis.bodybuild.info-ai-bezplatne': '„Nie pokazuj więcej” okna o bezpłatnej aplikacji na tym telefonie',
   'ukis.bodybuild.wstecz.bez-pytania': '„Nie pokazuj więcej” pytania o zamknięcie aplikacji przyciskiem Wstecz na tym telefonie',
   'ukis.bodybuild.usun-wszystko': 'chwilowa flaga „Usuń wszystkie moje dane” (do przeładowania)',
+  'ukis.bodybuild.regulamin': 'akceptacja regulaminu na tym telefonie (nowy telefon pyta jeszcze raz)',
   'ukis.bodybuild.ai.kod': 'kod dostępu do AI w wersji testowej na tym telefonie',
   'ukis.bodybuild.ai.urzadzenie': 'losowy identyfikator tego telefonu do dziennego limitu AI (nowy telefon dostaje nowy)',
 };

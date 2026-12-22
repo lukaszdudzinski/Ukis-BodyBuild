@@ -94,7 +94,7 @@ export const INFO_AI_NIE_POKAZUJ = 'Nie pokazuj więcej';
 export const INFO_AI_ID = 'info-ai-bezplatne';
 
 // Okna startowe i okno zgody na AI: okno informacji czeka, aż żadnego z nich nie będzie widać.
-const INNE_OKNA = ['onboarding-modal', 'komunikat-klasyczny', 'premium-paywall-modal', 'ai-zgoda', 'ai-wylaczone'];
+const INNE_OKNA = ['regulamin-okno', 'onboarding-modal', 'komunikat-klasyczny', 'premium-paywall-modal', 'ai-zgoda', 'ai-wylaczone'];
 
 export function wOkresieBezplatnym(now = new Date()) {
     return localDateStr(now) <= BEZPLATNIE_DO;

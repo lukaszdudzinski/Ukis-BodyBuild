@@ -54,7 +54,7 @@ const isAppMode = () => {
 const close = () => document.getElementById(OVERLAY_ID)?.remove();
 
 // Okna, przy których nie pytamy (zapytamy przy następnym wejściu): „Co nowego”, powitania, dymek Edwarda.
-const BLOCKING_IDS = ['ai-wylaczone', 'changelog-modal-overlay', 'onboarding-modal', 'edward-contextual-bubble'];
+const BLOCKING_IDS = ['regulamin-okno', 'ai-wylaczone', 'changelog-modal-overlay', 'onboarding-modal', 'edward-contextual-bubble'];
 const isShown = (el) => {
     if (!el) return false;
     try {
