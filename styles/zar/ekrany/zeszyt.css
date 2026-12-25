@@ -231,12 +231,12 @@
     width: 4.2353em; /* 72 px przy 17 px; zwężają się do 3,6 em */
 }
 
-:is(#notebook-dashboard, .nb-klient) .nb-num:focus {
+:is(#notebook-dashboard, .nb-klient) :is(.nb-num, .nb-czas):focus {
     outline: none;
     border-color: var(--ukis-color-primary);
 }
 
-:is(#notebook-dashboard, .nb-klient) .nb-num.nb-invalid {
+:is(#notebook-dashboard, .nb-klient) :is(.nb-num, .nb-czas).nb-invalid {
     border-color: var(--ukis-color-danger);
     box-shadow: 0 0 0 1px var(--ukis-color-danger);
 }
@@ -246,6 +246,61 @@
     flex: 0 0 auto;
     color: var(--ukis-text-secondary);
     font-size: 1em;
+}
+
+/* ---------- Wiersz cardio: „min : s” i stoper, a w trakcie czas na żywo i „Stop” ----------
+   Pola stoją zawsze w jednej linii (7,3 em + odstępy, czyli węziej niż wiersz serii); gdy brakuje miejsca,
+   do następnej linii schodzi przycisk. */
+:is(#notebook-dashboard, .nb-klient) .nb-cardio .nb-body {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-cardio-pola,
+:is(#notebook-dashboard, .nb-klient) .nb-cardio-live {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: var(--ukis-touch);
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-czas {
+    display: inline-block;
+    flex: 0 0 auto;
+    width: 2.6em;
+    padding: 0.35em 0.3em;
+    font-size: 1em;
+    text-align: right;
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-czas::placeholder {
+    opacity: .55;
+    font-style: normal;
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-cardio-live {
+    gap: 8px;
+    font-family: var(--ukis-font-display);
+    font-size: 1.6em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-cardio-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ukis-color-primary);
+    box-shadow: 0 0 10px var(--ukis-color-primary);
+}
+
+:is(#notebook-dashboard, .nb-klient) .nb-cardio-btn {
+    margin-left: auto;
+    gap: 6px;
+    padding: 0 13px;
+    font-size: 15px;
+    white-space: nowrap;
 }
 
 /* Kosz serii: pierwsze stuknięcie uzbraja („Usunąć?”), drugie usuwa. */

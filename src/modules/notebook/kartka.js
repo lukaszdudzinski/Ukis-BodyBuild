@@ -8,15 +8,21 @@
 //            skaczą po nich (bez wyboru dnia z kalendarza)    etykieta?(klucz) → napis nad kartką
 //   pytacPrzedEdycja?(klucz) → true: przed pierwszą zmianą na tej stronie zapytajOEdycje(klucz) → Promise<boolean>
 //   nazwa?: tytuł „Zeszyt · <nazwa>”
+//   miejsce?: 'zeszyt' | 'klient' → stoper cardio (cardio/stoper.js) działa w tym miejscu; bez miejsca nie ma stopera
+//   zapiszCzas?({ strona, cwiczenie, sek }) → czas ze stopera dla ćwiczenia spoza wczytanej kartki (udany:
+//            stoper o nim zapomina; błąd: czas czeka na następną próbę)
+//   poStarcie?(cwiczenie) → stoper tego ćwiczenia właśnie włączono na kartce
 //   kopia?: true → kopia niezapisanych kartek w sessionStorage na czas przeładowania (tylko „mój dziennik”)
 import { NotebookComponent, NotebookIcons } from '../../components/NotebookComponent.js';
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
     emptyPage, sameName, fillFromLast, toggleFromLast, isLastOn, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
-    isSuperset, locate, addSuperset, addRound, addMember, removeMember, removeRound, joinWithNext,
+    isSuperset, isCardio, setCardio, locate, addSuperset, addRound, addMember, removeMember, removeRound, joinWithNext,
     parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
-import { buildSuggestionSource, suggest, lastPartner, lastResult, formatLastDay, formatChip, formatWeight } from './exerciseSuggest.js';
+import { buildSuggestionSource, suggest, lastPartner, lastResult, lastCardio, formatLastDay, formatChip, formatWeight } from './exerciseSuggest.js';
+import * as stoper from '../cardio/stoper.js';
+import { bladCzasu, czasZPol, polaCzasu, zlePolaCzasu } from '../cardio/cardio.js';
 import { areAntagonists } from '../../data/exerciseTraits.js';
 import { DEFAULT_SETTINGS, loadSettings, saveSettings } from './notebookSettings.js';
 import { wysokoscKlawiatury, widocznaCzesc } from '../wyglad/klawiatura.js';
@@ -29,8 +35,11 @@ const LONG_PRESS_MS = 500; // przytrzymanie nazwy ćwiczenia otwiera menu („Po
 // wysłany z `pagehide` mógłby przepaść. Kopię zapisujemy synchronicznie i wgrywamy przy starcie.
 export const BACKUP_KEY = 'ukis.bodybuild.zeszyt.niezapisane';
 const KB_MARGIN = 16; // zapas nad klawiaturą
-const NO_BLUR_CLICK = new Set(['nb-add-set', 'nb-add-ss', 'nb-fill-all', 'nb-last-toggle', 'nb-last-chip']);
+const NO_BLUR_CLICK = new Set(['nb-add-set', 'nb-add-ss', 'nb-fill-all', 'nb-last-toggle', 'nb-last-chip', 'nb-cardio-start', 'nb-cardio-stop']);
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const CARDIO_FIELDS = new Set(['nb-cardio-min', 'nb-cardio-sek']);
+const EDIT_FIELDS = new Set(['nb-reps', 'nb-weight', ...CARDIO_FIELDS]); // pola wyników: pytanie o zgodę i zapis po zmianie
 
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -108,6 +117,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         longPressAt: 0,        // kiedy menu otwarto przytrzymaniem (puszczenie palca nie jest stuknięciem)
         trainings: [],         // historia: podpowiedź pary do superserii i „Ostatnio …” (odświeżana przy każdym wczytaniu dnia)
         confirmTimer: null,
+        badTimes: new Map(),   // id cardio → { min, sek, sec }: teksty pól ze złą wartością i czas ćwiczenia z chwili wpisu (badTime)
         lastOpen: new Set(),   // id ćwiczeń, których karta „Ostatnio” jest rozwinięta (tylko w pamięci, domyślnie zwinięta)
         confirmSet: null,      // { exerciseId, setIndex } — kosz serii uzbrojony pierwszym stuknięciem
         confirmSetTimer: null,
@@ -170,7 +180,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     function lastResults() {
         const out = {};
         for (const e of state.page && state.loadedDate ? state.page.exercises : []) {
-            if (isSuperset(e) || !e.name) continue;
+            if (isSuperset(e) || isCardio(e) || !e.name) continue;
             const last = lastResult(e.name, state.trainings, dayOf(state.loadedDate));
             if (!last) continue;
             const dayLabel = formatLastDay(last.date);
@@ -189,6 +199,18 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             out[e.id] = { last, dayLabel, short, chips, allOn, hints, open: state.lastOpen.has(e.id) };
         }
         return out;
+    }
+
+    // Dane wiersza cardio: miejsce i czas stopera oraz podpowiedź z ostatniego treningu (zamiast karty „Ostatnio”).
+    function cardioView(ex) {
+        const last = lastCardio(ex.name, state.trainings, dayOf(state.loadedDate));
+        return { miejsce: zrodlo.miejsce, liveSec: ex.biegnie ? stoper.sekundy() : 0, hint: last ? polaCzasu(last.sec) : undefined, zle: badTime(ex) };
+    }
+
+    // Teksty pól czasu ze złą wartością, jeszcze niepoprawione: { min, sek }. Czas, który przyszedł ze stopera, je unieważnia.
+    function badTime(ex) {
+        const bad = state.badTimes.get(ex.id);
+        return bad && !ex.biegnie && bad.sec === ex.sec ? bad : null;
     }
 
     // Podpowiedź pary: gdy A bloku jest wpisane, a B puste, szukamy w historii, z czym A było w superserii.
@@ -247,8 +269,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         clearTimeout(state.confirmMemberTimer);
         state.confirmMemberId = null;
         state.confirmSet = null; // po każdej zmianie listy indeksy serii mogą się przesunąć
-        q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: dayOf(state.loadedDate) === localDateStr(), hints: pairHints(), lasts: lastResults() });
-        q('[data-testid="nb-add-set"]').hidden = !(state.page && state.page.exercises.length);
+        q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: dayOf(state.loadedDate) === localDateStr(), hints: pairHints(), lasts: lastResults(), cardioView });
+        showAddSet();
         setBusy(!state.page);
         if (state.editing) {
             const input = q('[data-testid="nb-name-input"]');
@@ -257,14 +279,22 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             showSuggestions(input.value);
             keepVisible(input);
         } else if (focus) {
-            const row = [...korzen.querySelectorAll('[data-testid="nb-set"]')]
+            const row = focus.field === 'min' ? cardioRowOf(focus.exerciseId) : [...korzen.querySelectorAll('[data-testid="nb-set"]')]
                 .find((r) => r.dataset.exerciseId === String(focus.exerciseId) && r.dataset.setIndex === String(focus.setIndex));
-            const input = row && row.querySelector(`[data-field="${focus.field}"]`);
+            const input = row && row.querySelector(focus.field === 'min' ? '[data-testid="nb-cardio-min"]' : `[data-field="${focus.field}"]`);
             if (input) {
                 input.focus();
                 keepVisible(input);
             }
         }
+    }
+
+    const cardioRowOf = (exId) => [...korzen.querySelectorAll('[data-testid="nb-cardio"]')].find((r) => r.dataset.exerciseId === String(exId));
+
+    // „+ seria” tylko wtedy, gdy ma czego dotyczyć (cardio nie ma serii).
+    function showAddSet() {
+        const target = addSetTarget();
+        q('[data-testid="nb-add-set"]').hidden = !target || isCardio(target);
     }
 
     function keepVisible(input) {
@@ -372,8 +402,12 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
 
     function scheduleSave() {
         if (!state.page || state.loadedDate === null) return;
-        state.pending.set(state.loadedDate, state.page);
-        state.unconfirmed.set(state.loadedDate, state.page);
+        queueSave(state.loadedDate, state.page);
+    }
+
+    function queueSave(date, page) {
+        state.pending.set(date, page);
+        state.unconfirmed.set(date, page);
         setStatus('saving');
         clearTimeout(state.timer);
         state.timer = setTimeout(flush, SAVE_DELAY);
@@ -416,6 +450,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             if (state.unconfirmed.get(job.date) === job.page) state.unconfirmed.delete(job.date);
             if (state.pending.get(job.date) === job.page) state.pending.delete(job.date); // ta sama kartka już zapisana
             state.failed.delete(job.date);
+            releaseTimes(job.date, job.page);
         } catch (e) {
             console.warn('Zeszyt: zapis nieudany', e);
             state.failed.add(job.date);
@@ -450,6 +485,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
                 const t = await zrodlo.wczytaj(date);
                 if (exercises.length) await zrodlo.zapisz({ id: t ? t.id : null, date, exercises });
                 else if (t) await zrodlo.usun(t.id);
+                releaseTimes(date, fromExercisesJson(exercises));
                 done++;
             }
             sessionStorage.removeItem(BACKUP_KEY);
@@ -465,6 +501,134 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         } finally {
             state.restoring = false;
         }
+    }
+
+    // ---------- stoper cardio (cardio/stoper.js): jeden na całą aplikację, tu tylko ćwiczenia tego źródła ----------
+
+    const stoperRef = (exId, key) => ({ miejsce: zrodlo.miejsce, strona: zrodlo.miejsce === 'zeszyt' ? key : null, cwiczenie: String(exId) });
+    const isRunning = (exId, key = state.loadedDate) => !!zrodlo.miejsce && stoper.czyDziala(stoperRef(exId, key));
+
+    // Własny start i stop ogłaszają zmianę, zanim kartka ma komplet danych: wtedy nasłuch milczy.
+    let ownChange = false;
+    function quietly(fn) {
+        ownChange = true;
+        try { return fn(); } finally { ownChange = false; }
+    }
+
+    // Kartka z `biegnie` tylko przy ćwiczeniu, którego stoper teraz działa.
+    function markRunning(page, key) {
+        return page.exercises.filter(isCardio).reduce((p, e) => {
+            const biegnie = isRunning(e.id, key);
+            return !!e.biegnie === biegnie ? p : setCardio(p, e.id, { biegnie });
+        }, page);
+    }
+
+    // Kartka jest zapisana: stoper może zapomnieć czasy, które na niej są. Inny czas tego samego ćwiczenia czeka dalej.
+    function releaseTimes(key, page) {
+        if (!zrodlo.miejsce) return;
+        for (const ex of page.exercises.filter(isCardio)) stoper.odebrano({ ...stoperRef(ex.id, key), sek: ex.sec });
+    }
+
+    const timedOn = (page, w) => !!page && page.exercises.find((e) => isCardio(e) && String(e.id) === w.cwiczenie);
+
+    // Dzień kartki w pamięci (wczytanej albo jeszcze niezapisanej), na której jest ćwiczenie z czekającym czasem.
+    function pageKeyOf(w) {
+        const pages = new Map(state.unconfirmed);
+        if (state.page) pages.set(state.loadedDate, state.page);
+        for (const [key, page] of pages) {
+            if ((w.strona === null || w.strona === key) && timedOn(page, w)) return key;
+        }
+        return null;
+    }
+
+    // Czasy, które czekają w stoperze: na kartkę w pamięci od razu, na pozostałe przez źródło.
+    // Stoper zapomina o nich dopiero po udanym zapisie (runSave, saveTimeElsewhere).
+    // save: false → tylko na kartkę: ta karta przeglądarki może mieć starszą kopię dnia, więc sama z siebie jej nie zapisuje.
+    function receiveTimes(save = true) {
+        if (!zrodlo.miejsce || state.restoring) return;
+        for (const w of stoper.czekajace(zrodlo.miejsce)) {
+            const key = pageKeyOf(w);
+            if (key === null) {
+                if (save && zrodlo.zapiszCzas) saveTimeElsewhere(w);
+                continue;
+            }
+            const unsaved = state.unconfirmed.get(key);
+            const loaded = key === state.loadedDate;
+            const page = loaded ? state.page : unsaved;
+            const ex = timedOn(page, w);
+            const next = setCardio(page, ex.id, { sec: w.sek, biegnie: isRunning(ex.id, key) });
+            if (loaded) state.page = next;
+            if (timedOn(unsaved, w)?.sec === w.sek) continue; // ta kartka już czeka na zapis z tym czasem
+            if (save) {
+                queueSave(key, next);
+            } else if (state.pending.has(key)) {
+                // Ta kartka i tak czeka na (ponowny) zapis: nie może cofnąć czasu z drugiej karty.
+                state.pending.set(key, next);
+                state.unconfirmed.set(key, next);
+            }
+        }
+        if (save) flush();
+    }
+
+    function saveTimeElsewhere(w) {
+        flush();
+        state.queue = state.queue.then(async () => {
+            const waiting = stoper.czekajace(w.miejsce).find((x) => x.strona === w.strona && x.cwiczenie === w.cwiczenie);
+            if (!waiting) return; // zapisany w międzyczasie
+            try {
+                await zrodlo.zapiszCzas(waiting);
+                stoper.odebrano(waiting);
+            } catch (e) {
+                console.warn('Zeszyt: czas ze stopera niezapisany, czeka na następną próbę', e);
+            }
+        });
+    }
+
+    // Stan stopera na kartkę; rysuje tylko zmienione wiersze cardio, więc nie zabiera kursora z innych pól.
+    // before: kartka sprzed zmiany. save: jak w receiveTimes.
+    function updateStopwatch(before = state.page, save = true) {
+        receiveTimes(save);
+        if (!state.page) return;
+        state.page = markRunning(state.page, state.loadedDate);
+        for (const ex of state.page.exercises.filter(isCardio)) {
+            const old = (locate(before, ex.id) || {}).ex;
+            const row = cardioRowOf(ex.id);
+            if (!row || (old && old.sec === ex.sec && !!old.biegnie === !!ex.biegnie)) continue;
+            const hadFocus = row.contains(document.activeElement);
+            row.outerHTML = NotebookComponent.cardioRow(ex, cardioView(ex));
+            if (hadFocus) cardioRowOf(ex.id).querySelector('button')?.focus({ preventScroll: true });
+        }
+        showAddSet();
+    }
+
+    function onCardioStart(exId) {
+        const before = state.page;
+        const ex = (locate(before, exId) || {}).ex;
+        if (!zrodlo.miejsce || !isCardio(ex)) return;
+        const invalid = cardioRowOf(exId)?.querySelector('.nb-invalid');
+        if (invalid) { invalid.focus(); return; } // stoper doliczałby do innego czasu, niż widać w polach
+        receiveTimes(false); // czas z drugiej karty mógł jeszcze tu nie dotrzeć, a stoper ma liczyć od niego
+        state.page = setCardio(state.page, exId, { biegnie: true });
+        quietly(() => stoper.start(stoperRef(exId, state.loadedDate), locate(state.page, exId).ex.sec ?? 0));
+        zrodlo.poStarcie?.(String(exId));
+        saveStopwatch(before, exId);
+    }
+
+    // Zatrzymuje stoper ćwiczenia z wczytanej kartki i wpisuje jego czas (nic nie robi, gdy taki stoper nie działa).
+    function stopCardio(teraz = Date.now()) {
+        const before = state.page;
+        const ex = before && before.exercises.find((e) => isCardio(e) && isRunning(e.id));
+        if (!ex) return;
+        const entry = quietly(() => stoper.stop(teraz));
+        state.page = setCardio(before, ex.id, { sec: entry.sek, biegnie: false });
+        saveStopwatch(before, ex.id);
+    }
+
+    function saveStopwatch(before, exId) {
+        state.lastExerciseId = exId;
+        scheduleSave();
+        updateStopwatch(before);
+        flush(); // od razu: aplikacja może zostać zamknięta z działającym stoperem
     }
 
     // ---------- wczytywanie dnia ----------
@@ -503,10 +667,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             if (seq !== state.loadSeq) return;
             const saved = training ? training.exercises : [];
             const unsaved = state.unconfirmed.get(date); // zapis tej kartki się nie udał: ekran pokazuje dane z pamięci, nie starsze ze źródła
-            if (memPage && (unsaved || JSON.stringify(toExercisesJson(memPage)) === JSON.stringify(saved))) {
-                page = memPage;
-            } else if (unsaved) {
+            if (unsaved) {
                 page = unsaved;
+            } else if (memPage && JSON.stringify(toExercisesJson(memPage)) === JSON.stringify(saved)) {
+                page = memPage;
             } else {
                 page = training ? fromExercisesJson(saved) : emptyPage();
                 ensureIds(page);
@@ -517,8 +681,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             if (seq === state.loadSeq) setStatus('load-error');
             return;
         }
-        state.page = page;
+        state.badTimes.clear();
+        state.page = markRunning(page, date);
         state.loadedDate = date;
+        receiveTimes();
         renderList();
         setStatus(state.failed.size ? 'error' : state.unconfirmed.size || training ? saveStatus() : '');
     }
@@ -581,7 +747,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             const filled = last ? fillFromLast(state.page, id, last) : { changed: false };
             if (filled.changed) state.page = filled.page;
             const ex = r.page.exercises.find((e) => e.id === r.exerciseId);
-            if (!filled.changed && r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
+            if (isCardio(ex)) focus = { exerciseId: ex.id, field: 'min' };
+            else if (!filled.changed && r.setIndex >= 0 && ex) focus = { exerciseId: r.exerciseId, setIndex: r.setIndex, field: ex.sets[r.setIndex].reps === null ? 'reps' : 'weight' };
         } else if (name && (locate(state.page, ed.id) || {}).parent) {
             // Ćwiczenie w superserii: sama zmiana nazwy (nazw w bloku się nie scala).
             state.page = renameExercise(state.page, ed.id, name);
@@ -591,8 +758,14 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
                 focus = { exerciseId: ss.exercises[0].id, setIndex: 0, field: 'reps' };
             }
         } else if (name) {
+            const old = (locate(state.page, ed.id) || {}).ex;
             state.page = renameExercise(state.page, ed.id, name);
-            state.lastExerciseId = (state.page.exercises.find((e) => !isSuperset(e) && sameName(e.name, name)) || {}).id ?? null;
+            // Po scaleniu z ćwiczeniem o tej samej nazwie dawnego id już nie ma.
+            const ex = (locate(state.page, ed.id) || {}).ex || state.page.exercises.find((e) => !isSuperset(e) && !isCardio(e) && sameName(e.name, name));
+            state.lastExerciseId = ex ? ex.id : null;
+            // Nowy rodzaj albo inne cardio bez czasu: od razu do wpisania wyniku.
+            if (isCardio(ex) && !ex.sec && !sameName(old.name, name)) focus = { exerciseId: ex.id, field: 'min' };
+            else if (isCardio(old) && !isCardio(ex)) focus = { exerciseId: ex.id, setIndex: 0, field: 'reps' };
         }
         renderList(focus);
         if (name) scheduleSave();
@@ -613,6 +786,28 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         scheduleSave();
     }
 
+    function onTimeInput(input) {
+        const row = input.closest('[data-testid="nb-cardio"]');
+        const exId = exIdFrom(row.dataset.exerciseId);
+        if (!state.page || exId === undefined || locked()) return;
+        const [min, sek] = [...CARDIO_FIELDS].map((id) => row.querySelector(`[data-testid="${id}"]`));
+        const bad = zlePolaCzasu(min.value, sek.value);
+        min.classList.toggle('nb-invalid', bad.min);
+        sek.classList.toggle('nb-invalid', bad.sek);
+        const time = czasZPol(min.value, sek.value);
+        if (!time.ok) {
+            state.badTimes.set(exId, { min: min.value, sek: sek.value, sec: locate(state.page, exId).ex.sec });
+            return;
+        }
+        state.badTimes.delete(exId);
+        state.page = setCardio(state.page, exId, { sec: time.sek });
+        if (zrodlo.miejsce) stoper.popraw(stoperRef(exId, state.loadedDate), time.sek);
+        state.lastExerciseId = exId;
+        const start = row.querySelector('[data-testid="nb-cardio-start"]');
+        if (start) start.outerHTML = NotebookComponent.startButton(locate(state.page, exId).ex); // „Stoper” ↔ „Dalej”
+        scheduleSave();
+    }
+
     // Superseria, w której jest ostatnio używane ćwiczenie (bez takiego: superseria na końcu kartki); inaczej null.
     function blockOfLast() {
         const last = state.page.exercises[state.page.exercises.length - 1];
@@ -620,12 +815,18 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         return loc ? loc.parent || null : (last && isSuperset(last) ? last : null);
     }
 
-    function onAddSet() {
-        if (!state.page || !state.page.exercises.length) return;
-        const last = state.page.exercises[state.page.exercises.length - 1];
+    // Ćwiczenie, któremu „+ seria” doda serię: ostatnio używane, a bez takiego ostatnie na kartce (null: pusta kartka).
+    function addSetTarget() {
+        const last = state.page && state.page.exercises[state.page.exercises.length - 1];
+        if (!last) return null;
         const loc = locate(state.page, state.lastExerciseId);
+        return loc ? loc.ex : (isSuperset(last) ? last.exercises[0] : last);
+    }
+
+    function onAddSet() {
+        const target = addSetTarget();
+        if (!target) return;
         // „+ seria” w superserii dodaje rundę (serię u wszystkich ćwiczeń bloku), nie pojedynczą serię.
-        const target = loc ? loc.ex : (isSuperset(last) ? last.exercises[0] : last);
         const exId = target.id;
         const parent = blockOfLast();
         if (parent) return onAddRound(parent.id);
@@ -745,6 +946,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         state.confirmDeleteId = null;
         state.editing = null;
         state.page = removeExercise(state.page, exId);
+        if (zrodlo.miejsce) quietly(() => stoper.porzuc(zrodlo.miejsce, exId)); // stoper i czekający czas znikają razem z ćwiczeniem
         renderList();
         scheduleSave();
         flush();
@@ -802,6 +1004,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             renderList();
         } else if (id === 'nb-add-set') {
             onAddSet();
+        } else if (id === 'nb-cardio-start') {
+            onCardioStart(exIdFrom(t.dataset.exerciseId));
+        } else if (id === 'nb-cardio-stop') {
+            stopCardio();
         } else if (id === 'nb-add-ss') {
             // Ostatnio używane ćwiczenie w superserii: „+ SS” dokłada do tego bloku kolejne ćwiczenie (C, D…).
             const parent = blockOfLast();
@@ -887,7 +1093,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         } else if (e.key === 'Enter' && id === 'nb-reps') {
             e.preventDefault();
             e.target.closest('[data-testid="nb-set"]').querySelector('[data-field="weight"]').focus();
-        } else if (e.key === 'Enter' && id === 'nb-weight') {
+        } else if (e.key === 'Enter' && id === 'nb-cardio-min') {
+            e.preventDefault();
+            e.target.closest('[data-testid="nb-cardio"]').querySelector('[data-testid="nb-cardio-sek"]').focus();
+        } else if (e.key === 'Enter' && (id === 'nb-weight' || id === 'nb-cardio-sek')) {
             e.preventDefault();
             e.target.blur();
         }
@@ -921,7 +1130,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             press = null;
             const i = state.page.exercises.findIndex((x) => x.id === exId);
             const nextEx = state.page.exercises[i + 1];
-            state.menu = { exerciseId: exId, canJoin: !!nextEx && !isSuperset(nextEx) };
+            state.menu = { exerciseId: exId, canJoin: !!nextEx && !isSuperset(nextEx) && !isCardio(nextEx) && !isCardio(loc.ex) };
             state.longPressAt = Date.now();
             renderList();
         }, LONG_PRESS_MS) };
@@ -929,10 +1138,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     korzen.addEventListener('pointermove', (e) => { if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 10) cancelPress(); }, na);
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => korzen.addEventListener(n, cancelPress, na));
     korzen.addEventListener('contextmenu', (e) => { if (e.target.closest('[data-testid="nb-exercise"]')) e.preventDefault(); }, na);
-    // Stuknięcie w podpowiedź, „Usuń” lub „Ostatnio w parze” nie zabiera fokusu polu (inaczej blur zatwierdziłby wpisany
-    // fragment, przerysował kartkę i schował klawiaturę, a click nie trafiłby w nowy przycisk: zgłoszenie 38).
+    // Stuknięcie w podpowiedź, „Usuń”, „Ostatnio w parze”, „Stoper” lub „Stop” nie zabiera fokusu polu (inaczej blur
+    // zatwierdziłby wpisany fragment, przerysował kartkę i schował klawiaturę, a click nie trafiłby w nowy przycisk: zgłoszenie 38).
     korzen.addEventListener('mousedown', (e) => {
-        if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"], [data-testid="nb-pair-hint"], [data-testid="nb-add-set"], [data-testid="nb-add-ss"], [data-testid="nb-fill-all"], [data-testid="nb-last-toggle"], [data-testid="nb-last-chip"]')) e.preventDefault();
+        if (e.target.closest('[data-testid="nb-suggestion"], [data-testid="nb-delete-exercise"], [data-testid="nb-pair-hint"], [data-testid="nb-add-set"], [data-testid="nb-add-ss"], [data-testid="nb-fill-all"], [data-testid="nb-last-toggle"], [data-testid="nb-last-chip"], [data-testid="nb-cardio-start"], [data-testid="nb-cardio-stop"]')) e.preventDefault();
     }, na);
     korzen.addEventListener('input', (e) => {
         const id = e.target.dataset.testid;
@@ -941,11 +1150,13 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             showSuggestions(e.target.value);
         } else if (id === 'nb-reps' || id === 'nb-weight') {
             onNumberInput(e.target);
+        } else if (CARDIO_FIELDS.has(id)) {
+            onTimeInput(e.target);
         }
     }, na);
     korzen.addEventListener('change', (e) => {
         const id = e.target.dataset.testid;
-        if (id === 'nb-reps' || id === 'nb-weight') flush();
+        if (EDIT_FIELDS.has(id)) flush();
         else if (id === 'nb-date') changeDay(e.target.value);
         else if (e.target.dataset.option) onSettingChange(e.target);
     }, na);
@@ -955,10 +1166,12 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     }
     // wyglad/klawiatura.js poprawił stan klawiatury bez zdarzenia visualViewport (iOS 26 przy zmianie pola).
     window.addEventListener('ukis-klawiatura', onViewportChange, na);
+    // Stoper zmienił się w innym miejscu aplikacji albo w drugiej karcie przeglądarki (wtedy tylko je pokazujemy).
+    window.addEventListener('ukis-stoper', (e) => { if (!ownChange) updateStopwatch(state.page, !e.detail?.innaKarta); }, na);
     korzen.addEventListener('focusin', (e) => {
         const t = e.target;
-        // Pole serii na stronie, która wymaga zgody na zmianę: najpierw pytanie, po zgodzie fokus wraca do pola.
-        if (/^nb-(reps|weight)$/.test(t.dataset.testid || '') && locked()) {
+        // Pole serii albo czasu na stronie, która wymaga zgody na zmianę: najpierw pytanie, po zgodzie fokus wraca do pola.
+        if (EDIT_FIELDS.has(t.dataset.testid) && locked()) {
             t.blur();
             askToEdit().then((ok) => { if (ok && t.isConnected) t.focus(); });
             return;
@@ -966,8 +1179,11 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         // Klawiatura wysuwa się chwilę po fokusie: poprawiamy od razu i po jej animacji (resize też to zrobi).
         requestAnimationFrame(() => keepVisible(t));
         setTimeout(() => keepVisible(t), 300);
-        const row = e.target.closest('[data-testid="nb-set"]');
-        if (row && exIdFrom(row.dataset.exerciseId) !== undefined) state.lastExerciseId = exIdFrom(row.dataset.exerciseId);
+        const row = e.target.closest('[data-testid="nb-set"], [data-testid="nb-cardio"]');
+        if (row && exIdFrom(row.dataset.exerciseId) !== undefined) {
+            state.lastExerciseId = exIdFrom(row.dataset.exerciseId);
+            showAddSet();
+        }
     }, na);
     korzen.addEventListener('focusout', (e) => {
         if (e.target.dataset.testid !== 'nb-name-input' || !e.target.isConnected) return;
@@ -1015,6 +1231,22 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             if (state.failed.size) throw new Error('ZESZYT_NIEZAPISANY');
         }),
         dzien: () => state.loadedDate,
+        // Komunikat o niepoprawionym polu czasu (dostaje fokus) albo null. Ekran, który zamyka trening, pyta o to najpierw:
+        // na kartce jest ostatni poprawny czas, a nie ten z pola.
+        zlyCzas: () => {
+            for (const ex of (state.page?.exercises || []).filter(isCardio)) {
+                const bad = badTime(ex);
+                if (!bad) continue;
+                const { pole, tekst } = bladCzasu(ex.name, bad.min, bad.sek);
+                cardioRowOf(ex.id)?.querySelector(`[data-testid="nb-cardio-${pole}"]`)?.focus();
+                return tekst;
+            }
+            return null;
+        },
+        // teraz: chwila stuknięcia, gdy kartka musiała się najpierw wczytać (czekaj()).
+        zatrzymajStoper: (teraz) => stopCardio(teraz),
+        // Czasy, które czekały na odbiór, gdy tej kartki nie było (start aplikacji).
+        odbierzCzasy: () => state.restorePromise.then(receiveTimes),
         zamknijUstawienia: () => setSettingsOpen(false),
         // Zapis tego, co czeka, i odpięcie nasłuchów globalnych (zasłona ustawień znika z <body>).
         zniszcz: () => {

@@ -9,7 +9,7 @@ export default {
     ikona: 'notebook',
     sciezka: 'Dolny pasek → ikona zeszytu (trzecia od lewej)',
     wstep: [
-        { typ: 'akapit', tekst: 'Zeszyt to kartka na każdy dzień. Wpisujesz ćwiczenia, a przy nich serie: ile powtórzeń i ile kilogramów. Nic więcej.' },
+        { typ: 'akapit', tekst: 'Zeszyt to kartka na każdy dzień. Wpisujesz ćwiczenia, a przy nich serie: ile powtórzeń i ile kilogramów. Przy cardio zamiast serii wpisujesz czas. Nic więcej.' },
         { typ: 'akapit', tekst: 'Zakładka **Trening** prowadzi Cię przez sesję. Zeszyt służy tylko do zapisywania, więc wpisujesz w nim trening w trakcie albo po fakcie.' }
     ],
     sekcje: [
@@ -43,21 +43,21 @@ export default {
                     'Szukać możesz też po nazwie angielskiej, np. „bench press”, albo po dawnej nazwie z katalogu. Aplikacja podpowie wtedy zwykłą nazwę.'
                 ] },
                 { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Podpowiedź nie jest obowiązkowa. Możesz wpisać własną nazwę, np. „Wiosło na linkach”. Wpisana nazwa też się zapisze.' },
-                { typ: 'akapit', tekst: 'Jeśli wpiszesz ćwiczenie, które już jest na kartce, aplikacja nie zrobi drugiego. Doda kolejną serię do istniejącego.' }
+                { typ: 'akapit', tekst: 'Jeśli wpiszesz ćwiczenie, które już jest na kartce, aplikacja nie zrobi drugiego. Doda kolejną serię do istniejącego. Przy cardio serii nie ma, więc tylko ustawi kursor w polu minut.' }
             ]
         },
         {
             id: 'serie',
             tytul: 'Wpisz serie',
             bloki: [
-                { typ: 'akapit', tekst: 'Po dodaniu ćwiczenia aplikacja daje jeden wiersz serii i ustawia w nim kursor. Wiersz ma dwa pola: powtórzenia i ciężar w kilogramach.' },
+                { typ: 'akapit', tekst: 'Po dodaniu ćwiczenia aplikacja daje jeden wiersz serii i ustawia w nim kursor. Wiersz ma dwa pola: powtórzenia i ciężar w kilogramach. Ćwiczenie cardio ma zamiast tego czas (patrz „Cardio: czas i stoper”).' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Wpisz liczbę powtórzeń, np. 10. Enter przenosi do ciężaru.' },
                     { tekst: 'Wpisz ciężar, np. 60 albo 62,5. Przecinek i kropka działają tak samo.' },
                     { tekst: 'Dotknij **+ seria**, żeby dodać kolejny wiersz do ostatnio używanego ćwiczenia.', obraz: { plik: 'zeszyt-05-serie.webp', opis: 'Kartka z dwoma ćwiczeniami i czterema seriami, przycisk plus seria jest podświetlony', podpis: 'Kartka z seriami' } }
                 ] },
                 { typ: 'akapit', tekst: 'Nowa seria ma już wpisaną liczbę powtórzeń z poprzedniej. Zostaje Ci wpisać tylko ciężar. To możesz zmienić w ustawieniach (sekcja „Ustawienia Zeszytu”).' },
-                { typ: 'akapit', tekst: '**Wyniki z ostatniego treningu.** Gdy ćwiczenie było już w którymś wcześniejszym treningu, pod jego nazwą pojawi się karta **Ostatnio**, domyślnie zwinięta do jednej linii, np. „Ostatnio · pon 7.12 · 7 serii”, z przyciskiem **Wpisz wszystkie** po prawej (na wąskim ekranie sam **Wpisz**). Dotknij tej linii (strzałka w dół), żeby rozwinąć kafelki, i dotknij jej ponownie, żeby je schować. Pod linią jest po jednym kafelku na każdą serię z ostatniego razu: nad wynikiem mała etykieta „1. seria”, pod nią powtórzenia × kilogramy, np. 15×80. Przy ćwiczeniu z masą ciała widać same powtórzenia. W pustych polach kolejnych serii widać też szare, pochylone podpowiedzi z tej samej serii ostatniego treningu (np. 15 i 80). To tylko podpowiedź: nie zapisuje się i znika, gdy wpiszesz własną liczbę.' },
+                { typ: 'akapit', tekst: '**Wyniki z ostatniego treningu.** Gdy ćwiczenie było już w którymś wcześniejszym treningu, pod jego nazwą pojawi się karta **Ostatnio**, domyślnie zwinięta do jednej linii, np. „Ostatnio · pon 7.12 · 7 serii”, z przyciskiem **Wpisz wszystkie** po prawej (na wąskim ekranie sam **Wpisz**). Dotknij tej linii (strzałka w dół), żeby rozwinąć kafelki, i dotknij jej ponownie, żeby je schować. Pod linią jest po jednym kafelku na każdą serię z ostatniego razu: nad wynikiem mała etykieta „1. seria”, pod nią powtórzenia × kilogramy, np. 15×80. Przy ćwiczeniu z masą ciała widać same powtórzenia. Przy cardio tej karty nie ma. W pustych polach kolejnych serii widać też szare, pochylone podpowiedzi z tej samej serii ostatniego treningu (np. 15 i 80). To tylko podpowiedź: nie zapisuje się i znika, gdy wpiszesz własną liczbę.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Rozwiń kartę i dotknij kafelka, żeby wpisać tę serię. Trafi do pierwszej pustej serii, a gdy pustej nie ma, aplikacja doda nowy wiersz. Kafelek zaświeci się na czerwono i dostanie znaczek zaznaczenia.', obraz: { plik: 'zeszyt-11-ostatnio.webp', opis: 'Ćwiczenie w Zeszycie z rozwiniętą kartą Ostatnio, jednym włączonym kafelkiem i drugim wierszem z szarą podpowiedzią z poprzedniego treningu', podpis: 'Wyniki z ostatniego treningu' } },
                     { tekst: 'Dotknij zapalonego kafelka jeszcze raz, a seria, którą wpisał, zostanie usunięta (także gdy ją po drodze poprawiłeś).' },
@@ -70,9 +70,32 @@ export default {
                     'Powtórzenia: liczba od 1 do 999.',
                     'Ciężar: od 0 do 999,9 kg. Puste pole ciężaru zapisze się jako 0 kg.',
                     'Seria bez powtórzeń nie zapisze się. Traktujemy ją jak szkic.',
-                    'Inne wartości (np. litery) aplikacja zignoruje.'
+                    'Inne wartości (np. litery) aplikacja zignoruje.',
+                    'Czas cardio: minuty i sekundy, także ze stopera.'
                 ] },
-                { typ: 'akapit', tekst: 'Przy każdym ćwiczeniu w lewym marginesie stoi napis **seria**, a pod nim numery 1, 2, 3. W superserii w marginesie jest **SS**.' }
+                { typ: 'akapit', tekst: 'Przy każdym ćwiczeniu z seriami w lewym marginesie stoi napis **seria**, a pod nim numery 1, 2, 3. Przy cardio stoi tam **czas**. W superserii w marginesie jest **SS**.' }
+            ]
+        },
+        {
+            id: 'cardio',
+            tytul: 'Cardio: czas i stoper',
+            bloki: [
+                { typ: 'akapit', tekst: 'Przy bieżni, orbitreku czy rowerze nie liczysz powtórzeń ani kilogramów. Ćwiczenie cardio ma jeden czas: minuty i sekundy.' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij **+ ćwiczenie**, wpisz „cardio” i dotknij jednej z podpowiedzi.' },
+                    { tekst: 'Wpisz minuty i sekundy. Albo dotknij **Stoper** i zacznij ćwiczyć.' },
+                    { tekst: 'Po ćwiczeniu dotknij **Stop**. Czas sam wpisze się w pola.' },
+                    { tekst: 'Robisz dalej? Dotknij **Dalej**. Stoper doliczy kolejne minuty do czasu, który już jest.' }
+                ] },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Stoper liczy dalej po zablokowaniu ekranu i po wyjściu z aplikacji. Naraz działa jeden stoper: gdy włączysz drugi, pierwszy się zatrzyma i zapisze swój czas. Dawne zapisy zostają bez zmian. Twoja własna nazwa zaczynająca się od „Cardio” też dostaje czas zamiast serii.' },
+                { typ: 'lista', punkty: [
+                    'Szare liczby w pustych polach to czas z ostatniego treningu. Gdy nie ma wcześniejszego czasu, widać 0 i 00. To tylko podpowiedź i sama się nie zapisuje.',
+                    'Minuty to liczba od 0 do 999, sekundy od 0 do 59. Złe pole dostaje czerwoną obwódkę.',
+                    'Czas możesz poprawić w polach. Stoper działał za długo? Dotknij **Stop** i wpisz właściwy czas.',
+                    'W Twoim Zeszycie cardio bez czasu się nie zapisuje.',
+                    'Cardio nie łączy się w superserię i nie ma przycisku **+ seria**.',
+                    'Gdy ćwiczenie ma już wpisane serie, zmiana nazwy na cardio niczego nie kasuje i zostają serie.'
+                ] }
             ]
         },
         {
@@ -86,7 +109,7 @@ export default {
                     { tekst: 'Dotknij małego kosza z prawej strony wiersza serii. Kosz zmieni się w czerwony, wypełniony przycisk, a wiersz zabarwi się na czerwono.', obraz: { plik: 'zeszyt-06-kosz.webp', opis: 'Wiersz serii z uzbrojonym koszem: czerwonym, wypełnionym przyciskiem', podpis: 'Kosz czeka na drugie dotknięcie' } },
                     { tekst: 'W ciągu 3 sekund dotknij czerwonego kosza jeszcze raz. Seria zniknie. Jeśli nie dotkniesz, kosz sam wraca do zwykłego i nic się nie stanie.' }
                 ] },
-                { typ: 'akapit', tekst: '**Usunięcie całego ćwiczenia** (z wszystkimi seriami):' },
+                { typ: 'akapit', tekst: '**Usunięcie całego ćwiczenia** (z wszystkimi seriami albo z czasem cardio):' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Przytrzymaj nazwę ćwiczenia przez pół sekundy. Otworzy się menu.', obraz: { plik: 'zeszyt-07-menu.webp', opis: 'Menu po przytrzymaniu nazwy ćwiczenia z pozycjami Połącz z następnym w superserię, Zmień ćwiczenie i Usuń ćwiczenie', podpis: 'Menu po przytrzymaniu nazwy' } },
                     { tekst: 'Dotknij **Usuń ćwiczenie**. Otworzy się pole nazwy z przyciskiem **Na pewno usunąć?**.' },
@@ -103,14 +126,14 @@ export default {
             bloki: [
                 { typ: 'akapit', tekst: 'Superseria to dwa ćwiczenia robione na zmianę: seria jednego, seria drugiego, i od nowa. W Zeszycie oznaczają je litery A i B oraz plakietka **Superseria**.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij **+ SS**. Jeśli na kartce jest już zwykłe ćwiczenie, staje się ono ćwiczeniem A. Jeśli kartka jest pusta, wybierasz oba.' },
+                    { tekst: 'Dotknij **+ SS**. Jeśli ostatnie na kartce jest zwykłe ćwiczenie z seriami, staje się ono ćwiczeniem A. Jeśli kartka jest pusta albo ostatnie jest cardio, wybierasz oba.' },
                     { tekst: 'Wybierz ćwiczenie w polu **Ćwiczenie A** albo **Ćwiczenie B**. Działa tak samo jak zwykłe wpisywanie nazwy, z podpowiedziami.' },
                     { tekst: 'Wpisz serie. Wiersze są po kolei: A, potem B, i tak dla każdej rundy (to jedna seria obu ćwiczeń).', obraz: { plik: 'zeszyt-08-superseria.webp', opis: 'Superseria z ćwiczeniami A i B, jedną rundą i dolnymi przyciskami plus seria, plus ćwiczenie i plus SS', podpis: 'Superseria z jedną rundą' } },
                     { tekst: 'Dotknij dolnego **+ seria**, aby dodać kolejną rundę, czyli serię obu ćwiczeń naraz. Pod blokiem superserii nie ma osobnych przycisków: **+ seria** i **+ SS** na dole kartki działają na ostatnio używane ćwiczenie.' }
                 ] },
                 { typ: 'akapit', tekst: '**Inne sposoby i drobiazgi:**' },
                 { typ: 'lista', punkty: [
-                    '**Połącz z następnym w superserię.** Przytrzymaj nazwę ćwiczenia i wybierz tę pozycję w menu. Ćwiczenie i to zaraz pod nim zrobią razem superserię. Pozycja jest tylko wtedy, gdy następne ćwiczenie jest zwykłe.',
+                    '**Połącz z następnym w superserię.** Przytrzymaj nazwę ćwiczenia i wybierz tę pozycję w menu. Ćwiczenie i to zaraz pod nim zrobią razem superserię. Pozycja jest tylko wtedy, gdy oba ćwiczenia mają serie (nie są cardio ani superserią).',
                     '**+ SS**, gdy ostatnio używane ćwiczenie jest w superserii, dodaje do tego bloku trzecie ćwiczenie (C), czwarte itd. W innym razie zaczyna nową superserię.',
                     '**+ seria** dodaje całą rundę superserii, gdy ostatnio używane ćwiczenie jest w superserii. W innym razie dodaje serię do ostatnio używanego zwykłego ćwiczenia.',
                     'Przy nazwie każdego ćwiczenia w superserii jest mały kosz: dotknij go dwa razy, a usuniesz tylko to ćwiczenie (z jego seriami we wszystkich rundach). Można też dotknąć nazwy i **Usuń**. Reszta bloku zostaje. Gdy zostanie jedno ćwiczenie, blok przestaje być superserią i jest zwykłym ćwiczeniem z jego seriami.',
@@ -150,9 +173,9 @@ export default {
                 { typ: 'lista', punkty: [
                     'kartkę znajdziesz w **Historii** (na ekranie głównym kafelek **Historia**), z ikoną zeszytu;',
                     'serie, powtórzenia i ciężary liczą się też w **Analizie**, razem z treningami z zakładki Trening;',
-                    'Zeszyt nie mierzy czasu, więc przy kartce w polu **Czas** jest „—”.'
+                    'Zeszyt nie mierzy czasu całego treningu, więc przy kartce w polu **Czas** jest „—”. Czas cardio widać przy ćwiczeniu.'
                 ] },
-                { typ: 'akapit', tekst: 'Wpis w Historii rozwiniesz dotknięciem. Zobaczysz serie, objętość i przycisk **Otwórz w Zeszycie**. Przeniesie Cię on do kartki z tego dnia, gdzie możesz coś poprawić.' },
+                { typ: 'akapit', tekst: 'Wpis w Historii rozwiniesz dotknięciem. Zobaczysz serie, czas cardio, objętość i przycisk **Otwórz w Zeszycie**. Przeniesie Cię on do kartki z tego dnia, gdzie możesz coś poprawić.' },
                 zrzut('zeszyt-10-historia.webp', 'Rozwinięty wpis Zeszyt w Historii z listą ćwiczeń i przyciskiem Otwórz w Zeszycie', 'Kartka w Historii'),
                 { typ: 'akapit', tekst: 'Kartki z Zeszytu widać też w zakładce **Trening**, gdy wybierzesz dzień, w którym je wpisałeś. Jest tam nazwa **Zeszyt**, liczba ćwiczeń i przyciski **Otwórz w Zeszycie** oraz **Usuń**. Kartki Zeszytu nie są podpowiadane na liście ostatnich treningów do skopiowania.' }
             ]
@@ -164,23 +187,24 @@ export default {
                 { typ: 'akapit', tekst: 'Trener może prowadzić w Zeszycie trening z klientem. To ta sama kartka, z tymi samymi przyciskami (**+ seria**, **+ ćwiczenie**, **+ SS**, karta **Ostatnio**, **Wpisz**), ale trening zapisuje się u klienta, a nie w Twoim dzienniku.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'W Strefie trenera otwórz kartę klienta i dotknij **Zeszyt**, czyli szybki trening z klientem. Gdy klient nie ma planu, to główny przycisk karty. Gdy ma, stoi pod przyciskiem treningu z planu. Gdy sesja z klientem jest już w toku, obok **Dokończ sesję** też jest **Zeszyt**: otwiera tę samą sesję jako kartkę, bez zakładania drugiej. Jeśli sesja pochodzi z planu i ma serie niewykonane, **Zeszyt** otwiera zwykły ekran sesji, żeby nic z planu nie zginęło.' },
-                    { tekst: 'Nad kartką widzisz **Zeszyt · imię klienta** i czas treningu. Wpisuj ćwiczenia i serie jak w swoim Zeszycie. Podpowiedzi nazw i karta **Ostatnio** biorą wyniki tego klienta.' },
-                    { tekst: 'Na koniec dotknij **Zakończ trening**. Zobaczysz czas, liczbę ćwiczeń i serii oraz wybór: **Tylko zapisz**, **Zapisz jako nowy plan** (z wyborem, ile tygodni) albo **Dodaj do planu** (gdy klient ma aktywny plan). Potwierdź przyciskiem **Zakończ i zapisz**.' }
+                    { tekst: 'Nad kartką widzisz **Zeszyt · imię klienta** i czas treningu. Wpisuj ćwiczenia, serie i czas cardio jak w swoim Zeszycie. Podpowiedzi nazw, karta **Ostatnio** i szary czas cardio biorą wyniki tego klienta.' },
+                    { tekst: 'Na koniec dotknij **Zakończ trening**. Zobaczysz czas, liczbę ćwiczeń i serii (a przy cardio też łączny czas cardio) oraz wybór: **Tylko zapisz**, **Zapisz jako nowy plan** (z wyborem, ile tygodni) albo **Dodaj do planu** (gdy klient ma aktywny plan). Potwierdź przyciskiem **Zakończ i zapisz**.' }
                 ] },
                 { typ: 'akapit', tekst: '**Zapisz jako nowy plan** i **Dodaj do planu** zapisują plan od razu: każde ćwiczenie ma serie z powtórzeniami i ciężarem każdej serii (tryb **Na serię**). Potem otwiera się edytor planu, gdzie możesz go poprawić.' },
+                { typ: 'akapit', tekst: '**Cardio u klienta.** Czas cardio trafia do historii klienta, nie do planu. Gdy na kartce jest samo cardio, można wybrać tylko **Tylko zapisz**. **Zakończ trening** sam zatrzymuje włączony stoper i zapisuje czas. Gdy pole czasu ma złą liczbę, trening się nie kończy, a aplikacja pokazuje, które ćwiczenie poprawić.' },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Gdy klient ma aktywny plan, **Zapisz jako nowy plan** najpierw pyta, czy nowy plan ma zastąpić aktywny. Poprzedni plan trafia wtedy do Archiwum. Treningi klienta, Postępy i płatności zostają bez zmian.' },
                 { typ: 'lista', punkty: [
                     'Trening klienta jest zaszyfrowany razem z resztą danych Strefy trenera i liczy się w jego Postępach, w liczbie sesji i w płatnościach, tak samo jak sesja z planu.',
                     'Strzałki przy dacie przechodzą po wcześniejszych treningach tego klienta. Wcześniejszy trening możesz poprawić: przy pierwszej zmianie aplikacja zapyta **Poprawić wcześniejszy trening?**, bo dane z treningu są brane do analiz.',
                     'Gdy dzisiejszy trening klienta jest już zakończony, **Zeszyt** otwiera go jeszcze raz, więc możesz dopisać kolejne serie.',
-                    'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie zostają. Na karcie klienta dotknij **Dokończ sesję**.',
+                    'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie i czasy zostają. Na karcie klienta dotknij **Dokończ sesję**.',
                     'Usunięcie wszystkiego z kartki usuwa rozpoczęty trening klienta. Zakończony trening zostaje (bez ćwiczeń), razem z płatnością.'
                 ] }
             ]
         }
     ],
     pytania: [
-        { p: 'Czym Zeszyt różni się od Treningu?', o: 'Trening prowadzi Cię przez sesję. Zeszyt tylko zapisuje to, co zrobiłeś, jak papierowy zeszyt: ćwiczenie, serie, powtórzenia i kilogramy.' },
+        { p: 'Czym Zeszyt różni się od Treningu?', o: 'Trening prowadzi Cię przez sesję. Zeszyt tylko zapisuje to, co zrobiłeś, jak papierowy zeszyt: ćwiczenie, serie, powtórzenia i kilogramy, a przy cardio czas.' },
         { p: 'Nie widzę przycisku „Zapisz”. Czy mój trening się zapisał?', o: 'Tak, jeśli nad kartką widzisz **zapisano**. Zeszyt zapisuje sam po każdej zmianie. Jeśli widzisz **Nie udało się zapisać**, dotknij tego napisu.' },
         { p: 'Zrobiłem trening wczoraj. Czy mogę go wpisać dziś?', o: 'Tak. Dotknij lewej strzałki przy dacie albo samej daty i wybierz dzień. Kartka z tamtego dnia trafi do Historii pod właściwą datą.' },
         { p: 'Dodałem serię i nie widzę jej w Historii.', o: 'Seria bez wpisanych powtórzeń to szkic i nie zapisuje się. Wpisz powtórzenia, a po napisie **zapisano** zajrzyj do Historii.' },

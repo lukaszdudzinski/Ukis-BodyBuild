@@ -71,6 +71,7 @@ export const SKIPPED_KEYS = {
   'ukis.bodybuild.trener.ostatnia-kopia': 'data ostatniej kopii z tego telefonu',
   'ukis.bodybuild.update.later': '„Wstrzymaj” aktualizację w tej sesji',
   'ukis.bodybuild.zeszyt.niezapisane': 'szkic niezapisanego wpisu w Zeszycie',
+  'ukis.bodybuild.stoper': 'stoper cardio działający na tym telefonie',
   'ukis.bodybuild.baza-zapasowa': 'nazwa zapasowej bazy IndexedDB (tryb testowy), nie klucz localStorage',
   'ukis.bodybuild.wyglad.komunikat-klasyczny': 'jednorazowy komunikat po zmianie wyglądu',
   'ukis.bodybuild.wyglad.korekta-tla-r16': 'znacznik migracji',

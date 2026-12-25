@@ -5,6 +5,7 @@ import { suggestCatalogName } from '../../data/exerciseTraits.js';
 import { naglowek } from '../wyglad/naglowek.js';
 import { ikona } from '../wyglad/ikony.js';
 import { zaplanujUsuwanie } from '../db/usunWszystkieDane.js';
+import { porzuc } from '../cardio/stoper.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 const esc = (s) => String(s ?? '')
@@ -248,6 +249,9 @@ export const DiagnosticsUI = {
                         for (const f of files) {
                             try { await root.removeEntry(f, { recursive: true }); } catch(e) {}
                         }
+                        // Sejf klientów i kartki Zeszytu znikają z bazą, więc ich czasy cardio też. Szkic Treningu jest poza bazą i zostaje.
+                        porzuc('klient');
+                        porzuc('zeszyt');
                         alert("Baza została pomyślnie sformatowana. Aplikacja zostanie zrestartowana.");
                         window.location.reload(true);
                     } catch(e) {

@@ -2,6 +2,7 @@
 // Zeszyt: szablony HTML (bez logiki i zdarzeń — te są w modules/notebook/NotebookUI.js).
 // Wygląd kartki: styles/zar/ekrany/zeszyt.css (tokeny motywu); tu tylko znaczniki i klasy.
 import { ikona } from '../modules/wyglad/ikony.js';
+import { BEZ_CZASU, formatCzas, polaCzasu, zlePolaCzasu } from '../modules/cardio/cardio.js';
 
 export const escapeHtml = (text) => String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -24,6 +25,8 @@ export const NotebookIcons = {
     linkMenu: ikona('link', 18),
     plusMenu: ikona('plus', 18),
     trashMenu: ikona('trash', 18),
+    play: ikona('play', 16),
+    stop: ikona('stop', 16),
 };
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 const badge = (k) => `<span class="nb-ab${k === 0 ? '' : ' nb-ab-o'}" data-testid="nb-letter" aria-hidden="true">${LETTERS[k] || k + 1}</span>`;
@@ -75,8 +78,31 @@ const setRow = (ex, set, i, armed, ss = null, hint = null) => `
         </div>
     </div>`;
 
-// Margines wiersza nazwy ćwiczenia: napis „seria” (akcent motywu) nad numerami serii.
-const seriesMargin = '<span class="nb-margin nb-margin-head"><span class="nb-series-label" data-testid="nb-series-label">seria</span></span>';
+// Cardio: przycisk stopera; przy wpisanym czasie „Dalej” (stoper dolicza do niego).
+const startButton = (ex) => `<button type="button" class="nb-cardio-btn z-ghost" data-testid="nb-cardio-start" data-exercise-id="${escapeHtml(ex.id)}" aria-label="${ex.sec ? 'Dalej: włącz stoper i dolicz czas do' : 'Stoper: włącz dla'} ${escapeHtml(ex.name)}">${NotebookIcons.play}${ex.sec ? 'Dalej' : 'Stoper'}</button>`;
+
+// Wiersz cardio: jeden czas (minuty i sekundy) i stoper, a gdy stoper działa: czas na żywo i „Stop”.
+// miejsce: gdzie działa stoper (cardio/stoper.js sam odświeża [data-stoper]); bez miejsca nie ma przycisku stopera.
+// hint: szara podpowiedź w pustych polach, czas z ostatniego treningu (bez niego „0” i „00”).
+// zle: { min, sek } — teksty pól ze złą wartością, jeszcze niepoprawione (zamiast czasu z `ex.sec`).
+const cardioRow = (ex, { miejsce = null, liveSec = 0, hint = BEZ_CZASU, zle = null } = {}) => {
+    const eid = escapeHtml(ex.id);
+    const name = escapeHtml(ex.name);
+    const fields = zle || polaCzasu(ex.sec);
+    const invalid = zlePolaCzasu(fields.min, fields.sek);
+    const field = (testid, pole, maxlength, label) => `<input class="nb-czas z-in${invalid[pole] ? ' nb-invalid' : ''}" data-testid="${testid}" type="text" inputmode="numeric" maxlength="${maxlength}" autocomplete="off" aria-label="${label}, czas ćwiczenia ${name}" value="${escapeHtml(fields[pole])}" placeholder="${hint[pole]}">`;
+    const body = ex.biegnie
+        ? `<span class="nb-cardio-live"><span class="nb-cardio-dot" aria-hidden="true"></span><span data-testid="nb-cardio-czas" data-stoper="${escapeHtml(miejsce)}:${eid}">${formatCzas(liveSec)}</span></span>
+            <button type="button" class="nb-cardio-btn z-btn" data-testid="nb-cardio-stop" data-exercise-id="${eid}" aria-label="Stop: zatrzymaj stoper i wpisz czas ${name}">${NotebookIcons.stop}Stop</button>`
+        : `<span class="nb-cardio-pola">${field('nb-cardio-min', 'min', 3, 'Minuty')}<span class="nb-unit">min</span>${field('nb-cardio-sek', 'sek', 2, 'Sekundy')}<span class="nb-unit">s</span></span>
+            ${miejsce ? startButton(ex) : ''}`;
+    return `<div class="nb-row nb-set nb-cardio" data-testid="nb-cardio" data-exercise-id="${eid}"><span class="nb-margin"></span><div class="nb-body">
+            ${body}
+        </div></div>`;
+};
+
+// Margines wiersza nazwy ćwiczenia (akcent motywu): „seria” nad numerami serii, przy cardio „czas”.
+const headMargin = (ex) => `<span class="nb-margin nb-margin-head"><span class="nb-series-label" data-testid="nb-series-label">${ex.type === 'cardio' ? 'czas' : 'seria'}</span></span>`;
 
 // Margines nazwy ćwiczenia w superserii: „SS” (zamiast „seria”) w pierwszym wierszu bloku.
 const ssMargin = (first) => first
@@ -85,13 +111,14 @@ const ssMargin = (first) => first
 
 // Pole nazwy (nowe ćwiczenie albo zmiana nazwy) z miejscem na podpowiedzi.
 // member: { letter, first } dla ćwiczenia w superserii (margines „SS” w pierwszym, litera przed polem).
-const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
+// ex: ćwiczenie, którego nazwę zmieniamy (null: nowe).
+const nameEditor = (value, ex, confirmDelete, member = null) => `
     <div class="nb-row nb-name-row">
-        ${member ? ssMargin(member.first) : exerciseId !== null ? seriesMargin : '<span class="nb-margin"></span>'}
+        ${member ? ssMargin(member.first) : ex ? headMargin(ex) : '<span class="nb-margin"></span>'}
         <div class="nb-body">
             ${member ? badge(member.letter) : ''}
             <input class="nb-name z-in" data-testid="nb-name-input" type="text" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" placeholder="${member ? `Ćwiczenie ${LETTERS[member.letter] || ''}` : 'Nazwa ćwiczenia'}" aria-label="Nazwa ćwiczenia" value="${escapeHtml(value)}">
-            ${exerciseId !== null ? `<button type="button" class="nb-del-ex z-ghost z-danger" data-testid="nb-delete-exercise" data-exercise-id="${escapeHtml(exerciseId)}">${confirmDelete ? 'Na pewno usunąć?' : `${NotebookIcons.trash}<span>Usuń</span>`}</button>` : ''}
+            ${ex ? `<button type="button" class="nb-del-ex z-ghost z-danger" data-testid="nb-delete-exercise" data-exercise-id="${escapeHtml(ex.id)}">${confirmDelete ? 'Na pewno usunąć?' : `${NotebookIcons.trash}<span>Usuń</span>`}</button>` : ''}
             <div class="nb-suggestions"></div>
         </div>
     </div>`;
@@ -99,6 +126,8 @@ const nameEditor = (value, exerciseId, confirmDelete, member = null) => `
 export const NotebookComponent = {
     setBin,
     memberBin,
+    cardioRow,
+    startButton,
     // nazwa: tytuł „Zeszyt · <nazwa>” nad datą (Zeszyt klienta), z miejscem na dodatek (np. zegar sesji).
     // idp: przedrostek id arkusza ustawień (dwie kartki naraz w DOM nie mają tych samych id).
     render: ({ nazwa = null, idp = 'nb' } = {}) => `
@@ -156,7 +185,8 @@ export const NotebookComponent = {
     // view: { page, editing: null | { id: string|null, value }, confirmDeleteId }
     // confirmSet: { exerciseId, setIndex } uzbrojonego kosza serii; isToday: czy kartka jest dzisiejsza.
     // lasts: { [exerciseId]: { dayLabel, chips: [{ text, label, on }], allOn, collapsed } } — karta „Ostatnio” pod zwykłym ćwiczeniem.
-    renderSheet: ({ page, editing, confirmDeleteId, confirmMemberId, confirmSet, isToday, menu, hints, lasts }) => {
+    // cardioView(ex): dane wiersza cardio (opcje cardioRow).
+    renderSheet: ({ page, editing, confirmDeleteId, confirmMemberId, confirmSet, isToday, menu, hints, lasts, cardioView }) => {
         if (!page) return '';
         const parts = [];
         const armedAt = (id, i) => !!confirmSet && confirmSet.exerciseId === id && confirmSet.setIndex === i;
@@ -167,7 +197,7 @@ export const NotebookComponent = {
                 parts.push(`<div class="nb-row nb-ss-head"><span class="nb-margin"></span><div class="nb-body"><span class="nb-ss-chip" data-testid="nb-ss-chip">${NotebookIcons.link}Superseria</span></div></div>`);
                 ex.exercises.forEach((m, k) => {
                     if (editing && editing.id === m.id) {
-                        parts.push(nameEditor(editing.value, m.id, confirmDeleteId === m.id, { letter: k, first: k === 0 }));
+                        parts.push(nameEditor(editing.value, m, confirmDeleteId === m.id, { letter: k, first: k === 0 }));
                     } else {
                         parts.push(`
     <div class="nb-row nb-ss-name">${ssMargin(k === 0)}<div class="nb-body">${badge(k)}
@@ -192,10 +222,10 @@ export const NotebookComponent = {
                 continue;
             }
             if (editing && editing.id === ex.id) {
-                parts.push(nameEditor(editing.value, ex.id, confirmDeleteId === ex.id));
+                parts.push(nameEditor(editing.value, ex, confirmDeleteId === ex.id));
             } else {
                 parts.push(`
-    <div class="nb-row">${seriesMargin}<div class="nb-body">
+    <div class="nb-row">${headMargin(ex)}<div class="nb-body">
         <button type="button" class="nb-ex-name" data-testid="nb-exercise" data-exercise-id="${escapeHtml(ex.id)}">${escapeHtml(ex.name)}</button>
     </div></div>`);
                 if (menu && menu.exerciseId === ex.id) {
@@ -205,6 +235,10 @@ export const NotebookComponent = {
         <button type="button" role="menuitem" class="nb-mi nb-mi-danger" data-testid="nb-menu-delete" data-exercise-id="${escapeHtml(ex.id)}">${NotebookIcons.trashMenu}<span>Usuń ćwiczenie</span></button>
     </div></div></div>`);
                 }
+            }
+            if (ex.type === 'cardio') {
+                parts.push(cardioRow(ex, cardioView(ex)));
+                continue;
             }
             const last = lasts && lasts[ex.id];
             if (last && !(editing && editing.id === ex.id)) parts.push(lastCard(ex.id, last));

@@ -1,3 +1,5 @@
+import { brakWyniku, czasSamegoCardio, opisCzasu } from '../modules/cardio/cardio.js';
+
 // Obrazek do udostępniania rysuje się na canvasie, który nie rozumie var(): kolor akcentu bierzemy z tokenu motywu.
 function kolorMotywu() {
     try {
@@ -5,6 +7,22 @@ function kolorMotywu() {
     } catch (e) {
         return '#ffffff';
     }
+}
+
+// Pozycje obrazka z treningiem: tytuł i wiersze wyniku. Z tej samej listy liczymy wysokość i rysujemy.
+// Superserię z cardio rozpisujemy na ćwiczenia (jak w Historii), żeby było widać czas; pozostałe zostają jednym wierszem.
+function pozycjeTreningu(exercises) {
+    const pozycja = (nr, ex) => {
+        const serie = (ex.sets || []).map((set, i) => `Seria ${i + 1}: ${set.reps} × ${set.weight} kg`);
+        const czas = opisCzasu(ex);
+        const brak = !serie.length && !czas;
+        return { tytul: `${nr}. ${ex.name || 'Nieznane ćwiczenie'}`, wiersze: serie.length ? serie : [czas || brakWyniku(ex)], brak };
+    };
+    return exercises.flatMap((ex, i) => {
+        const blok = ex.type === 'superset' && Array.isArray(ex.exercises) ? ex.exercises.filter(Boolean) : [];
+        if (!blok.some((e) => e.type === 'cardio')) return [pozycja(i + 1, ex)];
+        return [{ tytul: `${i + 1}. ${ex.name || 'Superseria'}`, wiersze: [] }, ...blok.map((e, j) => pozycja(`${i + 1}.${j + 1}`, e))];
+    });
 }
 
 export const ShareUtils = {
@@ -164,9 +182,10 @@ export const ShareUtils = {
 
             // Calculate height
             let contentHeight = 450; // Header + Avatar
-            training.exercises.forEach(ex => {
+            const pozycje = pozycjeTreningu(training.exercises);
+            pozycje.forEach(({ wiersze }) => {
                 contentHeight += 60; // Exercise title
-                if (ex.sets) contentHeight += ex.sets.length * 40; // Sets
+                contentHeight += wiersze.length * 40; // Sets / cardio time
                 contentHeight += 20; // Margin
             });
             contentHeight += 200; // Footer
@@ -222,34 +241,33 @@ export const ShareUtils = {
                 return sum + ex.sets.reduce((sSum, set) => sSum + (set.weight * set.reps), 0);
             }, 0);
 
+            // Samo cardio: łączny czas zamiast „0 serii | 0 kg”.
+            const sekCardio = czasSamegoCardio(training.exercises);
+            const naglowek = sekCardio === null
+                ? `${totalSets} serii | ${totalVolume} kg | ${training.exercises.length} ćwiczeń`
+                : [opisCzasu({ type: 'cardio', cardioSeconds: sekCardio }), `Ćwiczenia: ${training.exercises.length}`].filter(Boolean).join(' | ');
+
             ctx.fillStyle = '#aaa';
             ctx.font = '40px Arial';
-            ctx.fillText(`${totalSets} serii | ${totalVolume} kg | ${training.exercises.length} ćwiczeń`, canvas.width / 2, currentY);
+            ctx.fillText(naglowek, canvas.width / 2, currentY);
             currentY += 80;
 
             // Draw exercises
             ctx.textAlign = 'left';
             const leftMargin = 100;
             
-            training.exercises.forEach((ex, i) => {
+            pozycje.forEach(({ tytul, wiersze, brak }) => {
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 45px Arial';
-                ctx.fillText(`${i + 1}. ${ex.name || 'Nieznane ćwiczenie'}`, leftMargin, currentY);
+                ctx.fillText(tytul, leftMargin, currentY);
                 currentY += 50;
 
-                if (ex.sets && ex.sets.length > 0) {
-                    ctx.fillStyle = '#aaa';
-                    ctx.font = '35px Arial';
-                    ex.sets.forEach((set, sIdx) => {
-                        ctx.fillText(`Seria ${sIdx + 1}: ${set.reps} × ${set.weight} kg`, leftMargin + 40, currentY);
-                        currentY += 40;
-                    });
-                } else {
-                    ctx.fillStyle = '#777';
-                    ctx.font = 'italic 35px Arial';
-                    ctx.fillText(`Brak serii`, leftMargin + 40, currentY);
+                ctx.fillStyle = brak ? '#777' : '#aaa';
+                ctx.font = brak ? 'italic 35px Arial' : '35px Arial';
+                wiersze.forEach((wiersz) => {
+                    ctx.fillText(wiersz, leftMargin + 40, currentY);
                     currentY += 40;
-                }
+                });
                 currentY += 20;
             });
 

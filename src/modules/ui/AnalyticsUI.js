@@ -6,6 +6,7 @@ import { bodySummary, bfCategory, bfPyramid, bfAgeGroup, whrCategory, whrPyramid
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
+import { czasSamegoCardio, minutyCardio } from '../cardio/cardio.js';
 
 // Okresy filtra tonażu: liczba ostatnich dni wraz z dzisiejszym (null = cała historia).
 const TONAZ_OKRESY = [
@@ -165,8 +166,10 @@ export const AnalyticsUI = {
             const sw = t.smartwatch || {};
             const calories = sw.calories ? Number(sw.calories) : 0;
             const hr = sw.hr ? Number(sw.hr) : null;
-            const type = t.type || (vol > 0 ? "strength" : (calories > 0 ? "classes" : "strength"));
-            const durationMinutes = t.duration_seconds ? Math.round(t.duration_seconds / 60) : null;
+            // Kartka Zeszytu nie ma czasu treningu i zawsze jest „strength”: dzień z samym cardio liczymy jako cardio z jego czasem.
+            const sekCardio = t.source === 'zeszyt' ? czasSamegoCardio(exercises) : null;
+            const type = sekCardio !== null ? "cardio" : t.type || (vol > 0 ? "strength" : (calories > 0 ? "classes" : "strength"));
+            const durationMinutes = t.duration_seconds ? Math.round(t.duration_seconds / 60) : (sekCardio ? minutyCardio(sekCardio) : null);
 
             return { id: t.id, name: t.name || "", date: new Date(t.date), iso: String(t.date || '').slice(0, 10), volume: vol, volBody, volMachine, type, calories, hr, durationMinutes, duration_seconds: t.duration_seconds || 0 };
         });

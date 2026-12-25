@@ -7,6 +7,7 @@ import { aiBodyContext } from '../body/bodyMetrics.js';
 import { readBodyProfile, normalizeDietGoal, computeKcalTarget, loadKcalGoal, isAdvancedExperience } from '../diet/kcalGoal.js';
 import { computeMacroTargets } from '../diet/macroTargets.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
+import { formatCzas, opisCzasu, sekundyCardio } from '../cardio/cardio.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 export const EDWARD_DANE_LIMIT = 2500;
@@ -66,30 +67,37 @@ function treningi(trainings, now) {
         .sort((a, b) => a.date.localeCompare(b.date));
     if (!okres.length) return { linie: [`Treningi (ostatnie ${EDWARD_DNI_TRENINGI} dni): brak zapisanych treningów.`], cwiczenia: [], brak: true };
 
+    // Cardio bez serii idzie z czasem, w osobnej pozycji: dawne serie tego samego ćwiczenia liczą się jak dotąd.
     const mapa = new Map();
     for (const t of okres) {
         for (const ex of splaszcz(t.exercises)) {
             const best = najlepszaSeria(ex.sets);
-            if (!best) continue;
+            const czas = !best && opisCzasu(ex) ? formatCzas(sekundyCardio(ex)) : null;
+            if (!best && !czas) continue;
             const nazwa = przytnij(canonicalExerciseName(ex.name) || 'Ćwiczenie', MAX_NAZWA);
-            if (!mapa.has(nazwa)) mapa.set(nazwa, []);
-            mapa.get(nazwa).push({ date: t.date, best });
+            const klucz = `${czas ? 'czas' : 'serie'}|${nazwa}`;
+            if (!mapa.has(klucz)) mapa.set(klucz, { nazwa, sesje: [] });
+            mapa.get(klucz).sesje.push({ date: t.date, best, czas });
         }
     }
     const tygodniowo = liczba(okres.length / (EDWARD_DNI_TRENINGI / 7));
     const linie = [`Treningi (ostatnie ${EDWARD_DNI_TRENINGI} dni): ${okres.length}, średnio ${tygodniowo} w tygodniu; ostatni ${okres[okres.length - 1].date}.`];
-    const glowne = [...mapa.entries()]
-        .sort((a, b) => b[1].length - a[1].length || b[1][b[1].length - 1].date.localeCompare(a[1][a[1].length - 1].date))
+    const glowne = [...mapa.values()]
+        .sort((a, b) => b.sesje.length - a.sesje.length || b.sesje[b.sesje.length - 1].date.localeCompare(a.sesje[a.sesje.length - 1].date))
         .slice(0, MAX_CWICZEN);
-    const cwiczenia = glowne.map(([nazwa, sesje]) => {
+    const cwiczenia = glowne.map(({ nazwa, sesje }) => {
         const pierwsza = sesje[0];
         const ostatnia = sesje[sesje.length - 1];
+        const poczatek = `- ${nazwa}: ${sesje.length} ${sesje.length === 1 ? 'sesja' : sesje.length < 5 ? 'sesje' : 'sesji'}`;
+        if (ostatnia.czas) {
+            return `${poczatek}, czas ${sesje.length > 1 ? `${pierwsza.czas} (${pierwsza.date}) → ` : ''}${ostatnia.czas} (${ostatnia.date})`;
+        }
         const najlepsza = sesje.reduce((a, s) => (s.best.wynik > a.best.wynik || (s.best.wynik === a.best.wynik && s.best.reps > a.best.reps) ? s : a));
         const przebieg = sesje.length > 1
             ? `najlepsza seria ${opisSerii(pierwsza.best)} (${pierwsza.date}) → ${opisSerii(ostatnia.best)} (${ostatnia.date})`
             : `najlepsza seria ${opisSerii(ostatnia.best)} (${ostatnia.date})`;
         const rekord = najlepsza !== pierwsza && najlepsza !== ostatnia && najlepsza.best.wynik > 0 ? `; najlepszy wynik w okresie ${opisSerii(najlepsza.best)}` : '';
-        return `- ${nazwa}: ${sesje.length} ${sesje.length === 1 ? 'sesja' : sesje.length < 5 ? 'sesje' : 'sesji'}, ${przebieg}${rekord}`;
+        return `${poczatek}, ${przebieg}${rekord}`;
     });
     if (cwiczenia.length) linie.push('Główne ćwiczenia:');
     return { linie, cwiczenia, brak: false };

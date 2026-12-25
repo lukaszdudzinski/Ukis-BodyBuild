@@ -24,6 +24,7 @@ import { loadSections, effectiveSections, isTrainerOnly, applySections } from '.
 import { createVault } from '../trainerVault.js';
 import { deviceKeyStore } from '../trainerDeviceKey.js';
 import { createAutoLock } from '../trainerLock.js';
+import { odbierzCzasyKlienta } from '../trainerStoper.js';
 import { DatabaseManager } from '../../db/DatabaseManager.js';
 import { dodajKrokWstecz } from '../../ui/wstecz.js';
 import { KLUCZE } from '../../wyglad/wygladModel.js';
@@ -57,6 +58,8 @@ let accessReady = Promise.resolve();
 const openDialogs = new Set();
 // Hak bieżącego ekranu z formularzem: { root, saveDraft } (zapis szkicu przed opuszczeniem ekranu).
 let leaveHook = null;
+// Bieżący ekran, który trzyma w pamięci sesję klienta, sam odbiera czasy cardio ze stopera (onCardioTimes).
+let timesReceiver = null;
 // Bieżący ekran: jego nasłuchy (np. „wygladZmieniony” w karcie motywu) odpinają się, gdy ekran znika.
 let viewAbort = null;
 const viewSignals = new WeakMap();
@@ -184,8 +187,23 @@ function navigate(apply) {
     return run;
 }
 
+// Ekran z sesją klienta w pamięci (Zeszyt klienta, ekran sesji) rejestruje własny odbiór czasów cardio ze stopera:
+// czas zapisany w sejfie za jego plecami zginąłby przy jego następnym zapisie.
+function onCardioTimes(root, receive) {
+    if (root.isConnected) timesReceiver = receive;
+}
+
+// Stoper zmienił się w dowolnym miejscu aplikacji (z drugiej karty przeglądarki czasy zapisuje tamta karta).
+// Przy zablokowanym sejfie czas czeka na odblokowanie (startUnlocked).
+function receiveCardioTimes(e) {
+    if (e.detail?.innaKarta || !ctx.vault.isUnlocked()) return;
+    if (timesReceiver) timesReceiver();
+    else odbierzCzasyKlienta(ctx.vault);
+}
+
 // Ekran znika (inna trasa, błąd otwarcia, ponowne wejście do Strefy): odpinamy jego nasłuchy.
 function leaveView() {
+    timesReceiver = null;
     if (viewAbort) viewAbort.abort();
     viewAbort = null;
 }
@@ -257,7 +275,7 @@ async function resolveRoute() {
         let opened = false;
         try { opened = await vault.unlockFromDevice(); } catch (e) { console.error('[Strefa trenera] klucz na urządzeniu:', e && e.message); }
         if (!opened) return 'unlock';
-        startUnlocked(ctx);
+        if (!(await startUnlocked(ctx))) return 'unlock';
     }
     return pendingRecoveryCode() ? 'recovery-show' : 'clients';
 }
@@ -498,7 +516,7 @@ function renderProbe(root) {
 }
 
 export const ctx = {
-    vault: null, lock: null, access, show, toast, confirm, registerOverlay, refreshAccess, resolve: resolveRoute, onLeave, viewSignal, holdLock,
+    vault: null, lock: null, access, show, toast, confirm, registerOverlay, refreshAccess, resolve: resolveRoute, onLeave, onCardioTimes, viewSignal, holdLock,
     theme: { list: MOTYWY, get: readMotyw, set: setMotyw },
     applySections: applyAppSections,
 };
@@ -571,6 +589,7 @@ export function init() {
     ctx.vault = createVault({ exec, deviceStore: deviceKeyStore });
     ctx.lock = createAutoLock({ onLock });
     ctx.lock.beforeLock(saveBeforeLock);
+    window.addEventListener('ukis-stoper', receiveCardioTimes);
     registerGateScreens(register);
     registerVaultScreens(register);
     registerClientScreens(register);

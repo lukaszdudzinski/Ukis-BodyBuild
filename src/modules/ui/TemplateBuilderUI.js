@@ -2,6 +2,7 @@
 import { ExerciseCatalog, exerciseSearchTexts, isCatalogExercise } from '../../data/ExerciseCatalog.js';
 import { ikona } from '../wyglad/ikony.js';
 import { goalPrefill, repsLowerBound } from '../trainer/trainerPlan.js';
+import { opisCzasu } from '../cardio/cardio.js';
 
 const esc = (s) => String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -33,7 +34,11 @@ const loadedSets = new WeakMap();
 const setsKey = (sets) => JSON.stringify((sets || []).map(s => [s.type || 'normal', String(s.weight ?? ''), String(s.reps ?? '')]));
 const setsChanged = (ex) => loadedSets.has(ex) && loadedSets.get(ex) !== setsKey(ex.sets);
 
-// Ćwiczenie koszyka → ćwiczenie szablonu. Pola planu od trenera (plan, planInfo) przechodzą bez zmian,
+// Ćwiczenie, któremu trzeba jeszcze ustawić serie. Cardio ma czas zamiast serii, więc zapisuje się bez nich (UBB-46).
+const brakujeSerii = (ex) => ex.sets.length === 0 && ex.type !== 'cardio';
+
+// Ćwiczenie koszyka → ćwiczenie szablonu. Cardio zachowuje czas, także gdy dostało serie.
+// Pola planu od trenera (plan, planInfo) przechodzą bez zmian,
 // chyba że klient zmienił serie (liczbę, ciężar, powtórzenia, typ): wtedy ćwiczenie odłącza się od planu
 // i sesja zaczyna się od jego własnych serii (R13). Sama zmiana nazwy nie odłącza.
 function cartExercise(ex) {
@@ -42,6 +47,9 @@ function cartExercise(ex) {
         type: ex.type || 'strength',
         sets: (ex.sets || []).map(s => ({ ...s }))
     };
+    if (ex.type === 'cardio') {
+        for (const pole of ['cardioSeconds', 'duration_minutes']) if (ex[pole] !== undefined) out[pole] = ex[pole];
+    }
     if (ex.plan && !setsChanged(ex)) {
         out.plan = JSON.parse(JSON.stringify(ex.plan));
         if (ex.planInfo) out.planInfo = ex.planInfo;
@@ -335,15 +343,18 @@ export const TemplateBuilderUI = {
                 const repsStr = ex.sets.map(s => esc(s.reps)).join(', ');
                 const weightStr = ex.sets.map(s => esc(s.weight)).join(', ');
                 setsDesc = `<span class="zk-opis zk-ok">${ikona('check', 14)}Ustawiono: ${ex.sets.length} serii: ${repsStr} powt. × ${weightStr} kg</span>`;
-            } else {
+            } else if (brakujeSerii(ex)) {
                 setsDesc = `<span class="zk-opis zk-brak">${ikona('info', 14)}Brak ustawionych serii</span>`;
+            } else {
+                setsDesc = opisCzasu(ex) ? '' : `<span class="zk-opis z-mut">${TYPY.cardio.etykieta}</span>`;
             }
+            if (opisCzasu(ex)) setsDesc += `<span class="zk-opis zk-ok">${ikona('check', 14)}${opisCzasu(ex)}</span>`;
             const typ = TYPY[ex.type] || TYPY.strength;
 
             return `
                 <div class="zk-wiersz">
                     <label class="z-check zk-wybor">
-                        <input type="checkbox" id="builder-select-${index}" ${ex.sets.length === 0 ? 'checked' : ''}>
+                        <input type="checkbox" id="builder-select-${index}" ${brakujeSerii(ex) ? 'checked' : ''}>
                         <span class="zk-tresc">
                             <span class="zk-nazwa-cw"><span class="zk-nr">${index + 1}.</span><span class="zk-typ">${typ.ikona}</span><span class="zk-nazwa-tekst">${esc(ex.name)}</span></span>
                             ${ex.plan ? `<span class="builder-plan-hint z-mut">${esc(PLAN_HINT)}</span>` : ''}
@@ -371,7 +382,7 @@ export const TemplateBuilderUI = {
             return;
         }
 
-        const incomplete = TemplateBuilderUI.cart.find(ex => ex.sets.length === 0);
+        const incomplete = TemplateBuilderUI.cart.find(brakujeSerii);
         if (incomplete) {
             powiadom(`Ćwiczenie „${incomplete.name}” nie ma serii. Ustaw je w „Zastosuj do zaznaczonych”.`);
             return;
@@ -432,6 +443,8 @@ export const TemplateBuilderUI = {
         }
 
         TemplateBuilderUI.cart = JSON.parse(JSON.stringify(template.exercises || []));
+        // Cardio z dawnych zapisów bywa bez pola `sets`.
+        TemplateBuilderUI.cart.forEach(ex => { if (ex && ex.type === 'cardio' && !Array.isArray(ex.sets)) ex.sets = []; });
         TemplateBuilderUI.cart.forEach(ex => { if (ex && ex.plan) loadedSets.set(ex, setsKey(ex.sets)); });
         TemplateBuilderUI.currentEditId = id;
         

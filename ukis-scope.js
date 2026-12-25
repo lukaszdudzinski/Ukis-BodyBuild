@@ -88,6 +88,8 @@
         'ukis.bodybuild.trener.sekcje',
         'ukis.bodybuild.zeszyt.ustawienia',
         'ukis.bodybuild.zeszyt.niezapisane',
+        // Działający stoper cardio i czasy czekające na zapis (src/modules/cardio/stoper.js).
+        'ukis.bodybuild.stoper',
         'ukis.bodybuild.ai.zgoda',
         // Identyfikator telefonu do dziennego limitu AI (src/modules/ai/aiBezplatne.js): reset pamięci podręcznej
         // nie daje nowego limitu.

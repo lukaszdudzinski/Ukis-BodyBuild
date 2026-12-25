@@ -1867,6 +1867,17 @@ body.tz-tylko:not(.tz-on) .tz-return {
     text-align: center;
 }
 
+/* Z czasem cardio są cztery liczby: na telefonie dwa rzędy po dwie. */
+.tz .tz-zk-sum4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (min-width: 600px) {
+    .tz .tz-zk-sum4 {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+
 .tz .tz-zk-sum > div {
     padding: 8px 4px;
     border-radius: 12px;

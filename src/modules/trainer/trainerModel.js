@@ -1,5 +1,6 @@
 // Model klienta Strefy trenera: wiek, inicjały, wyszukiwanie, sortowanie i tekst „Pokaż dane klienta”.
 
+import { formatCzas, jestCardioSesji } from '../cardio/cardio.js';
 import { GOALS, STEPS, optionLabels, isVisible } from './trainerQuestionnaire.js';
 import { TESTS, EXTRA_TESTS, scoreAssessment } from './trainerAssessment.js';
 import { BASE_FIELDS, COMPOSITION_FIELDS, formatNumber } from './trainerMeasurements.js';
@@ -175,9 +176,11 @@ function planLine(p) {
 
 function sessionLine(r) {
     const sets = (r.exercises || []).reduce((n, ex) => n + (ex.sets || []).filter((x) => x && x.done).length, 0);
+    const cardioSec = (r.exercises || []).reduce((n, ex) => n + (jestCardioSesji(ex) ? ex.cardioSec : 0), 0);
+    const cardio = cardioSec ? `, cardio ${formatCzas(cardioSec)}` : '';
     const minutes = Math.round((r.durationSec || 0) / 60);
     const note = filled(r.note) ? `; notatka: ${String(r.note).trim()}` : '';
-    return `Sesja ${r.date || '—'}: ${minutes} min, ${plural(sets, 'seria', 'serie', 'serii')}${note}`;
+    return `Sesja ${r.date || '—'}: ${minutes} min, ${plural(sets, 'seria', 'serie', 'serii')}${cardio}${note}`;
 }
 
 // Wszystkie znane pola pomiarów, także wyłączone w ustawieniach (dane mogły powstać, gdy były włączone).

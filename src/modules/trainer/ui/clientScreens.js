@@ -8,6 +8,7 @@ import { lastBackupAt, backupLabel, needsBackupReminder } from '../trainerBackup
 import { GOALS, clientAge, initials, searchClients, sortClients, clientDataText, goalLabel, extraGoals, plural } from '../trainerModel.js';
 import { activePlan, daysPerWeek, mondayOf, addDays, toIso } from '../trainerPlan.js';
 import { finishedSessions } from '../trainerSession.js';
+import { porzucCzasySesji } from '../trainerStoper.js';
 import { planTileSub } from './planScreens.js';
 import { sessionCard } from './sessionScreen.js';
 import { progressTileSub } from './progressScreen.js';
@@ -337,7 +338,9 @@ function renderCard(root, params, ctx) {
             });
             if (!ok) return;
             try {
+                const sessions = ctx.vault.list('session', c.id);
                 await ctx.vault.removeClient(c.id);
+                porzucCzasySesji(sessions, c.id);
                 ctx.toast('Klient usunięty.');
                 ctx.show('clients', {}, { reset: true });
             } catch (e) {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.25.04",
+    "date": "2026-12-25",
+    "changes": [
+      "⏱️ Cardio ma teraz jeden czas zamiast serii i kilogramów: wpisujesz minuty i sekundy albo włączasz stoper. Tak samo działa w Zeszycie, w Zeszycie klienta i w Treningu.",
+      "🔒 Stoper cardio liczy dalej po zablokowaniu telefonu i po zamknięciu aplikacji. Zapisany czas zobaczysz w Historii i na obrazku „Udostępnij”."
+    ]
+  },
+  {
     "version": "v2026.12.25.03",
     "date": "2026-12-25",
     "changes": [

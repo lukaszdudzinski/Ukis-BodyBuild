@@ -9,6 +9,8 @@ const WLASNE = {
     x: [['path', { d: 'M18 6 6 18' }], ['path', { d: 'm6 6 12 12' }]],
     minus: [['path', { d: 'M5 12h14' }]],
     pause: [['rect', { x: 14, y: 4, width: 4, height: 16, rx: 1 }], ['rect', { x: 6, y: 4, width: 4, height: 16, rx: 1 }]],
+    // Stoper: „Stop” (Lucide „square”, wypełniony).
+    stop: [['rect', { x: 5, y: 5, width: 14, height: 14, rx: 2, fill: 'currentColor' }]],
     'more-horizontal': [['circle', { cx: 12, cy: 12, r: 1 }], ['circle', { cx: 19, cy: 12, r: 1 }], ['circle', { cx: 5, cy: 12, r: 1 }]],
     camera: [['path', { d: 'M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z' }], ['circle', { cx: 12, cy: 13, r: 3 }]],
     upload: [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '17 8 12 3 7 8' }], ['line', { x1: 12, x2: 12, y1: 3, y2: 15 }]],
@@ -42,7 +44,7 @@ const WLASNE = {
 };
 
 // Nazwy z zestawu startowego (spec 6.2).
-const ZESTAW = ['chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', 'x', 'check', 'plus', 'minus', 'play', 'pause',
+const ZESTAW = ['chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', 'x', 'check', 'plus', 'minus', 'play', 'pause', 'stop',
     'more-horizontal', 'camera', 'trash', 'pencil', 'copy', 'info', 'upload', 'download', 'share', 'settings', 'search', 'clock',
     'lock', 'users', 'sparkles', 'bot', 'send', 'arrow-up', 'arrow-down', 'calendar', 'ruler', 'utensils', 'line-chart', 'home',
     'dumbbell', 'notebook', 'user', 'wrench', 'coffee', 'image', 'delete',

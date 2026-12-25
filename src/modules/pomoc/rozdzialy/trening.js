@@ -76,7 +76,7 @@ export default {
             id: 'cwiczenia',
             tytul: 'Dodaj ćwiczenia i katalog',
             bloki: [
-                { typ: 'akapit', tekst: 'Przy sesji siłowej każde ćwiczenie to osobna karta z nazwą, przyciskami i seriami.' },
+                { typ: 'akapit', tekst: 'Przy sesji siłowej każde ćwiczenie to osobna karta z nazwą, przyciskami i seriami. Ćwiczenie cardio ma zamiast serii czas.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij **+ Dodaj ćwiczenie**. Pojawi się nowa karta.' },
                     { tekst: 'Wpisz nazwę ćwiczenia albo dotknij **Katalog**. Katalog to pełny ekran z listą gotowych ćwiczeń.' },
@@ -86,10 +86,11 @@ export default {
                 { typ: 'akapit', tekst: 'Nie ma Twojego ćwiczenia? Na dole katalogu wpisz nazwę w polu **Własna nazwa…** i dotknij **Dodaj**. Własne ćwiczenia zapamiętują się. Przy następnym razie znajdziesz je w partii **Własne**.' },
                 { typ: 'akapit', tekst: 'Na karcie ćwiczenia są jeszcze:' },
                 { typ: 'lista', punkty: [
-                    'przycisk z rodzajem (**Siłowy**): każde dotknięcie zmienia go na **Cardio**, **Zajęcia** i z powrotem. Ćwiczenie cardio ma stoper (**Start**, **Stop**) albo pole na minuty;',
+                    'przycisk z rodzajem (**Siłowy**): każde dotknięcie zmienia go na **Cardio**, **Zajęcia** i z powrotem. Ćwiczenie cardio ma pola minut i sekund oraz przycisk **Stoper**;',
                     'ikona aparatu: dodaje zdjęcie do treningu (więcej w sekcji „Zdjęcia, zegarek i plan z sesji”);',
                     'czerwony kosz: usuwa ćwiczenie po potwierdzeniu.'
-                ] }
+                ] },
+                { typ: 'akapit', tekst: '**Ćwiczenie cardio w sesji siłowej.** Wybierz ćwiczenie w **Katalogu** w grupie **Cardio** (albo dodaj tam własną nazwę zaczynającą się od „Cardio”), a karta sama pokaże czas. Gdy nazwę wpiszesz ręcznie na karcie, zmień rodzaj przyciskiem na **Cardio**. Wpisz minuty i sekundy albo dotknij **Stoper**. **Stop** wpisuje czas, a **Dalej** dolicza do niego. Czas wczytany z szablonu jest gotowy w polach, a **Stoper** liczy od zera. **Zakończ** sam zatrzymuje włączony stoper i zapisuje czas. Gdy pole czasu ma złą liczbę, **Zakończ** nie zapisze treningu i pokaże, które ćwiczenie poprawić. Więcej o stoperze w rozdziale „Zeszyt”, sekcja „Cardio: czas i stoper”.' }
             ]
         },
         {
@@ -134,7 +135,7 @@ export default {
                     { tekst: 'Potwierdź pytanie „Czy na pewno chcesz zakończyć i zapisać ten trening?”.' },
                     { tekst: 'Na dole pojawi się komunikat **Trening zapisany.** Wrócisz do kalendarza, a ten dzień będzie miał czerwone pole.' }
                 ] },
-                { typ: 'akapit', tekst: 'Ćwiczenia bez nazwy i bez serii nie zapisują się. Jeśli zaczynałeś z szablonu, aplikacja zapyta, czy zapisać zmiany (ćwiczenia, serie, ciężary) z powrotem do szablonu. Dla planu od trenera zapisują się tylko dodane i usunięte ćwiczenia.' },
+                { typ: 'akapit', tekst: 'Ćwiczenia bez nazwy, bez serii i bez czasu nie zapisują się. Jeśli zaczynałeś z szablonu, aplikacja zapyta, czy zapisać zmiany (ćwiczenia, serie, ciężary) z powrotem do szablonu. Dla planu od trenera zapisują się tylko dodane i usunięte ćwiczenia.' },
                 { typ: 'akapit', tekst: '**Zapisany trening na karcie dnia.** Wybierz dzień z czerwonym polem. Pod nazwą treningu zobaczysz czas i liczbę ćwiczeń oraz trzy przyciski:' },
                 { typ: 'lista', punkty: [
                     '**Podgląd**: pokazuje ćwiczenia i serie;',
@@ -149,7 +150,7 @@ export default {
             id: 'szablony',
             tytul: 'Szablony planów i dni Pn–Nd',
             bloki: [
-                { typ: 'akapit', tekst: 'Szablon to zapisany plan treningu: ćwiczenia z seriami. Dzięki niemu nie wpisujesz wszystkiego od nowa, a przypisany do dni tygodnia pojawia się sam w kalendarzu.' },
+                { typ: 'akapit', tekst: 'Szablon to zapisany plan treningu: ćwiczenia z seriami, a przy cardio z czasem. Dzięki niemu nie wpisujesz wszystkiego od nowa, a przypisany do dni tygodnia pojawia się sam w kalendarzu.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'W zakładce Trening dotknij **Szablony**. Otworzy się okno **Szablony planów**.' },
                     { tekst: 'Przy szablonie dotknij dni, w które robisz ten trening (**Pn**, **Wt**, **Śr**, **Cz**, **Pt**, **So**, **Nd**). Zaznaczone dni są czerwone. Dotknięcie jeszcze raz wyłącza dzień.', obraz: { plik: 'trening-10-szablony.webp', opis: 'Okno Szablony planów z dwoma szablonami, przyciskami dni od Pn do Nd i przyciskiem Wybierz', podpis: 'Okno Szablony planów' } },
@@ -175,7 +176,7 @@ export default {
                 { typ: 'kroki', kroki: [
                     { tekst: 'W polu **Nazwa planu (np. Push dół)** wpisz nazwę.' },
                     { tekst: 'Dotknij **Dodaj** przy napisie „Twoje ćwiczenia”. Otworzy się **Baza ćwiczeń**. Wyszukaj ćwiczenie w polu **Szukaj ćwiczenia...** i dotknij go. Możesz też wpisać **Własna nazwa...**, przełączyć rodzaj przyciskiem obok (kolejne dotknięcia: **Siłowe**, **Cardio**, **Zajęcia**) i dotknąć **Dodaj**.' },
-                    { tekst: 'Zaznacz ćwiczenia, którym chcesz ustawić serie (nowe są zaznaczone same). W karcie **Zastosuj do zaznaczonych** wpisz liczbę serii (**Serie**), powtórzenia (**Powt.**) i ciężar (**Kg**), a potem dotknij **Ustaw**.', obraz: { plik: 'trening-11-kreator.webp', opis: 'Kreator szablonów z nazwą planu, kartą Zastosuj do zaznaczonych z polami Serie, Powt. i Kg oraz listą ćwiczeń z ustawionymi seriami', podpis: 'Kreator szablonów' } },
+                    { tekst: 'Zaznacz ćwiczenia, którym chcesz ustawić serie (nowe są zaznaczone same, oprócz rodzaju **Cardio**). W karcie **Zastosuj do zaznaczonych** wpisz liczbę serii (**Serie**), powtórzenia (**Powt.**) i ciężar (**Kg**), a potem dotknij **Ustaw**.', obraz: { plik: 'trening-11-kreator.webp', opis: 'Kreator szablonów z nazwą planu, kartą Zastosuj do zaznaczonych z polami Serie, Powt. i Kg oraz listą ćwiczeń z ustawionymi seriami', podpis: 'Kreator szablonów' } },
                     { tekst: 'Dotknij **Zapisz** w prawym górnym rogu. Na dole pojawi się komunikat, że szablon czeka w oknie **Szablony**.' }
                 ] },
                 { typ: 'akapit', tekst: 'Kilka podpowiedzi do pól:' },
@@ -184,7 +185,7 @@ export default {
                     'Żetony **Siła**, **Moc**, **Wytrzymałość** i **Hipertrofia** tylko podpowiadają liczbę powtórzeń dla celu. Możesz ją zmienić.',
                     'Strzałki **W górę** i **W dół** przy ćwiczeniu zmieniają kolejność. **Usuń** (krzyżyk) wyrzuca je z planu.'
                 ] },
-                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Każde ćwiczenie w szablonie musi mieć serie. Jeśli jakiemuś brakuje, aplikacja nie zapisze szablonu i wskaże to ćwiczenie.' }
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Każde ćwiczenie w szablonie musi mieć serie. Wyjątkiem jest rodzaj **Cardio**: ma czas zamiast serii. Jeśli innemu ćwiczeniu brakuje serii, aplikacja nie zapisze szablonu i je wskaże.' }
             ]
         },
         {

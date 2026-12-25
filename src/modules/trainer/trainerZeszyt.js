@@ -3,11 +3,14 @@
 //
 // Kartka mówi formatem zapisu Zeszytu (jak treningi aplikacji, notebookModel.toExercisesJson):
 //   zwykłe ćwiczenie { id, type: 'strength', name, sets: [{ weight, reps, type, fromLast? }] },
-//   superseria { id, type: 'superset', name: '', exercises: [{ id, type: 'strength', name, sets: [{ weight, reps, type, round? }] }] }.
+//   superseria { id, type: 'superset', name: '', exercises: [{ id, type: 'strength', name, sets: [{ weight, reps, type, round? }] }] },
+//   cardio (UBB-46) { id, type: 'cardio', name, sets: [], cardioSeconds, duration_minutes }: czas zamiast serii.
 // Sesja klienta to zwykły rekord trainerSession.js (kind 'session'): seria { kg, reps, type, done }, superseria jako łańcuch
 // supersetWithNext. Pola dodatkowe (opcjonalne, stare sesje ich nie mają): ćwiczenie `id` i `supersetId` (id bloku kartki),
-// seria `fromLast` (kafelek „Ostatnio”). Luka rundy w superserii = seria nieodhaczona bez wartości na swoim miejscu.
+// seria `fromLast` (kafelek „Ostatnio”), ćwiczenie cardio `cardioSec` (całe sekundy, 0 = jeszcze bez czasu; `sets` puste).
+// Luka rundy w superserii = seria nieodhaczona bez wartości na swoim miejscu.
 
+import { jestCardioSesji, sekundyCardio, minutyCardio } from '../cardio/cardio.js';
 import { muscleGroupFor, newPlan, newWorkout, newExercise, setWeekValues, MAX_SETS } from './trainerPlan.js';
 
 const MAX_KG = 500;
@@ -37,6 +40,10 @@ export function sessionToExercises(session) {
         // Superseria z jednym wpisanym ćwiczeniem (B jeszcze puste) zostaje superserią: zdradza ją supersetId.
         if (items.length === 1 && items[0].supersetId == null) {
             const ex = items[0];
+            if (jestCardioSesji(ex)) {
+                out.push({ id: exId(ex, start), type: 'cardio', name: ex.name, sets: [], cardioSeconds: ex.cardioSec, duration_minutes: minutyCardio(ex.cardioSec) });
+                continue;
+            }
             const sets = doneSets(ex).map(({ s }) => ({
                 weight: s.kg ?? 0, reps: s.reps, type: s.type || 'normal', ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}),
             }));
@@ -79,6 +86,8 @@ export function withExercises(session, exercises) {
         if (!e) continue;
         if (e.type === 'strength') {
             out.push(sessionExercise(e, { sets: (e.sets || []).map(toSessionSet) }, oldById.get(e.id)));
+        } else if (e.type === 'cardio') {
+            out.push(sessionExercise(e, { sets: [], cardioSec: sekundyCardio(e) }, oldById.get(e.id)));
         } else if (e.type === 'superset' && Array.isArray(e.exercises)) {
             e.exercises.forEach((m, k) => {
                 const sets = [];
@@ -98,22 +107,34 @@ export function sessionsToTrainings(sessions) {
     return (sessions || []).filter(Boolean).map((s) => ({ id: s.id, date: s.date, exercises: sessionToExercises(s) }));
 }
 
-// Ekran końca treningu: czas w minutach, ćwiczenia z co najmniej jedną serią, serie odhaczone.
+// Ekran końca treningu: czas w minutach, ćwiczenia z co najmniej jedną serią albo z czasem cardio, serie odhaczone
+// i suma czasu cardio w sekundach.
 export function sessionSummary(session) {
     let exercises = 0;
     let sets = 0;
+    let cardioSec = 0;
     for (const ex of session.exercises || []) {
         const n = doneSets(ex).length;
-        if (n) exercises++;
+        const sec = jestCardioSesji(ex) ? ex.cardioSec : 0;
+        if (n || sec) exercises++;
         sets += n;
+        cardioSec += sec;
     }
-    return { minutes: Math.round((session.activeSec || 0) / 60), exercises, sets };
+    return { minutes: Math.round((session.activeSec || 0) / 60), exercises, sets, cardioSec };
 }
 
 // ---------- trening z sesji jako plan (zgłoszenie 4) ----------
 
 // Pusty ciężar zapisuje się w Zeszycie jako 0 (masa ciała): w planie to seria bez ciężaru, nie „0 kg”.
 const planKg = (kg) => (typeof kg === 'number' && kg > 0 && kg <= MAX_KG ? kg : null);
+
+// Serie, które wejdą do planu; ćwiczenie bez takich serii (także cardio) do planu nie wchodzi.
+const planableSets = (ex) => doneSets(ex).filter(({ s }) => Number.isInteger(s.reps) && s.reps > 0).slice(0, MAX_SETS);
+
+// Ile ćwiczeń sesji wejdzie do planu (0: nie ma z czego zrobić planu, np. samo cardio).
+export function planableExercises(session) {
+    return (session.exercises || []).filter((ex) => planableSets(ex).length).length;
+}
 
 // Trening planu z sesji: ćwiczenia z seriami, tydzień 1 „Na serię” (powtórzenia i ciężar każdej serii), dalsze tygodnie null
 // („jak poprzedni”). Superseria zostaje, także gdy puste ćwiczenie ze środka bloku wypada.
@@ -122,7 +143,7 @@ export function workoutFromSession(plan, session) {
     const kept = [];
     blocks(session.exercises || []).forEach((block, b) => {
         for (const ex of block.items) {
-            const sets = doneSets(ex).filter(({ s }) => Number.isInteger(s.reps) && s.reps > 0).slice(0, MAX_SETS);
+            const sets = planableSets(ex);
             if (!sets.length) continue;
             const setList = sets.map(({ s }) => ({ reps: String(s.reps), kg: planKg(s.kg) }));
             let pe = newExercise(plan, { name: ex.name, muscleGroup: ex.muscleGroup ?? muscleGroupFor(ex.name) });

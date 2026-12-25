@@ -354,7 +354,7 @@ body.tz-bez-ai #bs-edward-btn {
     gap: 10px;
 }
 
-/* ---------- Cardio ---------- */
+/* ---------- Cardio: minuty i sekundy ze „Stoper”, a w trakcie czas na żywo i „Stop” ---------- */
 .z-cw-cardio {
     display: flex;
     flex-direction: column;
@@ -367,29 +367,45 @@ body.tz-bez-ai #bs-edward-btn {
     font-size: 13px;
 }
 
+.z-cw-cardio-pola,
 .z-cw-cardio-czas {
-    color: var(--ukis-text);
-    font-family: var(--ukis-font-display);
-    font-size: 36px;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
-}
-
-.z-cw-cardio-reczny {
     display: flex;
     align-items: center;
+    min-height: 48px; /* start stopera nie przesuwa przycisku */
+}
+
+.z-cw-cardio-pola {
     gap: 8px;
 }
 
-#active-training-view .z-cw-cardio-reczny .z-in {
-    width: 96px;
+.z-cw-cardio-czas {
+    color: var(--ukis-text);
+    font-family: var(--ukis-font-display);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+#active-training-view .z-cw-cardio-pole {
+    width: 84px;
+    padding: 8px;
     text-align: center;
     font-size: 22px;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
 }
 
-.z-cw-cardio .z-cw-rzad {
+#active-training-view .z-cw-cardio-pole::placeholder {
+    opacity: .55;
+}
+
+#active-training-view .z-cw-cardio-pole[aria-invalid="true"] {
+    border-color: var(--ukis-color-danger);
+    box-shadow: 0 0 0 1px var(--ukis-color-danger);
+}
+
+.z-cw-cardio > button {
     align-self: stretch;
 }
 

@@ -13,6 +13,8 @@ import {
     setSessionNote, setSessionRpe, sessionStats, finishSession, inProgressSession, fillLikeLast, loadPlanWorkout,
 } from '../trainerSession.js';
 import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
+import { formatCzas, jestCardioSesji } from '../../cardio/cardio.js';
+import { odbierzCzasyKlienta, porzucCzasySesji, sessionWithCardioTime } from '../trainerStoper.js';
 import { sessionRoute, isZeszytSession, zeszytButton } from './zeszytScreen.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
@@ -255,6 +257,18 @@ function renderSession(root, params, ctx) {
         timer = setTimeout(saveNow, SAVE_DELAY_MS);
     };
     let leave = ctx.onLeave(root, saveNow);
+    // Czas cardio ze stopera: najpierw do sejfu, w kolejce zapisów tego ekranu, potem do sesji trzymanej tutaj.
+    ctx.onCardioTimes(root, () => {
+        chain = chain.then(async () => {
+            if (closed) return;
+            await odbierzCzasyKlienta(ctx.vault);
+            const stored = ctx.vault.isUnlocked() ? ctx.vault.get(session.id) : null;
+            const times = stored ? stored.exercises.filter(jestCardioSesji) : [];
+            if (!times.length) return;
+            session = times.reduce((s, ex) => sessionWithCardioTime(s, ex.id, ex.cardioSec) || s, session);
+            paint();
+        });
+    });
 
     // iOS potrafi zamknąć aplikację w tle bez żadnego zdarzenia: zapis przy przejściu w tło.
     const onVisibility = () => {
@@ -361,7 +375,14 @@ function renderSession(root, params, ctx) {
 
     const exerciseView = (exIdx) => {
         const ex = session.exercises[exIdx];
+        // Cardio (dopisane w Zeszycie klienta): sam czas. Serie albo superseria z nim zginęłyby przy zapisie kartki.
+        if (jestCardioSesji(ex)) {
+            return h('div', { class: 'tz-sess-ex tz-stack tz-tight' },
+                h('h3', { class: 'tz-ex-name' }, ex.name),
+                h('p', { class: 'sub' }, `Czas: ${formatCzas(ex.cardioSec)}`));
+        }
         const last = exIdx === session.exercises.length - 1;
+        const canLink = !last && !jestCardioSesji(session.exercises[exIdx + 1]);
         const p = ex.planned;
         const line = p ? formatWeekLine(p, p) : '';
         const linked = !last && !!ex.supersetWithNext;
@@ -383,7 +404,7 @@ function renderSession(root, params, ctx) {
                     icon('plus'), 'Seria'),
                 h('button', { type: 'button', class: 'ghost tz-small', dataset: { key: `drop-${exIdx}` }, onclick: () => change(addSet(session, exIdx, 'dropset')) },
                     icon('plus'), 'Dropset'),
-                last ? null : h('button', {
+                !canLink ? null : h('button', {
                     type: 'button', class: `chip${linked ? ' chipon' : ''}`, 'aria-pressed': String(linked),
                     title: 'Łączy z następnym ćwiczeniem', dataset: { key: `ss-${exIdx}` },
                     onclick: () => change(toggleSuperset(session, exIdx)),
@@ -535,6 +556,7 @@ function renderSession(root, params, ctx) {
         await closeSaving();
         try {
             await ctx.vault.remove(session.id);
+            porzucCzasySesji([session]);
         } catch (e) {
             console.error('[Strefa trenera] odrzucenie sesji:', e && e.message);
             await reopenSaving();

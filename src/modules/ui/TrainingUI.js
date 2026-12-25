@@ -8,6 +8,9 @@ import { PlanImportUI } from './PlanImportUI.js';
 import { addDays, parseDate, toIso } from '../trainer/trainerPlan.js';
 import { weekIndexFor, applyPlanWeek, adviceGroups, templateAdvice } from '../trainer/trainerPlanImport.js';
 import { ikona } from '../wyglad/ikony.js';
+import { BEZ_CZASU, bladCzasu, brakWyniku, czasZPol, formatCzas, jestCardio, minutyCardio, opisCzasu, polaCzasu, sekundyCardio, zlePolaCzasu } from '../cardio/cardio.js';
+import * as stoper from '../cardio/stoper.js';
+import { lastCardio } from '../notebook/exerciseSuggest.js';
 import { dataMenu, cwiczenia } from '../wyglad/menuTrening.js';
 import { planyDnia, stanDnia, pominDzien, konfliktJutra, przelozNaJutro, przywrocDzien, zapiszWyjatek, komunikatPrzelozenia, bezSzablonow } from '../wyglad/harmonogram.js';
 
@@ -191,6 +194,88 @@ const serieSlowo = (n) => {
     return d >= 2 && d <= 4 && (s < 12 || s > 14) ? 'serie' : 'serii';
 };
 
+// ---------- Cardio: jeden czas zamiast serii i stoper wspólny dla całej aplikacji (cardio/stoper.js) ----------
+
+const MIEJSCE = 'trening';
+const stoperRef = (ex) => ({ miejsce: MIEJSCE, strona: null, cwiczenie: String(ex.id) });
+const zCwiczeniamiSuperserii = (lista) => (Array.isArray(lista) ? lista : [])
+    .flatMap((ex) => (ex?.type === 'superset' && Array.isArray(ex.exercises) ? [ex, ...ex.exercises] : [ex]))
+    .filter((ex) => ex && typeof ex === 'object');
+
+// Ćwiczenie → teksty pól czasu ze złą wartością ({ min, sek }), jeszcze niepoprawione. Ćwiczenie ma wtedy ostatni poprawny czas,
+// więc pola pokazują te teksty także po przerysowaniu listy, a „Zakończ” ich nie przepuszcza.
+const niepoprawione = new WeakMap();
+
+// cardioZSzablonu (tylko w sesji i szkicu): czas przyszedł z szablonu, więc stoper liczy od zera, a nie dolicza do niego.
+function ustawCzas(ex, sek) {
+    ex.cardioSeconds = sek || 0;
+    ex.duration_minutes = minutyCardio(ex.cardioSeconds);
+    delete ex.cardioZSzablonu;
+    niepoprawione.delete(ex);
+}
+
+function oznaczCzasZSzablonu(ex) {
+    if (ex.type === 'cardio' && sekundyCardio(ex) > 0) ex.cardioZSzablonu = true;
+}
+
+// Ćwiczenia ze starych danych bez id albo z powtórzonym dostają nowe: bez tego przyciski karty nie trafiłyby w ćwiczenie.
+// Porównanie tekstowe jak w getExerciseById.
+function naprawId(exercises) {
+    const znane = new Set();
+    for (const ex of zCwiczeniamiSuperserii(exercises)) {
+        if (ex.id === undefined || ex.id === null || ex.id === '' || ex.id === 'undefined' || znane.has(String(ex.id))) {
+            ex.id = Math.random().toString(36).substr(2, 9);
+        }
+        znane.add(String(ex.id));
+    }
+}
+
+// Ćwiczenie do bazy i szablonów: bez pól sesji (cardioInterval: stoper sprzed UBB-46, zostaje w starych szkicach i szablonach).
+function bezPolSesji({ cardioInterval, cardioZSzablonu, ...ex }) {
+    if (ex.type === 'superset' && Array.isArray(ex.exercises)) ex.exercises = ex.exercises.map(bezPolSesji);
+    return ex;
+}
+
+// Szkic jest zapisany: stoper może zapomnieć czasy, które w nim są. Inny czas tego samego ćwiczenia czeka dalej.
+function zwolnijCzasy(exercises) {
+    for (const ex of zCwiczeniamiSuperserii(exercises)) stoper.odebrano({ ...stoperRef(ex), sek: sekundyCardio(ex) });
+}
+
+const przyciskStopera = (ex) => {
+    const dalej = !ex.cardioZSzablonu && sekundyCardio(ex) > 0;
+    return `<button type="button" id="cardio-btn-start-${esc(ex.id)}" class="z-ghost" aria-label="${dalej ? 'Dalej: włącz stoper i dolicz czas do' : 'Stoper: włącz dla'} ${esc(ex.name)}" onclick="window.TrainingUI.startCardio(${jsArg(String(ex.id))})">${ikona('play', 16)}${dalej ? 'Dalej' : 'Stoper'}</button>`;
+};
+
+function podpowiedzCzasu(ex) {
+    const ostatnio = lastCardio(ex.name, allTrainingsCache, currentTraining.date);
+    return ostatnio ? polaCzasu(ostatnio.sec) : BEZ_CZASU;
+}
+
+// Czas ćwiczenia cardio: pola minut i sekund ze „Stoper”, a gdy stoper działa: czas na żywo i „Stop”.
+function blokCardio(ex) {
+    const id = esc(ex.id);
+    const a = jsArg(String(ex.id));
+    const nazwa = esc(ex.name);
+    if (stoper.czyDziala(stoperRef(ex))) {
+        return `
+            <div class="z-cw-cardio" id="cardio-blok-${id}">
+                <div class="z-mut">Wpisz czas albo włącz stoper</div>
+                <div class="z-cw-cardio-czas" id="cardio-display-${id}" data-stoper="${MIEJSCE}:${id}">${formatCzas(stoper.sekundy())}</div>
+                <button type="button" id="cardio-btn-stop-${id}" class="z-btn" aria-label="Stop: zatrzymaj stoper i wpisz czas ${nazwa}" onclick="window.TrainingUI.stopCardio(${a})">${ikona('stop', 16)}Stop</button>
+            </div>`;
+    }
+    const wpisane = niepoprawione.get(ex) || polaCzasu(sekundyCardio(ex));
+    const zle = zlePolaCzasu(wpisane.min, wpisane.sek);
+    const podpowiedz = podpowiedzCzasu(ex);
+    const pole = (ktore, etykieta, cyfry) => `<input type="text" id="cardio-${ktore}-${id}" class="z-in z-cw-cardio-pole" value="${esc(wpisane[ktore])}" aria-invalid="${zle[ktore]}" placeholder="${podpowiedz[ktore]}" inputmode="numeric" maxlength="${cyfry}" autocomplete="off" aria-label="${etykieta}, czas ćwiczenia ${nazwa}" oninput="window.TrainingUI.updateCardio(${a})">`;
+    return `
+        <div class="z-cw-cardio" id="cardio-blok-${id}">
+            <div class="z-mut">Wpisz czas albo włącz stoper</div>
+            <div class="z-cw-cardio-pola">${pole('min', 'Minuty', 3)}<span class="z-mut">min</span>${pole('sek', 'Sekundy', 2)}<span class="z-mut">s</span></div>
+            ${przyciskStopera(ex)}
+        </div>`;
+}
+
 // Trwa start sesji z szablonu (czeka na historię): blokuje drugie dotknięcie.
 let startingFromTemplate = false;
 
@@ -324,6 +409,15 @@ export const TrainingUI = {
         });
 
         TrainingUI.loadHistoryAndCalendar();
+
+        // Stoper zmienił się tutaj, w innym miejscu aplikacji albo w drugiej karcie przeglądarki. Wtedy czas tylko pokazujemy:
+        // szkic z drugiej karty może być nowszy niż ta sesja.
+        window.addEventListener('ukis-stoper', (e) => {
+            if (!currentTraining) return;
+            const { czekaly, zmienione } = TrainingUI.odbierzCzasy();
+            TrainingUI.odswiezCardio(zmienione);
+            if (czekaly && !e.detail?.innaKarta) TrainingUI.saveDraft();
+        });
         
         // Draft check
         setTimeout(() => {
@@ -391,6 +485,7 @@ export const TrainingUI = {
         // Porównanie tekstowe (getExerciseById): id liczbowe ze starych danych i ćwiczenia w superserii też działają.
         const ex = TrainingUI.getExerciseById(exId);
         if (ex) {
+            TrainingUI.stopCardio(exId); // czas ze stopera zostaje przy ćwiczeniu
             if (ex.type === 'strength') ex.type = 'cardio';
             else if (ex.type === 'cardio') ex.type = 'classes';
             else ex.type = 'strength';
@@ -476,7 +571,15 @@ export const TrainingUI = {
             </button>`).join('');
     },
 
+    // Poza superserią nazwa z katalogu ustala rodzaj, dopóki nic nie wpisano: cardio bez serii ↔ siłowe bez czasu.
     wybierzZKatalogu: (nazwa) => {
+        const ex = currentTraining.exercises.find((e) => e.type !== 'superset' && String(e.id) === String(katalog.cwiczenie));
+        if (ex) {
+            const maCzas = sekundyCardio(ex) > 0 || stoper.czyDziala(stoperRef(ex));
+            if (jestCardio(nazwa)) {
+                if (!ex.sets?.length) ex.type = 'cardio';
+            } else if (jestCardio(ex.name) && !maCzas) ex.type = 'strength';
+        }
         TrainingUI.updateExerciseField(katalog.cwiczenie, 'name', nazwa);
         TrainingUI.zamknijKatalog({ wybrano: true });
         TrainingUI.renderCurrentExercises();
@@ -552,11 +655,8 @@ export const TrainingUI = {
             id: Date.now(),
             name: templateName.trim(),
             type: currentTraining.type || 'strength',
-            exercises: currentTraining.exercises.map(ex => {
-                const newEx = { ...ex, cardioInterval: null };
-                // Keep the structure but reset weights/reps? Or maybe keep them as baseline. Let's keep them as baseline.
-                return newEx;
-            })
+            // Keep the structure but reset weights/reps? Or maybe keep them as baseline. Let's keep them as baseline.
+            exercises: currentTraining.exercises.map(bezPolSesji)
         };
 
         const templates = TrainingUI.getTemplates();
@@ -914,9 +1014,11 @@ export const TrainingUI = {
                     newEx.exercises.forEach(nestedEx => {
                         nestedEx.id = Math.random().toString(36).substr(2, 9);
                         if (Array.isArray(nestedEx.sets)) nestedEx.sets.forEach(s => s.isCompleted = false);
+                        oznaczCzasZSzablonu(nestedEx);
                     });
                 } else {
                     if (Array.isArray(newEx.sets)) newEx.sets.forEach(s => s.isCompleted = false);
+                    oznaczCzasZSzablonu(newEx);
                 }
                 return newEx;
             }),
@@ -965,11 +1067,7 @@ export const TrainingUI = {
 
     saveDraft: () => {
         if (!currentTraining || !currentTraining.startTime) return;
-        // Kopiujemy obiekt by nie zepsuć setIntervals
         const draftCopy = { ...currentTraining, timerInterval: null };
-        if (draftCopy.exercises) {
-            draftCopy.exercises = draftCopy.exercises.map(ex => ({ ...ex, cardioInterval: null }));
-        }
 
         const nameInput = document.getElementById('training-name-input');
         if (nameInput) draftCopy.name = nameInput.value;
@@ -997,7 +1095,9 @@ export const TrainingUI = {
             localStorage.setItem('uki_active_training_draft', JSON.stringify(draftCopy));
         } catch(e) {
             console.warn("Nie udało się zapisać draftu treningu", e);
+            return; // czas ze stopera czeka na następny zapis
         }
+        zwolnijCzasy(draftCopy.exercises);
     },
 
     loadDraft: () => {
@@ -1010,6 +1110,7 @@ export const TrainingUI = {
 
     clearDraft: () => {
         localStorage.removeItem('uki_active_training_draft');
+        stoper.porzuc(MIEJSCE);
     },
 
     restoreDraft: (draft) => {
@@ -1017,28 +1118,12 @@ export const TrainingUI = {
         
         currentTraining = draft;
         
-        // HEAL: Naprawa uszkodzonych draftów ze starymi "undefined" ID
-        if (currentTraining.exercises) {
-            const seenIds = new Set();
-            currentTraining.exercises.forEach(ex => {
-                if (!ex.id || ex.id === 'undefined' || seenIds.has(ex.id)) {
-                    ex.id = Math.random().toString(36).substr(2, 9);
-                }
-                seenIds.add(ex.id);
-                if (ex.type === 'superset' && Array.isArray(ex.exercises)) {
-                    ex.exercises.forEach(nestedEx => {
-                        if (!nestedEx.id || nestedEx.id === 'undefined' || seenIds.has(nestedEx.id)) {
-                            nestedEx.id = Math.random().toString(36).substr(2, 9);
-                        }
-                        seenIds.add(nestedEx.id);
-                    });
-                }
-            });
-        }
-        
+        naprawId(currentTraining.exercises);
+
         const nameInput = document.getElementById('training-name-input');
         if (nameInput) nameInput.value = currentTraining.name || '';
         
+        const { czekaly } = TrainingUI.odbierzCzasy();
         TrainingUI.pokazRodzaj(currentTraining.type || 'strength');
         TrainingUI.renderCurrentExercises();
         TrainingUI.renderTrainingPhotos();
@@ -1072,12 +1157,14 @@ export const TrainingUI = {
         TrainingUI.ustawPrzyciskPauzy(currentTraining.isPaused);
         
         currentTraining.timerInterval = setInterval(TrainingUI.updateTimer, 1000);
+        if (czekaly) TrainingUI.saveDraft();
     },
 
     loadHistoryAndCalendar: async () => {
         try {
             const records = await DatabaseManager.getTrainings();
             allTrainingsCache = records;
+            TrainingUI.odswiezPodpowiedzi();
             trainingDates.clear();
             records.forEach(rec => {
                 trainingDates.add(rec.date);
@@ -1297,11 +1384,12 @@ export const TrainingUI = {
                 if (recentTrainings.length === 0) {
                     historyHtml += `<p class="z-mut z-dzien-pusto">Brak sesji w historii do skopiowania.</p>`;
                 } else {
-                    const serie = (sets) => {
-                        if (!sets || sets.length === 0) return `<div class="z-mut">Brak zapisanych serii</div>`;
-                        return `<ul class="z-dzien-serie">${sets.map((s, i) => `<li>Seria ${i + 1}: <strong>${esc(s.reps)}</strong> × <strong class="z-hi">${esc(s.weight)} kg</strong></li>`).join('')}</ul>`;
+                    const wynik = (ex) => {
+                        const czas = opisCzasu(ex) && `<div class="z-mut">${opisCzasu(ex)}</div>`;
+                        if (!ex.sets || ex.sets.length === 0) return czas || `<div class="z-mut">${ex.type === 'cardio' ? brakWyniku(ex) : 'Brak zapisanych serii'}</div>`;
+                        return `<ul class="z-dzien-serie">${ex.sets.map((s, i) => `<li>Seria ${i + 1}: <strong>${esc(s.reps)}</strong> × <strong class="z-hi">${esc(s.weight)} kg</strong></li>`).join('')}</ul>${czas}`;
                     };
-                    const cwiczenie = (ex) => `<div class="z-dzien-cw"><strong>${esc(ex.name || 'Brak nazwy')}</strong> <span class="z-mut">(${ex.type === 'cardio' ? 'Cardio' : 'Siłowe'})</span>${serie(ex.sets)}</div>`;
+                    const cwiczenie = (ex) => `<div class="z-dzien-cw"><strong>${esc(ex.name || 'Brak nazwy')}</strong> <span class="z-mut">(${ex.type === 'cardio' ? 'Cardio' : 'Siłowe'})</span>${wynik(ex)}</div>`;
                     recentTrainings.forEach(({ rec, cacheIdx: idx }) => {
                         const nazwa = rec.name ? `${esc(rec.name)} <span class="z-mut">(${esc(rec.date)})</span>` : esc(rec.date);
                         
@@ -1354,7 +1442,10 @@ export const TrainingUI = {
 
     deleteTraining: async (id) => {
         if (confirm("Czy na pewno chcesz bezpowrotnie usunąć ten trening?")) {
+            // Kartka Zeszytu świeżo z bazy: lista w pamięci mogła powstać przed dopisaniem ćwiczenia.
+            const rec = (await DatabaseManager.getTrainings()).find((t) => String(t.id) === String(id));
             await DatabaseManager.deleteTraining(id);
+            if (rec?.source === 'zeszyt') rec.exercises.forEach((ex) => stoper.porzuc('zeszyt', ex.id));
             if (typeof TrainingUI.loadHistoryAndCalendar === 'function') {
                 await TrainingUI.loadHistoryAndCalendar();
             }
@@ -1556,16 +1647,6 @@ export const TrainingUI = {
             if (currentTraining && currentTraining.timerInterval) {
                 clearInterval(currentTraining.timerInterval);
             }
-            if (currentTraining && currentTraining.exercises) {
-                currentTraining.exercises.forEach(ex => {
-                    if (ex.cardioInterval) clearInterval(ex.cardioInterval);
-                    if (ex.exercises) {
-                        ex.exercises.forEach(nex => {
-                            if (nex.cardioInterval) clearInterval(nex.cardioInterval);
-                        });
-                    }
-                });
-            }
             TrainingUI.clearDraft();
             currentTraining = null;
             TrainingUI.pokazSesje(false);
@@ -1596,20 +1677,7 @@ export const TrainingUI = {
             pauseStartTime: null,
             totalPausedTime: 0
         };
-        // Stare treningi mają ćwiczenia bez id (albo z powtórzonym): bez id przyciski karty nie trafiłyby w ćwiczenie.
-        // Ta sama naprawa co w restoreDraft.
-        const seenIds = new Set();
-        const napraw = (ex) => {
-            if (!ex || typeof ex !== 'object') return;
-            if (ex.id === undefined || ex.id === null || ex.id === '' || ex.id === 'undefined' || seenIds.has(String(ex.id))) {
-                ex.id = Math.random().toString(36).substr(2, 9);
-            }
-            seenIds.add(String(ex.id));
-        };
-        (currentTraining.exercises || []).forEach((ex) => {
-            napraw(ex);
-            if (ex && ex.type === 'superset' && Array.isArray(ex.exercises)) ex.exercises.forEach(napraw);
-        });
+        naprawId(currentTraining.exercises);
 
         // Pola smartwatcha z tego treningu albo puste (nie z poprzedniej sesji).
         const sw = existingTraining.smartwatch || {};
@@ -1625,9 +1693,11 @@ export const TrainingUI = {
 
         TrainingUI.pokazRodzaj(currentTraining.type);
         TrainingUI.ustawPrzyciskPauzy(false);
+        const { czekaly } = TrainingUI.odbierzCzasy(); // szkic z tym czasem mógł się nie zapisać
         TrainingUI.renderCurrentExercises();
         TrainingUI.renderTrainingPhotos();
         currentTraining.timerInterval = setInterval(TrainingUI.updateTimer, 1000);
+        if (czekaly) TrainingUI.saveDraft();
     },
 
     // Podgląd zapisanego treningu z karty dnia (z-dialog; wygląd w trening-kalendarz.css). Nazwy z danych przez esc().
@@ -1635,9 +1705,11 @@ export const TrainingUI = {
         const rec = allTrainingsCache.find(t => t.id === trainingId);
         if (!rec) return;
         const cwiczeniaRec = Array.isArray(rec.exercises) ? rec.exercises : [];
-        const serie = (sets) => (!Array.isArray(sets) || sets.length === 0)
-            ? '<div class="z-mut">Brak serii</div>'
-            : sets.map((set, sIdx) => `<div>Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('');
+        const wynik = (ex) => {
+            const czas = opisCzasu(ex) && `<div>${opisCzasu(ex)}</div>`;
+            if (!Array.isArray(ex?.sets) || ex.sets.length === 0) return czas || `<div class="z-mut">${brakWyniku(ex)}</div>`;
+            return ex.sets.map((set, sIdx) => `<div>Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('') + czas;
+        };
 
         const lista = cwiczeniaRec.map((ex, i) => {
             if (ex && ex.type === 'superset' && Array.isArray(ex.exercises) && ex.exercises.length > 0) {
@@ -1646,14 +1718,14 @@ export const TrainingUI = {
                         <div class="z-podglad-nazwa">${i + 1}. Superseria</div>
                         ${ex.exercises.map((nestedEx, nIdx) => `
                             <div class="z-podglad-nazwa">${i + 1}.${nIdx + 1}. ${esc(nestedEx.name || 'Nieznane ćwiczenie')}</div>
-                            <div class="z-podglad-serie">${serie(nestedEx.sets)}</div>
+                            <div class="z-podglad-serie">${wynik(nestedEx)}</div>
                         `).join('')}
                     </div>`;
             }
             return `
                 <div class="z-podglad-cw">
                     <div class="z-podglad-nazwa">${i + 1}. ${esc((ex && ex.name) || 'Nieznane ćwiczenie')}</div>
-                    <div class="z-podglad-serie">${serie(ex && ex.sets)}</div>
+                    <div class="z-podglad-serie">${wynik(ex)}</div>
                 </div>`;
         }).join('');
 
@@ -1857,6 +1929,8 @@ export const TrainingUI = {
 
     removeExercise: (exerciseId) => {
         if (confirm("Na pewno usunąć to ćwiczenie?")) {
+            // Stoper i czekający czas znikają razem z ćwiczeniem (z superserią: wszystkich jej ćwiczeń).
+            zCwiczeniamiSuperserii([TrainingUI.getExerciseById(exerciseId)].filter(Boolean)).forEach((ex) => stoper.porzuc(MIEJSCE, ex.id));
             let foundInSuperset = false;
             for (let i = 0; i < currentTraining.exercises.length; i++) {
                 const ex = currentTraining.exercises[i];
@@ -1904,38 +1978,84 @@ export const TrainingUI = {
     startCardio: (exerciseId) => {
         const exercise = TrainingUI.getExerciseById(exerciseId);
         if (!exercise) return;
-        if (!exercise.cardioSeconds) exercise.cardioSeconds = 0;
-        if (exercise.cardioInterval) return; // already running
-
-        exercise.cardioInterval = setInterval(() => {
-            exercise.cardioSeconds++;
-            const display = document.getElementById(`cardio-display-${exerciseId}`);
-            if (display) {
-                display.innerText = window.TrainingUI.formatTime(exercise.cardioSeconds);
-            }
-            // Zapisujemy na żywo w minutach by backend chwycił
-            exercise.duration_minutes = Math.round(exercise.cardioSeconds / 60);
-        }, 1000);
-        
-        TrainingUI.renderCurrentExercises();
+        const zlePole = document.getElementById(`cardio-blok-${exerciseId}`)?.querySelector('[aria-invalid="true"]');
+        if (zlePole) { zlePole.focus(); return; } // stoper doliczałby do innego czasu, niż widać w polach
+        // Czas z drugiej karty mógł jeszcze tu nie dotrzeć, a stoper ma liczyć od niego.
+        TrainingUI.odswiezCardio(TrainingUI.odbierzCzasy().zmienione);
+        ustawCzas(exercise, exercise.cardioZSzablonu ? 0 : sekundyCardio(exercise));
+        stoper.start(stoperRef(exercise), exercise.cardioSeconds); // czas zatrzymanego ćwiczenia odbiera nasłuch „ukis-stoper”
+        TrainingUI.saveDraft();
     },
 
+    // Zatrzymuje stoper ćwiczenia (nic nie robi, gdy nie działa). Czas wpisuje i zapisuje nasłuch „ukis-stoper” z init.
     stopCardio: (exerciseId) => {
         const exercise = TrainingUI.getExerciseById(exerciseId);
-        if (!exercise || !exercise.cardioInterval) return;
-        clearInterval(exercise.cardioInterval);
-        exercise.cardioInterval = null;
-        TrainingUI.renderCurrentExercises();
+        if (exercise && stoper.czyDziala(stoperRef(exercise))) stoper.stop();
     },
 
-    updateCardioManual: (exerciseId, minutes) => {
+    // Zmiana w polach minut i sekund. Zła wartość: czerwone pole, zostaje poprzedni czas.
+    updateCardio: (exerciseId) => {
         const exercise = TrainingUI.getExerciseById(exerciseId);
-        if (exercise) {
-            let m = parseInt(minutes, 10);
-            if (isNaN(m) || m < 0) m = 0;
-            exercise.cardioSeconds = m * 60;
-            exercise.duration_minutes = m;
-            TrainingUI.saveDraft();
+        const [min, sek] = ['min', 'sek'].map((ktore) => document.getElementById(`cardio-${ktore}-${exerciseId}`));
+        if (!exercise || !min || !sek) return;
+        const zle = zlePolaCzasu(min.value, sek.value);
+        min.setAttribute('aria-invalid', String(zle.min));
+        sek.setAttribute('aria-invalid', String(zle.sek));
+        const czas = czasZPol(min.value, sek.value);
+        if (!czas.ok) {
+            niepoprawione.set(exercise, { min: min.value, sek: sek.value });
+            return;
+        }
+        ustawCzas(exercise, czas.sek);
+        stoper.popraw(stoperRef(exercise), czas.sek);
+        document.getElementById(`cardio-btn-start-${exerciseId}`).outerHTML = przyciskStopera(exercise); // „Stoper” ↔ „Dalej”
+        TrainingUI.saveDraft();
+    },
+
+    // Czasy, które czekają w stoperze na ćwiczenia tej sesji. Stoper zapomina o nich dopiero po zapisaniu szkicu (saveDraft).
+    // czekaly: trzeba zapisać szkic; zmienione: ćwiczenia, których czas jest teraz inny.
+    odbierzCzasy: () => {
+        const wpisy = stoper.czekajace(MIEJSCE)
+            .map(({ cwiczenie, sek }) => ({ ex: TrainingUI.getExerciseById(cwiczenie), sek }))
+            .filter(({ ex }) => ex);
+        const inne = wpisy.filter(({ ex, sek }) => sekundyCardio(ex) !== sek);
+        inne.forEach(({ ex, sek }) => ustawCzas(ex, sek));
+        return { czekaly: wpisy.length > 0, zmienione: inne.map(({ ex }) => ex) };
+    },
+
+    // Historia wczytała się po narysowaniu sesji: same podpowiedzi, bez rysowania pól, więc pisanie trwa.
+    odswiezPodpowiedzi: () => {
+        for (const ex of zCwiczeniamiSuperserii(currentTraining?.exercises)) {
+            const [min, sek] = ['min', 'sek'].map((ktore) => document.getElementById(`cardio-${ktore}-${ex.id}`));
+            if (!min || !sek) continue;
+            const podpowiedz = podpowiedzCzasu(ex);
+            min.placeholder = podpowiedz.min;
+            sek.placeholder = podpowiedz.sek;
+        }
+    },
+
+    // Niepoprawione pole czasu: komunikat i fokus. true: nie kończymy treningu.
+    zatrzymajNaZlymCzasie: () => {
+        const ex = zCwiczeniamiSuperserii(currentTraining.exercises)
+            .find((e) => e.type === 'cardio' && niepoprawione.has(e) && !stoper.czyDziala(stoperRef(e)));
+        if (!ex) return false;
+        const { min, sek } = niepoprawione.get(ex);
+        const { pole, tekst } = bladCzasu(ex.name, min, sek);
+        // Lista bywa schowana przez rodzaj sesji (pokazRodzaj): pokazujemy ją, a rodzaj zostaje.
+        document.getElementById('exercises-container-section').style.display = 'block';
+        komunikat(tekst, { pilny: true });
+        document.getElementById(`cardio-${pole}-${ex.id}`)?.focus();
+        return true;
+    },
+
+    // Rysuje na nowo tylko te bloki cardio, które dostały czas albo których stoper ruszył lub stanął: pisanie w innych polach trwa.
+    odswiezCardio: (zmienione) => {
+        for (const ex of zCwiczeniamiSuperserii(currentTraining.exercises)) {
+            const blok = document.getElementById(`cardio-blok-${ex.id}`);
+            if (!blok || (!zmienione.includes(ex) && !!blok.querySelector('[data-stoper]') === stoper.czyDziala(stoperRef(ex)))) continue;
+            const mialFokus = blok.contains(document.activeElement);
+            blok.outerHTML = blokCardio(ex);
+            if (mialFokus) document.getElementById(`cardio-blok-${ex.id}`).querySelector('button').focus({ preventScroll: true });
         }
     },
 
@@ -2072,7 +2192,7 @@ export const TrainingUI = {
                     <textarea id="${esc(nameId)}" class="exercise-name-input z-cw-nazwa" placeholder="Wpisz nazwę ćwiczenia…" rows="1" oninput="window.TrainingUI.dopasujNazwe(this)" onchange="window.TrainingUI.updateExerciseField(${a}, 'name', this.value); window.TrainingUI.renderCurrentExercises();">${esc(ex.name)}</textarea>
                     ${ex.planInfo ? `<div class="plan-info z-mut z-cw-plan">${esc(ex.planInfo)}</div>` : ''}
                     ${ex.lastInfo ? `<div class="plan-info z-mut z-cw-plan">${esc(ex.lastInfo)}</div>` : ''}
-                    <div class="z-mut z-cw-meta">${meta}</div>
+                    ${isCardio && sets.length === 0 ? '' : `<div class="z-mut z-cw-meta">${meta}</div>`}
                     <div class="z-cw-narzedzia">
                         <button type="button" class="z-ghost" onclick="window.TrainingUI.openExerciseSelector(${a})">Katalog</button>
                         <button type="button" class="z-ghost" onclick="window.TrainingUI.toggleExerciseType(${a})">${typ}</button>
@@ -2081,25 +2201,7 @@ export const TrainingUI = {
                     </div>`;
 
             if (isCardio) {
-                const cTime = ex.cardioSeconds || (ex.duration_minutes ? ex.duration_minutes * 60 : 0);
-                const minId = `cardio-manual-min-${ex.id}`;
-                html += `
-                    <div class="z-cw-cardio">
-                        <div class="z-mut">Czas trwania (stoper albo wpisz ręcznie)</div>
-                        <div class="z-cw-cardio-czas" id="cardio-display-${esc(ex.id)}"${ex.cardioInterval ? '' : ' hidden'}>${window.TrainingUI.formatTime(cTime)}</div>
-                        <div class="z-cw-cardio-reczny"${ex.cardioInterval ? ' hidden' : ''}>
-                            <label class="z-sr" for="${esc(minId)}">Czas cardio w minutach</label>
-                            <input type="number" id="${esc(minId)}" class="z-in" value="${Math.floor(cTime / 60)}" onchange="window.TrainingUI.updateCardioManual(${a}, this.value)" inputmode="numeric">
-                            <span class="z-mut">min</span>
-                        </div>
-                        <div class="z-cw-rzad">
-                            ${ex.cardioInterval
-                                ? `<button type="button" id="cardio-btn-start-${esc(ex.id)}" class="z-ghost z-cw-stoper" disabled>${ikona('clock', 16)}Stoper działa</button>
-                            <button type="button" id="cardio-btn-stop-${esc(ex.id)}" class="z-btn" onclick="window.TrainingUI.stopCardio(${a})">${ikona('pause', 16)}Stop</button>`
-                                : `<button type="button" id="cardio-btn-start-${esc(ex.id)}" class="z-btn" onclick="window.TrainingUI.startCardio(${a})">${ikona('play', 16)}Start</button>
-                            <button type="button" id="cardio-btn-stop-${esc(ex.id)}" class="z-ghost" disabled>${ikona('pause', 16)}Stop</button>`}
-                        </div>
-                    </div>`;
+                html += blokCardio(ex);
             } else {
                 // Bieżąca seria: pierwsza nieodhaczona.
                 const biezaca = sets.findIndex(s => !s.isCompleted);
@@ -2310,7 +2412,10 @@ export const TrainingUI = {
     },
 
     finishTraining: async () => {
+        if (TrainingUI.zatrzymajNaZlymCzasie()) return;
         if(confirm("Czy na pewno chcesz zakończyć i zapisać ten trening?")) {
+            zCwiczeniamiSuperserii(currentTraining.exercises).forEach((ex) => TrainingUI.stopCardio(ex.id));
+
             if (currentTraining.timerInterval) {
                 clearInterval(currentTraining.timerInterval);
             }
@@ -2364,9 +2469,9 @@ export const TrainingUI = {
             // Filter out empty exercises, supporting nested supersets without throwing TypeError
             const validExercises = currentTraining.exercises.filter(ex => {
                 if (ex.type === 'superset' && Array.isArray(ex.exercises)) {
-                    return ex.exercises.some(subEx => (subEx.name && subEx.name.trim() !== '') || (Array.isArray(subEx.sets) && subEx.sets.length > 0));
+                    return ex.exercises.some(subEx => (subEx.name && subEx.name.trim() !== '') || (Array.isArray(subEx.sets) && subEx.sets.length > 0) || opisCzasu(subEx) !== '');
                 }
-                return (ex.name && ex.name.trim() !== '') || (Array.isArray(ex.sets) && ex.sets.length > 0);
+                return (ex.name && ex.name.trim() !== '') || (Array.isArray(ex.sets) && ex.sets.length > 0) || opisCzasu(ex) !== '';
             });
 
             const nameInput = document.getElementById('training-name-input');
@@ -2379,14 +2484,6 @@ export const TrainingUI = {
                 if (calInput && calInput.value) currentTraining.smartwatch.calories = parseInt(calInput.value, 10);
                 if (hrInput && hrInput.value) currentTraining.smartwatch.hr = parseInt(hrInput.value, 10);
             }
-
-            // Safety cleanup for cardioIntervals to avoid circular reference crashes in DB storage
-            currentTraining.exercises.forEach(ex => {
-                if (ex.cardioInterval) {
-                    clearInterval(ex.cardioInterval);
-                    delete ex.cardioInterval;
-                }
-            });
 
             // Zapisz własne ćwiczenia do prywatnego katalogu
             let customExercises = [];
@@ -2416,8 +2513,7 @@ export const TrainingUI = {
                 localStorage.setItem('uki_custom_exercises', JSON.stringify(customExercises));
             }
 
-            // Ensure exercises_json doesn't break if validExercises is empty
-            const exercisesToSave = validExercises.length > 0 ? validExercises : [];
+            const exercisesToSave = validExercises.map(bezPolSesji);
 
             try {
                 if (currentTraining.id) {

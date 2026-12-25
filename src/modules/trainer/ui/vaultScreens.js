@@ -4,6 +4,8 @@
 import { h, icon } from './dom.js';
 import { checkPasswordRules } from '../trainerCrypto.js';
 import { autolockMs } from '../trainerLock.js';
+import { odbierzCzasyKlienta, porzucNieznaneCzasy } from '../trainerStoper.js';
+import { porzuc } from '../../cardio/stoper.js';
 
 const RULES = [
     { label: 'Co najmniej 8 znaków', ok: (r) => r.length },
@@ -132,14 +134,19 @@ function applyAutolock(ctx) {
     syncDeviceKey(ctx, ms === null);
 }
 
-// Po każdym odblokowaniu (hasłem, kodem awaryjnym albo kluczem z urządzenia).
-export function startUnlocked(ctx) {
+// Po każdym odblokowaniu (hasłem, kodem awaryjnym albo kluczem z urządzenia), przed pierwszym ekranem.
+// Czasy cardio zatrzymane, gdy sejf był zablokowany, trafiają do sesji klientów (nieudane czekają dalej).
+// false: sejf zablokował się w trakcie; blokada pokazała już ekran hasła i on ma zostać.
+export async function startUnlocked(ctx) {
+    porzucNieznaneCzasy(ctx.vault);
     ctx.lock.start();
     applyAutolock(ctx);
+    await odbierzCzasyKlienta(ctx.vault);
+    return ctx.vault.isUnlocked();
 }
 
-function unlocked(ctx) {
-    startUnlocked(ctx);
+async function unlocked(ctx) {
+    if (!(await startUnlocked(ctx))) return;
     ctx.show('clients', {}, { reset: true });
 }
 
@@ -276,7 +283,7 @@ async function renderUnlock(root, params, ctx) {
             try {
                 await ctx.vault.unlock(pw.input.value);
                 pw.input.value = '';
-                unlocked(ctx);
+                await unlocked(ctx);
             } catch (err) {
                 pw.input.value = '';
                 const until = err && err.cause && err.cause.until;
@@ -321,7 +328,7 @@ function renderRecoveryUse(root, params, ctx) {
         try {
             await ctx.vault.unlockWithRecovery(code.value, pw.value());
             ctx.toast('Hasło zmienione');
-            unlocked(ctx);
+            await unlocked(ctx);
         } catch (e) {
             if (e && e.message === 'ZLY_KOD') error.textContent = 'Zły kod awaryjny.';
             else if (e && e.message === 'SLABE_HASLO') error.textContent = 'Hasło nie spełnia warunków.';
@@ -367,6 +374,7 @@ function renderWipe(root, params, ctx) {
             if (!second) return;
             ctx.lock.stop();
             await ctx.vault.wipe();
+            porzuc('klient'); // stoper i czekające czasy wszystkich klientów
             ctx.toast('Strefa trenera usunięta.');
             ctx.show('setup', {}, { reset: true });
         } finally {

@@ -3,6 +3,7 @@
 // zapis do bazy aplikacji (DatabaseManager). Ta sama kartka służy Zeszytowi klienta w Strefie trenera (inne źródło).
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { utworzKartke } from './kartka.js';
+import { fromExercisesJson, toExercisesJson, setCardio } from './notebookModel.js';
 
 const TAB = 'notebook-dashboard';
 
@@ -13,6 +14,14 @@ export const zrodloDziennik = {
     usun: (id) => DatabaseManager.deleteTraining(id),
     historia: () => DatabaseManager.getTrainings(),
     kopia: true,
+    miejsce: 'zeszyt',
+    zapiszCzas: async ({ strona, cwiczenie, sek }) => {
+        const training = await DatabaseManager.getNotebookTraining(strona);
+        const page = fromExercisesJson(training ? training.exercises : []);
+        const ex = page.exercises.find((e) => String(e.id) === cwiczenie);
+        if (!ex) return;
+        await DatabaseManager.saveNotebookTraining({ id: training.id, date: strona, exercises: toExercisesJson(setCardio(page, ex.id, { sec: sek })) });
+    },
 };
 
 let kartka = null;
@@ -27,6 +36,7 @@ export const NotebookUI = {
         if (kartka) kartka.zniszcz();
         zdarzenia = new AbortController();
         kartka = utworzKartke(el, zrodloDziennik, { sygnal: zdarzenia.signal });
+        kartka.odbierzCzasy();
         document.addEventListener('tabChanged', (e) => {
             kartka.zamknijUstawienia();
             if (e.detail && e.detail.tab === TAB) kartka.wejdz();

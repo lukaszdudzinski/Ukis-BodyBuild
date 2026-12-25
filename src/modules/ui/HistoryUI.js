@@ -2,6 +2,7 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
 import { ikona } from '../wyglad/ikony.js';
+import { brakWyniku, opisCzasu } from '../cardio/cardio.js';
 
 // Encje HTML dla tekstów z bazy i z obcego pliku (nazwy treningów i ćwiczeń) wstawianych przez innerHTML.
 const esc = (s) => String(s ?? '')
@@ -67,9 +68,11 @@ export const HistoryUI = {
         } catch(e) {}
         const templateNames = templates.map(t => (t.name || '').toLowerCase().trim());
 
-        const serie = (sets) => (!sets || sets.length === 0)
-            ? '<div class="z-hist-seria z-mut"><em>Brak serii</em></div>'
-            : sets.map((set, sIdx) => `<div class="z-hist-seria z-mut">Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('');
+        const wynik = (ex) => {
+            const czas = opisCzasu(ex) && `<div class="z-hist-seria z-mut">${opisCzasu(ex)}</div>`;
+            if (!ex.sets || ex.sets.length === 0) return czas || `<div class="z-hist-seria z-mut"><em>${brakWyniku(ex)}</em></div>`;
+            return ex.sets.map((set, sIdx) => `<div class="z-hist-seria z-mut">Seria ${sIdx + 1}: ${esc(set.reps)} × ${esc(set.weight)} kg</div>`).join('') + czas;
+        };
 
         let html = ''; // Import: przycisk „Importuj” w nagłówku Historii (index.html).
         for (const [monthYear, monthRecords] of Object.entries(grouped)) {
@@ -102,12 +105,12 @@ export const HistoryUI = {
                             <div class="z-hist-blok">${i + 1}. Blok Łączony (Superseria)</div>
                             ${ex.exercises.map((nestedEx, nIdx) => `
                                 <div class="z-hist-cw-nazwa">${i + 1}.${nIdx + 1}. ${esc(nestedEx.name || 'Nieznane ćwiczenie')}</div>
-                                <div class="z-hist-serie">${serie(nestedEx.sets)}</div>`).join('')}
+                                <div class="z-hist-serie">${wynik(nestedEx)}</div>`).join('')}
                         </div>`;
                     }
                     return `<div class="z-hist-cw">
                         <div class="z-hist-cw-nazwa">${i + 1}. ${esc(ex.name || 'Nieznane ćwiczenie')}</div>
-                        <div class="z-hist-serie">${serie(ex.sets)}</div>
+                        <div class="z-hist-serie">${wynik(ex)}</div>
                     </div>`;
                 }).join('');
 
@@ -182,10 +185,7 @@ export const HistoryUI = {
             name: templateName.trim(),
             type: rec.type || 'strength',
             duration_seconds: rec.duration_seconds || 0,
-            exercises: JSON.parse(JSON.stringify(rec.exercises)).map(ex => {
-                const newEx = { ...ex, cardioInterval: null };
-                return newEx;
-            })
+            exercises: JSON.parse(JSON.stringify(rec.exercises))
         };
 
         let templates = [];

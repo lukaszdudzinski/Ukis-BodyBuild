@@ -101,9 +101,12 @@ export const ExerciseEntries = [
     { name: 'Brzuch - Kółko (Ab Roller) - Z kolan', category: 'Brzuch' },
     // Cardio
     { name: 'Cardio - Bieżnia - Szybki marsz', category: 'Cardio' },
+    { name: 'Cardio - Bieżnia - Bieg', category: 'Cardio' },
     { name: 'Cardio - Orbitrek', category: 'Cardio' },
     { name: 'Cardio - Rowerek stacjonarny', category: 'Cardio' },
     { name: 'Cardio - Schody (Stairmaster)', category: 'Cardio' },
+    { name: 'Cardio - Ergometr wioślarski', category: 'Cardio' },
+    { name: 'Cardio - SkiErg', category: 'Cardio' },
     // Zajęcia zorganizowane
     { name: 'Zajęcia - Tabata', category: 'Zajęcia zorganizowane' },
     { name: 'Zajęcia - HYROX', category: 'Zajęcia zorganizowane' },

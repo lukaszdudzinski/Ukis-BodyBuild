@@ -4,8 +4,12 @@
 // Superseria (jak w Treningu): pozycja { id, type: 'superset', exercises: [{ id, name, sets }] }. Runda i to serie
 // o tym samym numerze u wszystkich ćwiczeń bloku (sets[i] każdego ćwiczenia); ćwiczenia mają tyle samo serii (szkice null).
 // Seria może mieć `type` (np. 'warmup') — tylko gdy inny niż domyślny 'normal'.
-// Page.extra (opcjonalnie) = ćwiczenia spoza Zeszytu (np. cardio) z zapisanego treningu: nie są pokazywane,
+// Cardio (UBB-46): pozycja { id, type: 'cardio', name, sec: number|null, biegnie?: true, raw? } ma jeden czas zamiast
+// serii (brak `sets`) i nie wchodzi do superserii. `biegnie`: działa stoper (nie jest zapisywane). `raw`: zapis,
+// z którego pozycja powstała; nietknięta pozycja wraca do zapisu dokładnie taka sama.
+// Page.extra (opcjonalnie) = ćwiczenia spoza Zeszytu (np. zajęcia) z zapisanego treningu: nie są pokazywane,
 // ale wracają bez zmian (na końcu listy) przy każdym zapisie, więc kartka ich nie kasuje.
+import { jestCardio, sekundyCardio, minutyCardio } from '../cardio/cardio.js';
 
 export function emptyPage() {
   return { exercises: [] };
@@ -24,9 +28,11 @@ const cloneSet = (s) => {
 };
 const cloneMember = (e) => ({ id: e.id, name: e.name, sets: e.sets.map(cloneSet) });
 export const isSuperset = (e) => !!e && e.type === 'superset';
-const cloneExercise = (e) => (isSuperset(e)
-  ? { id: e.id, type: 'superset', exercises: e.exercises.map(cloneMember) }
-  : cloneMember(e));
+export const isCardio = (e) => !!e && e.type === 'cardio';
+const cloneExercise = (e) => {
+  if (isSuperset(e)) return { id: e.id, type: 'superset', exercises: e.exercises.map(cloneMember) };
+  return isCardio(e) ? { ...e } : cloneMember(e);
+};
 // Ćwiczenie o danym id: zwykłe (poziom kartki) albo z bloku superserii; parent = blok albo null.
 export function locate(page, id) {
   if (!page) return null;
@@ -63,7 +69,7 @@ export function addSet(page, exerciseId, options = DEFAULT_COPY) {
   const { copyReps, copyWeight } = { ...DEFAULT_COPY, ...options };
   const next = clonePage(page);
   const loc = locate(next, exerciseId);
-  if (!loc) return { page: next, exerciseId, setIndex: -1 };
+  if (!loc || isCardio(loc.ex)) return { page: next, exerciseId, setIndex: -1 };
   const ex = loc.ex;
   ex.sets.push({
     reps: copyReps ? lastValue(ex.sets, 'reps') : null,
@@ -74,9 +80,9 @@ export function addSet(page, exerciseId, options = DEFAULT_COPY) {
 
 // Kafelki „Ostatnio” (last = { sets: [{ reps, weight }] }): każda seria z historii to włącznik. Wpisana seria
 // pamięta swoje źródło w `fromLast`, więc stan kafelków przetrwa przeładowanie. Wpisanych wartości nie nadpisujemy.
-// Ćwiczenie w superserii zostaje bez zmian.
+// Ćwiczenie w superserii i cardio zostają bez zmian.
 export function canFillFromLast(ex, last) {
-  if (!ex || isSuperset(ex) || !last || !Array.isArray(last.sets)) return false;
+  if (!ex || isSuperset(ex) || isCardio(ex) || !last || !Array.isArray(last.sets)) return false;
   return last.sets.some((_, i) => !isLastOn(ex, i));
 }
 
@@ -103,7 +109,7 @@ function turnOn(ex, last, i) {
 // nawet gdy była to jego jedyna seria: wtedy wraca pusty szkic).
 export function toggleFromLast(page, exerciseId, last, i) {
   const loc = locate(page, exerciseId);
-  if (!loc || loc.parent || !last || !Array.isArray(last.sets) || !last.sets[i]) return { page, changed: false };
+  if (!loc || loc.parent || isCardio(loc.ex) || !last || !Array.isArray(last.sets) || !last.sets[i]) return { page, changed: false };
   const next = clonePage(page);
   const ex = locate(next, exerciseId).ex;
   const at = ex.sets.findIndex((s) => s.fromLast === i);
@@ -124,18 +130,35 @@ export function fillFromLast(page, exerciseId, last) {
   return { page: next, changed: true };
 }
 
+const newStrength = (id, name) => ({ id, name, sets: [{ reps: null, weight: null }] });
+const newCardio = (id, name) => ({ id, type: 'cardio', name, sec: null });
+
+// Cardio nie ma serii: setIndex -1, także gdy to samo cardio już jest na kartce.
 export function addExercise(page, name, newId, options) {
   const existing = page.exercises.find((e) => !isSuperset(e) && sameName(e.name, name));
   if (existing) return addSet(page, existing.id, options);
   const next = clonePage(page);
-  next.exercises.push({ id: newId, name: String(name).trim(), sets: [{ reps: null, weight: null }] });
-  return { page: next, exerciseId: newId, setIndex: 0 };
+  const trimmed = String(name).trim();
+  const cardio = jestCardio(trimmed);
+  next.exercises.push(cardio ? newCardio(newId, trimmed) : newStrength(newId, trimmed));
+  return { page: next, exerciseId: newId, setIndex: cardio ? -1 : 0 };
+}
+
+// Czas i stoper ćwiczenia cardio; pominięte pole zostaje bez zmian, zero to brak czasu.
+export function setCardio(page, exerciseId, { sec, biegnie }) {
+  const next = clonePage(page);
+  const ex = (locate(next, exerciseId) || {}).ex;
+  if (!isCardio(ex)) return next;
+  if (sec !== undefined) ex.sec = sec || null;
+  if (biegnie) ex.biegnie = true;
+  else if (biegnie !== undefined) delete ex.biegnie;
+  return next;
 }
 
 export function updateSet(page, exerciseId, setIndex, patch) {
   const next = clonePage(page);
   const ex = (locate(next, exerciseId) || {}).ex;
-  if (!ex || !ex.sets[setIndex]) return next;
+  if (!ex || isCardio(ex) || !ex.sets[setIndex]) return next;
   const set = ex.sets[setIndex];
   if (patch && 'reps' in patch) set.reps = patch.reps;
   if (patch && 'weight' in patch) set.weight = patch.weight;
@@ -145,7 +168,7 @@ export function updateSet(page, exerciseId, setIndex, patch) {
 export function removeSet(page, exerciseId, setIndex) {
   const next = clonePage(page);
   const loc = locate(next, exerciseId);
-  if (!loc) return next;
+  if (!loc || isCardio(loc.ex)) return next;
   const ex = loc.ex;
   ex.sets.splice(setIndex, 1);
   if (loc.parent) return next; // w superserii serie usuwa się rundami (removeRound)
@@ -153,15 +176,29 @@ export function removeSet(page, exerciseId, setIndex) {
   return next;
 }
 
+const isBlank = (v) => v === null || v === undefined;
+
+// Zmiana nazwy zmienia też rodzaj, dopóki nic nie wpisano: siłowe bez wartości ↔ cardio bez czasu.
+// Cardio z zapisu (`raw`) zostaje cardio: jako puste ćwiczenie siłowe zniknęłoby z zapisanego treningu.
 export function renameExercise(page, exerciseId, name) {
   const next = clonePage(page);
   const loc = locate(next, exerciseId);
   if (!loc) return next;
   const ex = loc.ex;
   if (loc.parent) { ex.name = String(name).trim(); return next; } // w superserii nazwy się nie scala
-  const target = next.exercises.find((e) => !isSuperset(e) && e.id !== exerciseId && sameName(e.name, name));
+  const trimmed = String(name).trim();
+  const replaceWith = (e) => { next.exercises[next.exercises.indexOf(ex)] = e; return next; };
+  if (isCardio(ex)) {
+    // Ta sama nazwa (np. zapisana ze spacją na brzegu) nie zmienia zapisu.
+    if (ex.name.trim() === trimmed) return next;
+    if (!ex.raw && !ex.sec && !ex.biegnie && !jestCardio(trimmed)) return replaceWith(newStrength(ex.id, trimmed));
+    ex.name = trimmed;
+    return next;
+  }
+  if (jestCardio(trimmed) && ex.sets.every((s) => isBlank(s.reps) && isBlank(s.weight))) return replaceWith(newCardio(ex.id, trimmed));
+  const target = next.exercises.find((e) => !isSuperset(e) && !isCardio(e) && e.id !== exerciseId && sameName(e.name, name));
   if (!target) {
-    ex.name = String(name).trim();
+    ex.name = trimmed;
     return next;
   }
   // Scalanie: serie przemianowanego idą na koniec pierwszego ćwiczenia o tej nazwie.
@@ -181,10 +218,10 @@ export function removeExercise(page, exerciseId) {
 // „+ SS”. memberIds: id ćwiczeń A i B nowego bloku. pickId: id miejsca do wybrania ćwiczenia (najpierw puste).
 // Ostatnie na kartce jest zwykłym ćwiczeniem: staje się A nowego bloku z pustym B (jak „Połącz z następnym”:
 // serie A bez zmian są rundami, B dostaje szkice; bez serii — jedna pusta runda). memberIds[0] nieużyte.
-// Pusta kartka albo superseria na końcu: nowy blok na końcu z dwoma pustymi miejscami (A, B) i pierwszą rundą.
+// Pusta kartka albo superseria lub cardio na końcu: nowy blok na końcu z dwoma pustymi miejscami (A, B) i pierwszą rundą.
 export function addSuperset(page, ssId, memberIds) {
   const last = page.exercises[page.exercises.length - 1];
-  if (last && !isSuperset(last)) {
+  if (last && !isSuperset(last) && !isCardio(last)) {
     const withB = { ...page, exercises: [...page.exercises, { id: memberIds[1], name: '', sets: [] }] };
     const next = joinWithNext(withB, last.id, ssId).page;
     const ss = next.exercises[next.exercises.length - 1];
@@ -250,11 +287,12 @@ export function removeMember(page, memberId) {
 }
 
 // „Połącz z następnym w superserię”: zwykłe ćwiczenie i zwykłe ćwiczenie tuż po nim stają się blokiem (A, B).
-// Serie wchodzą do rund po kolei; krótsze ćwiczenie dostaje szkice. Bez następnego zwykłego ćwiczenia: bez zmian.
+// Serie wchodzą do rund po kolei; krótsze ćwiczenie dostaje szkice.
+// Bez następnego zwykłego ćwiczenia albo gdy któreś to cardio: bez zmian.
 export function joinWithNext(page, exerciseId, ssId) {
-  const i = page.exercises.findIndex((e) => e.id === exerciseId && !isSuperset(e));
+  const i = page.exercises.findIndex((e) => e.id === exerciseId && !isSuperset(e) && !isCardio(e));
   const nextEx = i >= 0 ? page.exercises[i + 1] : null;
-  if (!nextEx || isSuperset(nextEx)) return { page, supersetId: null };
+  if (!nextEx || isSuperset(nextEx) || isCardio(nextEx)) return { page, supersetId: null };
   const next = clonePage(page);
   const ss = { id: ssId, type: 'superset', exercises: [next.exercises[i], next.exercises[i + 1]] };
   padRounds(ss);
@@ -277,9 +315,26 @@ export function parseWeight(text) {
   return n >= 0 && n <= 999.9 ? n : null;
 }
 
+// Czas z zapisu jako `sec` pozycji (null: brak czasu).
+const secOf = (raw) => sekundyCardio(raw) || null;
+
+// Zapis cardio albo null (nie ma czego zapisać). Czas wyczyszczony na kartce: pozycja znika z zapisu, jak ćwiczenie bez serii;
+// zapis, który nigdy nie miał czasu, zostaje.
+function cardioJson({ id, name, sec, biegnie, raw }) {
+  if (!sec && !biegnie && !(raw && !secOf(raw))) return null;
+  if (raw && name === raw.name && sec === secOf(raw)) return id === raw.id ? raw : { ...raw, id };
+  const time = { cardioSeconds: sec || 0, duration_minutes: minutyCardio(sec || 0) };
+  return raw ? { ...raw, id, name, ...time } : { id, type: 'cardio', name, sets: [], ...time };
+}
+
 export function toExercisesJson(page) {
   const out = [];
   for (const e of page.exercises) {
+    if (isCardio(e)) {
+      const json = cardioJson(e);
+      if (json) out.push(json);
+      continue;
+    }
     if (isSuperset(e)) {
       // Zapisujemy jak Trening: ćwiczenia z seriami (puste miejsce bez nazwy i serii pomijamy); bez żadnej serii blok nie powstaje.
       // Puste pole w środku bloku: serie ćwiczenia dostają `round` (numer rundy od 0), żeby po odczycie
@@ -334,16 +389,17 @@ const toRoundMember = (e) => {
 const isNotebookSuperset = (e) => isSuperset(e) && Array.isArray(e.exercises) && e.exercises.length > 0
   && e.exercises.every((m) => m && m.type === 'strength' && typeof m.name === 'string');
 
+const isNotebookCardio = (e) => isCardio(e) && typeof e.name === 'string';
+
 export function fromExercisesJson(exercises) {
-  const list = (exercises || []).filter((e) => e);
-  const page = {
-    exercises: list
-      .filter((e) => e.type === 'strength' || isNotebookSuperset(e))
-      .map((e) => (e.type === 'strength'
-        ? toMember(e)
-        : padRounds({ id: e.id, type: 'superset', exercises: e.exercises.map(toRoundMember) }))),
-  };
-  const extra = list.filter((e) => e.type !== 'strength' && !isNotebookSuperset(e));
+  const page = { exercises: [] };
+  const extra = [];
+  for (const e of (exercises || []).filter((x) => x)) {
+    if (e.type === 'strength') page.exercises.push(toMember(e));
+    else if (isNotebookCardio(e)) page.exercises.push({ id: e.id, type: 'cardio', name: e.name, sec: secOf(e), raw: e });
+    else if (isNotebookSuperset(e)) page.exercises.push(padRounds({ id: e.id, type: 'superset', exercises: e.exercises.map(toRoundMember) }));
+    else extra.push(e);
+  }
   return extra.length ? { ...page, extra } : page;
 }
 
