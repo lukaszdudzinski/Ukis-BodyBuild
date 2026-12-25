@@ -132,6 +132,29 @@ body.tz-tylko:not(.tz-on) .tz-return {
     flex-shrink: 0;
 }
 
+/* Zmiany czekające na ponowny zapis (UBB-90): pod nagłówkiem na każdym ekranie, także na ekranie hasła. */
+.tz .tz-niezapisane {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex-shrink: 0;
+    width: calc(100% - 32px);
+    max-width: 640px;
+    margin: 0 auto 8px;
+    padding: 10px 14px;
+    border: 1px solid rgba(255, 180, 168, 0.5);
+    border-radius: 14px;
+    background: rgba(20, 20, 22, 0.94);
+    color: #FFB4A8;
+    font-weight: 600;
+}
+
+.tz .tz-niezapisane .tz-ic {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
 .tz-logo {
     width: 28px;
     height: 28px;

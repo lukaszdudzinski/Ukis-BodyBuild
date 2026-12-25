@@ -6,7 +6,7 @@ import { bodySummary, bfCategory, bfPyramid, bfAgeGroup, whrCategory, whrPyramid
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
-import { czasSamegoCardio, minutyCardio } from '../cardio/cardio.js';
+import { czasSamegoCardio, formatCzas, minutyCardio, rozpiszSuperserie } from '../cardio/cardio.js';
 
 // Okresy filtra tonażu: liczba ostatnich dni wraz z dzisiejszym (null = cała historia).
 const TONAZ_OKRESY = [
@@ -146,7 +146,7 @@ export const AnalyticsUI = {
             let volBody = 0;
             let volMachine = 0;
             const exercises = t.exercises || [];
-            exercises.forEach(ex => {
+            rozpiszSuperserie(exercises).forEach(ex => {
                 // Ciężar ciała z danych katalogu (pompki 0,65, podciąganie 1); słowa kluczowe tylko dla ćwiczeń własnych.
                 const bwFactor = bodyweightFactor(ex.name);
                 
@@ -171,7 +171,7 @@ export const AnalyticsUI = {
             const type = sekCardio !== null ? "cardio" : t.type || (vol > 0 ? "strength" : (calories > 0 ? "classes" : "strength"));
             const durationMinutes = t.duration_seconds ? Math.round(t.duration_seconds / 60) : (sekCardio ? minutyCardio(sekCardio) : null);
 
-            return { id: t.id, name: t.name || "", date: new Date(t.date), iso: String(t.date || '').slice(0, 10), volume: vol, volBody, volMachine, type, calories, hr, durationMinutes, duration_seconds: t.duration_seconds || 0 };
+            return { id: t.id, name: t.name || "", date: new Date(t.date), iso: String(t.date || '').slice(0, 10), volume: vol, volBody, volMachine, type, calories, hr, durationMinutes, duration_seconds: t.duration_seconds || 0, exercises };
         });
 
         workoutsWithVolume.sort((a, b) => b.date - a.date);
@@ -189,7 +189,9 @@ export const AnalyticsUI = {
         // Tonaż w wybranym okresie (filtr pod kafelkami): dane trzymamy w pamięci, bez ponownego rysowania karty.
         AnalyticsUI.tonazTreningi = workoutsWithVolume.map(w => ({ iso: w.iso, volBody: w.volBody, volMachine: w.volMachine }));
         // Dane do przycisku „Udostępnij progres” w zakładce Sylwetka.
-        AnalyticsUI.cachedProgress = { monthWorkouts: thisMonthWorkouts.length, monthVolume: Math.round(thisMonthVolume), totalVolume: Math.round(totalVolume) };
+        AnalyticsUI.cachedProgress = { monthWorkouts: thisMonthWorkouts.length, monthVolume: Math.round(thisMonthVolume), totalVolume: Math.round(totalVolume),
+            // Miesiąc z samym cardio: łączny czas (null, gdy były też inne ćwiczenia).
+            monthCardioSec: czasSamegoCardio(thisMonthWorkouts.flatMap(w => w.exercises)) };
 
         const maxStrengthVol = Math.max(...workoutsWithVolume.filter(w => w.type === "strength" || w.volume > 0).map(wo => wo.volume), 1);
         const maxCardioCalories = Math.max(...workoutsWithVolume.filter(w => w.type === "cardio" || w.type === "classes" || w.volume === 0).map(wo => wo.calories), 1);
@@ -758,7 +760,12 @@ export const AnalyticsUI = {
         const gender = localStorage.getItem('uki-bodybuild-gender') || 'male';
         const didText = gender === 'female' ? 'zrobiłam' : 'zrobiłem';
         const liftedText = gender === 'female' ? 'przerzuciłam' : 'przerzuciłem';
-        const textToShare = `W tym miesiącu ${didText} ${monthWorkouts} treningów i ${liftedText} ${monthVolume} kg! 🔥 Buduję formę z Uki's BodyBuild! 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
+        const trained = gender === 'female' ? 'ćwiczyłam' : 'ćwiczyłem';
+        const sekCardio = AnalyticsUI.cachedProgress?.monthCardioSec ?? null;
+        let summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów i ${liftedText} ${monthVolume} kg!`;
+        if (sekCardio === 0) summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów!`;
+        else if (sekCardio) summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów i ${trained} cardio przez ${formatCzas(sekCardio)}!`;
+        const textToShare = `${summary} 🔥 Buduję formę z Uki's BodyBuild! 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
         try {
             // Fetch avatar and nickname from settings
             const settingsStr = localStorage.getItem('uki_bodybuild_settings');

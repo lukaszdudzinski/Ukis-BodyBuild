@@ -111,6 +111,17 @@ body.zar.z-kreator .app-content > .tab-content-wrapper {
     margin-top: 10px;
 }
 
+/* Superseria nie ma pola wyboru: wcięcie = pole (22 px) + odstęp .z-check (12 px), żeby numery stały w jednej linii. */
+.zk-blok {
+    padding-left: 34px;
+    overflow-wrap: anywhere;
+}
+
+.zk-blok-cw {
+    display: flex;
+    flex-direction: column;
+}
+
 .zk-tresc {
     display: flex;
     flex-direction: column;

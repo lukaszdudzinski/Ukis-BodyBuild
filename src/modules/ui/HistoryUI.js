@@ -2,7 +2,7 @@
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
 import { ikona } from '../wyglad/ikony.js';
-import { brakWyniku, opisCzasu } from '../cardio/cardio.js';
+import { brakWyniku, czasSamegoCardio, formatCzas, opisCzasu, rozpiszSuperserie } from '../cardio/cardio.js';
 
 // Encje HTML dla tekstów z bazy i z obcego pliku (nazwy treningów i ćwiczeń) wstawianych przez innerHTML.
 const esc = (s) => String(s ?? '')
@@ -210,7 +210,7 @@ export const HistoryUI = {
             return;
         }
 
-        const totalVolume = rec.exercises.reduce((sum, ex) => {
+        const totalVolume = rozpiszSuperserie(rec.exercises).reduce((sum, ex) => {
             if (!ex.sets) return sum;
             return sum + ex.sets.reduce((sSum, set) => sSum + (set.weight * set.reps), 0);
         }, 0);
@@ -221,7 +221,13 @@ export const HistoryUI = {
         const finishedText = gender === 'female' ? 'ukończyłam' : 'ukończyłem';
         const didText = gender === 'female' ? 'Zrobiłam' : 'Zrobiłem';
         const liftedText = gender === 'female' ? 'przerzuciłam' : 'przerzuciłem';
-        const textToShare = `Właśnie ${finishedText} trening (${dateStr})! ${didText} ${exercisesCount} ćwiczeń i ${liftedText} ${totalVolume} kg! 🔥 Uki's BodyBuild 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
+        // Samo cardio: czas zamiast „przerzuconych 0 kg”.
+        const sekCardio = czasSamegoCardio(rec.exercises);
+        const trained = gender === 'female' ? 'Ćwiczyłam' : 'Ćwiczyłem';
+        let summary = `Właśnie ${finishedText} trening (${dateStr})! ${didText} ${exercisesCount} ćwiczeń i ${liftedText} ${totalVolume} kg!`;
+        if (sekCardio === 0) summary = `Właśnie ${finishedText} trening cardio (${dateStr})!`;
+        else if (sekCardio) summary = `Właśnie ${finishedText} trening (${dateStr})! ${trained} cardio przez ${formatCzas(sekCardio)}!`;
+        const textToShare = `${summary} 🔥 Uki's BodyBuild 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
         
         try {
             // Fetch avatar and nickname from settings

@@ -1,4 +1,4 @@
-import { brakWyniku, czasSamegoCardio, opisCzasu } from '../modules/cardio/cardio.js';
+import { brakWyniku, czasSamegoCardio, opisCzasu, rozpiszSuperserie } from '../modules/cardio/cardio.js';
 
 // Obrazek do udostępniania rysuje się na canvasie, który nie rozumie var(): kolor akcentu bierzemy z tokenu motywu.
 function kolorMotywu() {
@@ -10,7 +10,7 @@ function kolorMotywu() {
 }
 
 // Pozycje obrazka z treningiem: tytuł i wiersze wyniku. Z tej samej listy liczymy wysokość i rysujemy.
-// Superserię z cardio rozpisujemy na ćwiczenia (jak w Historii), żeby było widać czas; pozostałe zostają jednym wierszem.
+// Superserię rozpisujemy na ćwiczenia (jak w Historii), żeby było widać ich serie i czas.
 function pozycjeTreningu(exercises) {
     const pozycja = (nr, ex) => {
         const serie = (ex.sets || []).map((set, i) => `Seria ${i + 1}: ${set.reps} × ${set.weight} kg`);
@@ -20,7 +20,7 @@ function pozycjeTreningu(exercises) {
     };
     return exercises.flatMap((ex, i) => {
         const blok = ex.type === 'superset' && Array.isArray(ex.exercises) ? ex.exercises.filter(Boolean) : [];
-        if (!blok.some((e) => e.type === 'cardio')) return [pozycja(i + 1, ex)];
+        if (!blok.length) return [pozycja(i + 1, ex)];
         return [{ tytul: `${i + 1}. ${ex.name || 'Superseria'}`, wiersze: [] }, ...blok.map((e, j) => pozycja(`${i + 1}.${j + 1}`, e))];
     });
 }
@@ -235,8 +235,9 @@ export const ShareUtils = {
             }
 
             // Draw total volume & sets
-            const totalSets = training.exercises.reduce((sum, ex) => sum + (ex.sets ? ex.sets.length : 0), 0);
-            const totalVolume = training.exercises.reduce((sum, ex) => {
+            const plaskie = rozpiszSuperserie(training.exercises);
+            const totalSets = plaskie.reduce((sum, ex) => sum + (ex.sets ? ex.sets.length : 0), 0);
+            const totalVolume = plaskie.reduce((sum, ex) => {
                 if (!ex.sets) return sum;
                 return sum + ex.sets.reduce((sSum, set) => sSum + (set.weight * set.reps), 0);
             }, 0);

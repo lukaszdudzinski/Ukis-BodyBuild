@@ -2,7 +2,8 @@
 // Kartka Zeszytu: stan, zdarzenia i zapis (HTML w components/NotebookComponent.js). Jedna kartka dla wszystkich:
 // „mój dziennik” (NotebookUI.js, baza aplikacji) i Zeszyt klienta w Strefie trenera (trainer/ui/zeszytScreen.js, sejf).
 // Skąd czytać i dokąd pisać, mówi źródło danych (zrodlo), zawsze w formacie zapisu Zeszytu (exercises jak w treningach):
-//   wczytaj(data) → { id, exercises } | null    zapisz({ id, date, exercises }) → id    usun(id)
+//   wczytaj(data) → { id, exercises, niezapisane? } | null (niezapisane: źródło ma tę kartkę, ale baza jej jeszcze nie
+//            przyjęła, więc kartka od razu ponawia zapis i pokazuje jego wynik)    zapisz({ id, date, exercises }) → id    usun(id)
 //   historia() → [{ id, date, exercises }] (podpowiedzi nazw, „Ostatnio”, para do superserii)
 //   daty?() → klucze stron po kolei (RRRR-MM-DD albo RRRR-MM-DD~coś, gdy jednego dnia jest kilka stron): strzałki
 //            skaczą po nich (bez wyboru dnia z kalendarza)    etykieta?(klucz) → napis nad kartką
@@ -454,6 +455,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         } catch (e) {
             console.warn('Zeszyt: zapis nieudany', e);
             state.failed.add(job.date);
+            if (sygnal.aborted && !zrodlo.kopia) return; // ekranu już nie ma, a kartkę przejęło źródło
             // Dane zostają do ponownej próby: zawsze najnowsza kartka tego dnia (starsze zadanie z kolejki
             // mogło się wywrócić już po pobraniu nowszego, więc nie wstawiamy job.page na ślepo).
             if (!state.pending.has(job.date)) state.pending.set(job.date, state.unconfirmed.get(job.date) || job.page);
@@ -685,6 +687,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         state.page = markRunning(page, date);
         state.loadedDate = date;
         receiveTimes();
+        if (training?.niezapisane && !state.unconfirmed.has(date)) {
+            queueSave(date, state.page);
+            flush();
+        }
         renderList();
         setStatus(state.failed.size ? 'error' : state.unconfirmed.size || training ? saveStatus() : '');
     }
@@ -1110,7 +1116,16 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     document.body.appendChild(scrimEl);
     scrimEl.addEventListener('click', onClick);
     scrimEl.addEventListener('change', (e) => { if (e.target.dataset.option) onSettingChange(e.target); });
-    sygnal.addEventListener('abort', () => { if (scrimEl) scrimEl.remove(); }, { once: true });
+    sygnal.addEventListener('abort', () => {
+        if (scrimEl) scrimEl.remove();
+        if (zrodlo.kopia) return;
+        // Dane klienta nie zostają w pamięci po zniknięciu kartki (np. po blokadzie Strefy).
+        state.page = null;
+        state.pending.clear();
+        state.unconfirmed.clear();
+        state.trainings = [];
+        state.source = null;
+    }, { once: true });
     state.settings = loadSettings();
     renderSettings();
 
@@ -1230,6 +1245,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         zapiszWszystko: () => flush().then(() => {
             if (state.failed.size) throw new Error('ZESZYT_NIEZAPISANY');
         }),
+        // Kartki, których źródło jeszcze nie potwierdziło: [{ date, exercises }].
+        niezapisane: () => [...state.unconfirmed].map(([date, page]) => ({ date, exercises: toExercisesJson(page) })),
         dzien: () => state.loadedDate,
         // Komunikat o niepoprawionym polu czasu (dostaje fokus) albo null. Ekran, który zamyka trening, pyta o to najpierw:
         // na kartce jest ostatni poprawny czas, a nie ten z pola.

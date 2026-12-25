@@ -2,7 +2,7 @@
 import { ExerciseCatalog, exerciseSearchTexts, isCatalogExercise } from '../../data/ExerciseCatalog.js';
 import { ikona } from '../wyglad/ikony.js';
 import { goalPrefill, repsLowerBound } from '../trainer/trainerPlan.js';
-import { opisCzasu } from '../cardio/cardio.js';
+import { brakWyniku, jestCardio, opisCzasu } from '../cardio/cardio.js';
 
 const esc = (s) => String(s ?? '')
     .replace(/&/g, '&amp;')
@@ -34,14 +34,25 @@ const loadedSets = new WeakMap();
 const setsKey = (sets) => JSON.stringify((sets || []).map(s => [s.type || 'normal', String(s.weight ?? ''), String(s.reps ?? '')]));
 const setsChanged = (ex) => loadedSets.has(ex) && loadedSets.get(ex) !== setsKey(ex.sets);
 
+// Superseria nie ma własnych serii, tylko ćwiczenia w `exercises`. Kreator pokazuje ją i zapisuje w całości.
+const jestSuperseria = (ex) => ex.type === 'superset' && Array.isArray(ex.exercises);
+
 // Ćwiczenie, któremu trzeba jeszcze ustawić serie. Cardio ma czas zamiast serii, więc zapisuje się bez nich (UBB-46).
-const brakujeSerii = (ex) => ex.sets.length === 0 && ex.type !== 'cardio';
+const brakujeSerii = (ex) => !jestSuperseria(ex) && !ex.sets?.length && ex.type !== 'cardio';
+
+// Wynik ćwiczenia z superserii na liście kreatora (tylko do odczytu).
+function opisWBloku(ex) {
+    const n = ex.sets?.length || 0;
+    const serie = n ? `${n} ${n === 1 ? 'seria' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'serie' : 'serii')}` : '';
+    return [serie, opisCzasu(ex)].filter(Boolean).join(' · ') || brakWyniku(ex);
+}
 
 // Ćwiczenie koszyka → ćwiczenie szablonu. Cardio zachowuje czas, także gdy dostało serie.
 // Pola planu od trenera (plan, planInfo) przechodzą bez zmian,
 // chyba że klient zmienił serie (liczbę, ciężar, powtórzenia, typ): wtedy ćwiczenie odłącza się od planu
 // i sesja zaczyna się od jego własnych serii (R13). Sama zmiana nazwy nie odłącza.
 function cartExercise(ex) {
+    if (jestSuperseria(ex)) return JSON.parse(JSON.stringify(ex));
     const out = {
         name: ex.name,
         type: ex.type || 'strength',
@@ -187,7 +198,9 @@ export const TemplateBuilderUI = {
         const nameInput = document.getElementById('builder-custom-name');
         const typeBtn = document.getElementById('builder-custom-type-btn');
         const name = nameInput.value.trim();
-        const type = typeBtn.getAttribute('data-type');
+        let type = typeBtn.getAttribute('data-type');
+        // Domyślny rodzaj „Siłowe” nie wygrywa z nazwą cardio (jak w Katalogu sesji).
+        if (type === 'strength' && jestCardio(name)) type = 'cardio';
         
         if (!name) {
             powiadom("Wpisz nazwę własnego ćwiczenia.");
@@ -238,7 +251,7 @@ export const TemplateBuilderUI = {
         TemplateBuilderUI.cart.push({
             id: Date.now() + Math.random().toString(),
             name: exName,
-            type: 'strength',
+            type: jestCardio(exName) ? 'cardio' : 'strength',
             sets: []
         });
         TemplateBuilderUI.renderCart();
@@ -337,9 +350,31 @@ export const TemplateBuilderUI = {
             return;
         }
 
+        const akcje = (index) => `
+                    <div class="zk-akcje">
+                        <button type="button" class="z-ic" aria-label="W górę" onclick="TemplateBuilderUI.moveUp(${index})">${ikona('chevron-up')}</button>
+                        <button type="button" class="z-ic" aria-label="W dół" onclick="TemplateBuilderUI.moveDown(${index})">${ikona('chevron-down')}</button>
+                        <button type="button" class="z-ic zk-usun" aria-label="Usuń" onclick="TemplateBuilderUI.removeFromCart(${index})">${ikona('x')}</button>
+                    </div>`;
+
         list.innerHTML = TemplateBuilderUI.cart.map((ex, index) => {
+            if (jestSuperseria(ex)) {
+                const cwiczenia = ex.exercises.filter(Boolean).map((e) =>
+                    `<span class="zk-blok-cw"><span class="zk-nazwa-tekst">${esc(e.name || 'Nieznane ćwiczenie')}</span><span class="zk-opis z-mut">${esc(opisWBloku(e))}</span></span>`).join('');
+                // Bez pola wyboru: „Zastosuj do zaznaczonych” nie zmienia serii wewnątrz superserii.
+                return `
+                <div class="zk-wiersz">
+                    <div class="zk-wybor zk-blok">
+                        <span class="zk-tresc">
+                            <span class="zk-nazwa-cw"><span class="zk-nr">${index + 1}.</span><span class="zk-typ">${TYPY.strength.ikona}</span><span class="zk-nazwa-tekst">${esc(ex.name || 'Superseria')}</span></span>
+                            ${cwiczenia}
+                        </span>
+                    </div>${akcje(index)}
+                </div>
+            `;
+            }
             let setsDesc;
-            if (ex.sets.length > 0) {
+            if (ex.sets?.length > 0) {
                 const repsStr = ex.sets.map(s => esc(s.reps)).join(', ');
                 const weightStr = ex.sets.map(s => esc(s.weight)).join(', ');
                 setsDesc = `<span class="zk-opis zk-ok">${ikona('check', 14)}Ustawiono: ${ex.sets.length} serii: ${repsStr} powt. × ${weightStr} kg</span>`;
@@ -360,12 +395,7 @@ export const TemplateBuilderUI = {
                             ${ex.plan ? `<span class="builder-plan-hint z-mut">${esc(PLAN_HINT)}</span>` : ''}
                             ${setsDesc}
                         </span>
-                    </label>
-                    <div class="zk-akcje">
-                        <button type="button" class="z-ic" aria-label="W górę" onclick="TemplateBuilderUI.moveUp(${index})">${ikona('chevron-up')}</button>
-                        <button type="button" class="z-ic" aria-label="W dół" onclick="TemplateBuilderUI.moveDown(${index})">${ikona('chevron-down')}</button>
-                        <button type="button" class="z-ic zk-usun" aria-label="Usuń" onclick="TemplateBuilderUI.removeFromCart(${index})">${ikona('x')}</button>
-                    </div>
+                    </label>${akcje(index)}
                 </div>
             `;
         }).join('');

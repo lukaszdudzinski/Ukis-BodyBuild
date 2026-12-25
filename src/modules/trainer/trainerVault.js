@@ -102,9 +102,40 @@ async function unwrapWith(prefix, meta, secret) {
 // Sprawdzian klucza zapamiętanego na urządzeniu: zaszyfrowany tym kluczem tekst w trainer_meta.key_check.
 const KEY_CHECK_TEXT = 'ukis-strefa-trenera';
 
+const PUT_SQL = 'INSERT OR REPLACE INTO trainer_records (id, kind, client_id, iv, data, updated_at) VALUES (?, ?, ?, ?, ?, ?)';
+const rowBind = (row) => [row.id, row.kind, row.client_id, row.iv, row.data, row.updated_at];
+
 // deviceStore ({ load, save, clear }, np. trainerDeviceKey.js): klucz na tym urządzeniu dla autoblokady „Nigdy”.
-export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => new Date(), deviceStore = null }) {
+// onUnsaved(): zmieniło się to, czy jakieś rekordy czekają na zapis (hasUnsaved).
+export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => new Date(), deviceStore = null, onUnsaved = () => {} }) {
   let session = null; // { key, records: Map<id, rekord> } tylko po odblokowaniu
+
+  // Rekordy, których baza nie przyjęła (keep): id → { row, replacing }. `row` to gotowy, zaszyfrowany wiersz tabeli, więc
+  // zostaje w pamięci także po blokadzie, a zapis da się ponowić bez klucza. Po zamknięciu aplikacji przepada.
+  // replacing: ile nowszych zapisów albo usunięć tego rekordu właśnie trwa; ponowienie nie może ich wtedy nadpisać.
+  const unsaved = new Map();
+  let retry = null;
+
+  function dropUnsaved(id, entry) {
+    if (!entry || unsaved.get(id) !== entry) return;
+    unsaved.delete(id);
+    onUnsaved();
+  }
+
+  function clearUnsaved() {
+    if (!unsaved.size) return;
+    unsaved.clear();
+    onUnsaved();
+  }
+
+  async function replacing(entries, fn) {
+    entries.forEach((e) => { e.replacing += 1; });
+    try {
+      return await fn();
+    } finally {
+      entries.forEach((e) => { e.replacing -= 1; });
+    }
+  }
 
   // Operacje z hasłem idą po kolei: równoległe próby nie ominą licznika błędów.
   let chain = Promise.resolve();
@@ -132,12 +163,21 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
     return records;
   }
 
+  // Rekordy z bazy, a na nich te, które wciąż czekają na zapis (nowsze). Czekające bierzemy sprzed odczytu bazy: zapisane
+  // w jego trakcie mogły się w nim nie znaleźć. Wiersz, którego ten klucz nie otwiera, jest z innego sejfu i znika.
   async function loadRecords(key) {
+    const waiting = [...unsaved];
     const rows = await exec(
       `SELECT id, iv, data FROM trainer_records WHERE kind NOT IN (${LAZY_KINDS.map(() => '?').join(', ')})`,
       LAZY_KINDS,
     );
-    return decryptRows(key, rows, new Map());
+    const records = await decryptRows(key, rows, new Map());
+    for (const [id, entry] of waiting) {
+      const own = await decryptRows(key, [entry.row], new Map());
+      if (own.has(id)) records.set(id, own.get(id));
+      else dropUnsaved(id, entry);
+    }
+    return records;
   }
 
   function assertNotLockedOut(meta) {
@@ -173,19 +213,29 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
     }
   }
 
-  // Zapis rekordu kluczem sesji s. Rekord trafia do pamięci dopiero po udanym zapisie i tylko,
-  // gdy sejfu w międzyczasie nie zablokowano; bloby nigdy nie zostają w pamięci.
-  async function putIn(s, record) {
+  async function sealRecord(s, record) {
     if (!record || typeof record.kind !== 'string' || !record.kind) throw new Error('BRAK_RODZAJU');
     const rec = structuredClone(record);
     rec.id = rec.id ? String(rec.id) : crypto.randomUUID();
     rec.version = rec.version ?? RECORD_VERSION;
     rec.updatedAt = now().toISOString();
     const { iv, data } = await encryptJson(s.key, rec);
-    await exec(
-      'INSERT OR REPLACE INTO trainer_records (id, kind, client_id, iv, data, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      [rec.id, rec.kind, rec.clientId ?? null, iv, data, rec.updatedAt],
-    );
+    return { rec, row: { id: rec.id, kind: rec.kind, client_id: rec.clientId ?? null, iv, data, updated_at: rec.updatedAt } };
+  }
+
+  // Zapis rekordu kluczem sesji s. Rekord trafia do pamięci dopiero po udanym zapisie i tylko,
+  // gdy sejfu w międzyczasie nie zablokowano; bloby nigdy nie zostają w pamięci.
+  async function putIn(s, record) {
+    const before = record && unsaved.get(String(record.id));
+    const { rec, row } = await replacing(before ? [before] : [], async () => {
+      const sealed = await sealRecord(s, record);
+      await exec(PUT_SQL, rowBind(sealed.row));
+      return sealed;
+    });
+    // W trakcie zapisu odłożono nowszą wersję (keep): ona obowiązuje, a ten zapis się nie liczy.
+    const kept = unsaved.get(rec.id);
+    if (kept && kept !== before) throw new Error('ODLOZONA_NOWSZA_WERSJA');
+    dropUnsaved(rec.id, before);
     if (session === s && !LAZY_KINDS.includes(rec.kind)) s.records.set(rec.id, rec);
     if (LAZY_KINDS.includes(rec.kind)) {
       const { data: _omit, ...light } = rec;
@@ -213,6 +263,7 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
         };
         // Rekordy bez sejfu (np. po przerwanym wymazaniu) są nie do odczytania żadnym kluczem.
         if (deviceStore) await deviceStore.clear().catch(() => {});
+        clearUnsaved();
         await exec('DELETE FROM trainer_records');
         await writeMeta(exec, entries);
         session = { key, records: new Map() };
@@ -351,6 +402,37 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
 
     put: (record) => putIn(requireSession(), record),
 
+    // Rekord, którego baza nie przyjęła, a ekran z nim zaraz zniknie: od razu widać go w list i get, po blokadzie zostaje
+    // tylko zaszyfrowany, a saveUnsaved ponawia zapis. Bazy nie dotyka, więc działa także, gdy ta się zawiesiła.
+    keep: async (record) => {
+      const s = requireSession();
+      const { rec, row } = await sealRecord(s, record);
+      unsaved.set(rec.id, { row, replacing: 0 });
+      if (session === s) s.records.set(rec.id, rec);
+      onUnsaved();
+      return structuredClone(rec);
+    },
+
+    // Czy coś czeka na zapis: cokolwiek albo rekord o tym id.
+    hasUnsaved: (id = null) => (id === null ? unsaved.size > 0 : unsaved.has(id)),
+
+    // Ponawia zapis odłożonych rekordów, także przy zablokowanym sejfie. true: nic już nie czeka. Nigdy nie rzuca.
+    saveUnsaved: () => {
+      retry ??= (async () => {
+        for (const [id, entry] of [...unsaved]) {
+          if (unsaved.get(id) !== entry || entry.replacing) continue;
+          try {
+            await exec(PUT_SQL, rowBind(entry.row));
+            dropUnsaved(id, entry);
+          } catch (e) {
+            console.warn('Sejf: ponowny zapis nieudany', e && e.message);
+          }
+        }
+        return unsaved.size === 0;
+      })().finally(() => { retry = null; });
+      return retry;
+    },
+
     // Jeden blob z bazy, odszyfrowany tylko dla wołającego (bez kopii w pamięci sejfu); null, gdy go nie ma.
     getBlob: async (id) => {
       const s = requireSession();
@@ -375,14 +457,18 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
 
     remove: async (id) => {
       const s = requireSession();
-      await exec('DELETE FROM trainer_records WHERE id = ?', [id]);
+      const waiting = unsaved.get(id);
+      await replacing(waiting ? [waiting] : [], () => exec('DELETE FROM trainer_records WHERE id = ?', [id]));
+      dropUnsaved(id, waiting);
       if (session === s) s.records.delete(id);
     },
 
     // Fizycznie kasuje klienta i wszystkie jego rekordy.
     removeClient: async (clientId) => {
       const s = requireSession();
-      await exec('DELETE FROM trainer_records WHERE client_id = ? OR id = ?', [clientId, clientId]);
+      const waiting = [...unsaved].filter(([id, { row }]) => id === clientId || row.client_id === clientId);
+      await replacing(waiting.map(([, entry]) => entry), () => exec('DELETE FROM trainer_records WHERE client_id = ? OR id = ?', [clientId, clientId]));
+      waiting.forEach(([id, entry]) => dropUnsaved(id, entry));
       if (session !== s) return;
       for (const [id, rec] of s.records) {
         if (id === clientId || rec.clientId === clientId) s.records.delete(id);
@@ -392,6 +478,7 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
     // „Usuń Strefę trenera i zacznij od nowa”: działa bez hasła.
     wipe: async () => {
       if (deviceStore) await deviceStore.clear().catch(() => {});
+      clearUnsaved();
       await exec('DELETE FROM trainer_records');
       await exec('DELETE FROM trainer_meta');
       if (session) session.records.clear();

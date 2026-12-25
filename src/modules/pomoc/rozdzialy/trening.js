@@ -175,7 +175,7 @@ export default {
                 { typ: 'akapit', tekst: 'Kreator pozwala ułożyć plan bez trenowania. Otwórz go przyciskiem **+ Nowy szablon w kreatorze** na dole okna **Szablony planów**.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'W polu **Nazwa planu (np. Push dół)** wpisz nazwę.' },
-                    { tekst: 'Dotknij **Dodaj** przy napisie „Twoje ćwiczenia”. Otworzy się **Baza ćwiczeń**. Wyszukaj ćwiczenie w polu **Szukaj ćwiczenia...** i dotknij go. Możesz też wpisać **Własna nazwa...**, przełączyć rodzaj przyciskiem obok (kolejne dotknięcia: **Siłowe**, **Cardio**, **Zajęcia**) i dotknąć **Dodaj**.' },
+                    { tekst: 'Dotknij **Dodaj** przy napisie „Twoje ćwiczenia”. Otworzy się **Baza ćwiczeń**. Wyszukaj ćwiczenie w polu **Szukaj ćwiczenia...** i dotknij go. Możesz też wpisać **Własna nazwa...**, przełączyć rodzaj przyciskiem obok (kolejne dotknięcia: **Siłowe**, **Cardio**, **Zajęcia**) i dotknąć **Dodaj**. Ćwiczenie z grupy Cardio (także własna nazwa zaczynająca się od „Cardio”) dodaje się od razu jako **Cardio**.' },
                     { tekst: 'Zaznacz ćwiczenia, którym chcesz ustawić serie (nowe są zaznaczone same, oprócz rodzaju **Cardio**). W karcie **Zastosuj do zaznaczonych** wpisz liczbę serii (**Serie**), powtórzenia (**Powt.**) i ciężar (**Kg**), a potem dotknij **Ustaw**.', obraz: { plik: 'trening-11-kreator.webp', opis: 'Kreator szablonów z nazwą planu, kartą Zastosuj do zaznaczonych z polami Serie, Powt. i Kg oraz listą ćwiczeń z ustawionymi seriami', podpis: 'Kreator szablonów' } },
                     { tekst: 'Dotknij **Zapisz** w prawym górnym rogu. Na dole pojawi się komunikat, że szablon czeka w oknie **Szablony**.' }
                 ] },
@@ -183,7 +183,8 @@ export default {
                 { typ: 'lista', punkty: [
                     'Przecinki tworzą piramidę. Wpisz w **Powt.** 12,10,8, a trzy serie dostaną po kolei 12, 10 i 8 powtórzeń.',
                     'Żetony **Siła**, **Moc**, **Wytrzymałość** i **Hipertrofia** tylko podpowiadają liczbę powtórzeń dla celu. Możesz ją zmienić.',
-                    'Strzałki **W górę** i **W dół** przy ćwiczeniu zmieniają kolejność. **Usuń** (krzyżyk) wyrzuca je z planu.'
+                    'Strzałki **W górę** i **W dół** przy ćwiczeniu zmieniają kolejność. **Usuń** (krzyżyk) wyrzuca je z planu.',
+                    '**Superseria** (np. w szablonie zapisanym z treningu) to jedna pozycja z listą swoich ćwiczeń. Możesz ją przestawić albo usunąć, ale serii w jej środku kreator nie zmienia.'
                 ] },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Każde ćwiczenie w szablonie musi mieć serie. Wyjątkiem jest rodzaj **Cardio**: ma czas zamiast serii. Jeśli innemu ćwiczeniu brakuje serii, aplikacja nie zapisze szablonu i je wskaże.' }
             ]

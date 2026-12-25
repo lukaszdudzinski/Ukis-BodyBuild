@@ -52,10 +52,15 @@ export function brakWyniku(ex) {
   return ex?.type === 'cardio' ? 'Brak czasu' : 'Brak serii';
 }
 
+// Ćwiczenia dnia z superseriami rozpisanymi na ich ćwiczenia: serie, kilogramy i czas liczymy z tej listy.
+export function rozpiszSuperserie(exercises) {
+  return (Array.isArray(exercises) ? exercises : [])
+    .flatMap((ex) => (ex?.type === 'superset' && Array.isArray(ex.exercises) ? ex.exercises : [ex])).filter(Boolean);
+}
+
 // Dzień z samym cardio (także w superserii, bez żadnej serii): suma sekund, 0 bez wpisanego czasu. Każdy inny dzień: null.
 export function czasSamegoCardio(exercises) {
-  const lista = (Array.isArray(exercises) ? exercises : [])
-    .flatMap((ex) => (ex?.type === 'superset' && Array.isArray(ex.exercises) ? ex.exercises : [ex])).filter(Boolean);
+  const lista = rozpiszSuperserie(exercises);
   if (!lista.length || lista.some((ex) => ex.type !== 'cardio' || ex.sets?.length)) return null;
   return lista.reduce((suma, ex) => suma + sekundyCardio(ex), 0);
 }

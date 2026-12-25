@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.25.05",
+    "date": "2026-12-25",
+    "changes": [
+      "🐛 Zeszyt klienta: gdy telefon nie przyjmie zapisu, wpisane serie i czasy nie giną po wyjściu z kartki ani po zablokowaniu Strefy trenera. Aplikacja sama ponawia zapis i mówi, kiedy jej nie zamykać.",
+      "🐛 Kreator szablonów: cardio z Bazy ćwiczeń dodaje się jako cardio, a szablon z superserią da się otworzyć i zapisać.",
+      "🐛 „Udostępnij” i Analiza liczą też serie i kilogramy z superserii, więc Twój tonaż może wzrosnąć. Tekst o treningu z samym cardio podaje czas zamiast „0 kg”."
+    ]
+  },
+  {
     "version": "v2026.12.25.04",
     "date": "2026-12-25",
     "changes": [

@@ -19,6 +19,8 @@ import { activatePlan, plansReplacedBy } from './planScreens.js';
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Przerwa między tyknięciami zegara dłuższa niż to oznacza uśpioną kartę: tego czasu nie liczymy (jak w sesji, decyzja 9).
 const MAX_TICK_GAP_MS = 5000;
+// Zapis przy wyjściu z kartki, który trwa dłużej: kartkę odkładamy w sejfie, zanim ekran zniknie (router czeka 3 s).
+const KEEP_AFTER_MS = 1500;
 const WEEK_CHOICES = [1, 4, 6, 8];
 
 export const isZeszytSession = (s) => !!s && s.source === 'zeszyt';
@@ -110,6 +112,10 @@ function renderZeszyt(root, params, ctx) {
     }
     let currentId = current ? current.id : null;
     const currentDate = current ? current.date : today;
+    // Sesja bieżącej strony przed pierwszym udanym zapisem: jedno id na wszystkie próby, żeby ponowienie nie zrobiło drugiej.
+    let fresh = null;
+    const freshSession = () => (fresh ??= { ...newSession({ clientId: client.id, now: new Date() }), id: crypto.randomUUID(), date: currentDate, source: 'zeszyt' });
+    let handedOver = false; // kartkę przejął sejf (leaveSheet): spóźnione zapisy tego ekranu nie mogą nadpisać nowszych
 
     // --- Strony: każda sesja klienta osobno, po kolei; klucz to data, a gdy jednego dnia jest kilka sesji, „data~id”.
     // Bieżąca strona bez sesji (pierwszy wpis dopiero ją utworzy) ma klucz z datą.
@@ -168,16 +174,16 @@ function renderZeszyt(root, params, ctx) {
         wczytaj: async (key) => {
             const page = pageOf(key);
             const rec = page && page.id ? ctx.vault.get(page.id) : null;
-            return rec ? { id: rec.id, exercises: sessionToExercises(rec) } : null;
+            return rec ? { id: rec.id, exercises: sessionToExercises(rec), niezapisane: ctx.vault.hasUnsaved(rec.id) } : null;
         },
         // Pierwszy zapis bieżącej strony tworzy sesję klienta (jak „Rozpocznij sesję”), kolejne podmieniają ćwiczenia.
         zapisz: ({ date: key, exercises }) => serial(async () => {
+            if (handedOver) throw new Error('KARTKA_ODLOZONA');
             const page = pageOf(key);
             const rec = page && page.id ? ctx.vault.get(page.id) : null;
             if (rec) return (await put(withExercises(rec, exercises))).id;
             if (key !== currentKey()) throw new Error('BRAK_TRENINGU');
-            const base = { ...newSession({ clientId: client.id, now: new Date() }), date: currentDate, source: 'zeszyt' };
-            const saved = await ctx.vault.put({ ...withExercises(base, exercises), activeSec: (tick(), activeSec) });
+            const saved = await ctx.vault.put({ ...withExercises(freshSession(), exercises), activeSec: (tick(), activeSec) });
             savedActive = saved.activeSec;
             currentId = saved.id;
             params.sessionId = saved.id; // „Wstecz” z końca treningu wraca do tej sesji
@@ -191,6 +197,7 @@ function renderZeszyt(root, params, ctx) {
             if (id === currentId && rec.status === 'w_toku') {
                 await ctx.vault.remove(id);
                 currentId = null;
+                fresh = null;
                 delete params.sessionId;
             } else {
                 await put(withExercises(rec, []));
@@ -213,7 +220,7 @@ function renderZeszyt(root, params, ctx) {
 
     const saveTime = () => serial(async () => {
         tick();
-        if (!currentId || activeSec === savedActive || !ctx.vault.isUnlocked()) return;
+        if (handedOver || !currentId || activeSec === savedActive || !ctx.vault.isUnlocked()) return;
         const rec = ctx.vault.get(currentId);
         if (rec) await put(rec);
     });
@@ -229,13 +236,43 @@ function renderZeszyt(root, params, ctx) {
         poZmianieDnia: (key) => { finishBtn.hidden = key !== currentKey(); },
     });
     ctx.onCardioTimes(root, () => kartka.odbierzCzasy());
-    // Kartka i czas zapisane w sejfie; błąd (np. baza odmówiła zapisu) wychodzi na zewnątrz: router przy „Wstecz”
-    // i blokadzie pokazuje wtedy „Nie udało się zapisać szkicu.”, a „Zakończ trening” zostaje na kartce.
+    // Kartka i czas zapisane w sejfie; błąd (np. baza odmówiła zapisu) wychodzi na zewnątrz: „Zakończ trening” zostaje
+    // wtedy na kartce, a „Wstecz” i blokada odkładają ją w sejfie (leaveSheet).
     const saveAll = async () => {
         await kartka.zapiszWszystko();
         await saveTime();
     };
-    let leave = ctx.onLeave(root, saveAll);
+    // Niezapisane kartki i czas sesji do sejfu bez udziału bazy (vault.keep): przetrwają zmianę ekranu i blokadę.
+    // false: czegoś nie dało się odłożyć (opróżniona kartka treningu w toku to usunięcie sesji, a nie zapis).
+    const handOver = async (pages) => {
+        handedOver = true;
+        tick();
+        let all = true;
+        const keep = (rec) => ctx.vault.keep(rec.id === (currentId || fresh?.id) ? { ...rec, activeSec } : rec);
+        for (const { date: key, exercises } of pages) {
+            const page = pageOf(key);
+            const rec = page && page.id ? ctx.vault.get(page.id) : key === currentKey() ? freshSession() : null;
+            if (rec && (exercises.length || rec.status !== 'w_toku')) await keep(withExercises(rec, exercises));
+            else all = false;
+        }
+        const rec = all && currentId && activeSec !== savedActive ? ctx.vault.get(currentId) : null;
+        if (rec) await keep(rec);
+        return all;
+    };
+    // „Wstecz”, inny ekran i blokada: ekran zaraz zniknie, więc kartka, której baza nie przyjęła na czas, zostaje w sejfie.
+    const leaveSheet = async () => {
+        const pages = kartka.niezapisane(); // teraz: ekran może zniknąć, zanim zapis się skończy
+        let ok = false;
+        const saving = saveAll().then(() => { ok = true; }, (e) => { console.error('[Strefa trenera] zapis Zeszytu:', e && e.message); });
+        let timer = null;
+        await Promise.race([saving, new Promise((resolve) => { timer = setTimeout(resolve, KEEP_AFTER_MS); })]);
+        clearTimeout(timer);
+        if (ok) return;
+        const all = await handOver(pages);
+        await saving;
+        if (!(await ctx.vault.saveUnsaved()) || !all) throw new Error('ZESZYT_NIEZAPISANY');
+    };
+    let leave = ctx.onLeave(root, leaveSheet);
 
     const interval = setInterval(() => {
         if (!root.isConnected) { stop(); return; }

@@ -73,6 +73,9 @@ let navGen = 0;
 const DRAFT_SAVE_TIMEOUT_MS = 3000;
 const TIMED_OUT = Symbol('timeout');
 const DRAFT_FAILED = 'Nie udało się zapisać szkicu.';
+// Rekordy, których baza nie przyjęła, czekają w pamięci sejfu (vault.keep): co tyle ponawiamy ich zapis.
+const UNSAVED_RETRY_MS = 5000;
+let unsavedTimer = null;
 // Zapisy nagrań i zdjęć w toku: zakończenie nagrania i szyfrowanie trwa dłużej niż szkic tekstu,
 // więc blokada czeka na nie osobno, najwyżej SLOW_SAVE_TIMEOUT_MS (szkic tekstu zapisuje się pierwszy).
 const SLOW_SAVE_TIMEOUT_MS = 8000;
@@ -94,6 +97,9 @@ function buildShell(container) {
         h('button', { type: 'button', class: 'tz-navbtn', dataset: { route: item.route }, onclick: () => show(item.route, {}, { reset: true }) },
             icon(item.icon), item.label));
     const nav = h('nav', { class: 'tz-nav', 'aria-label': 'Strefa trenera' }, navButtons);
+    // Bez danych klienta: komunikat widać też na ekranie hasła.
+    const unsaved = h('p', { class: 'tz-niezapisane', role: 'status', hidden: true }, icon('alert'),
+        h('span', {}, 'Ostatnie zmiany w Zeszycie klienta jeszcze się nie zapisały. Nie zamykaj aplikacji, zapis ponawia się sam.'));
     const main = h('main', { class: 'tz-main' });
     const root = h('div', { class: 'tz', dataset: { motyw: readMotyw() } },
         h('header', { class: 'tz-head' },
@@ -102,10 +108,28 @@ function buildShell(container) {
             h('span', { class: 'tz-title' }, 'Strefa trenera'),
             lockBtn,
             exit),
+        unsaved,
         main,
         nav);
     container.replaceChildren(root);
-    return { root, main, nav, navButtons, back, lockBtn, exit };
+    return { root, main, nav, navButtons, back, lockBtn, exit, unsaved };
+}
+
+// Komunikat i ponawianie zapisu, dopóki w sejfie coś czeka (także przy zablokowanej Strefie).
+function watchUnsaved() {
+    const waiting = ctx.vault.hasUnsaved();
+    els.unsaved.hidden = !waiting;
+    if (!waiting || unsavedTimer) return;
+    unsavedTimer = setTimeout(async () => {
+        await ctx.vault.saveUnsaved();
+        unsavedTimer = null;
+        watchUnsaved();
+    }, UNSAVED_RETRY_MS);
+}
+
+// Kartka odłożona w sejfie ma stały komunikat (watchUnsaved), więc o straconym szkicu nie mówimy.
+function reportDraftFailed() {
+    if (!ctx.vault.hasUnsaved()) toast(DRAFT_FAILED);
 }
 
 function updateChrome(route) {
@@ -146,7 +170,7 @@ function flushLeave() {
     try { p = Promise.resolve(hook.saveDraft()); } catch (e) { p = Promise.reject(e); }
     p = p.catch((e) => {
         console.error('[Strefa trenera] szkic:', e && e.message);
-        toast(DRAFT_FAILED);
+        reportDraftFailed();
     });
     saving = Promise.all([saving, p]).then(() => {});
     return p;
@@ -164,7 +188,7 @@ async function awaitDraft(pending) {
     if (!pending) return;
     if ((await settleWithin(pending)) === TIMED_OUT) {
         console.error('[Strefa trenera] szkic: zapis nie skończył się w czasie');
-        toast(DRAFT_FAILED);
+        reportDraftFailed();
     }
 }
 
@@ -586,7 +610,7 @@ export function init() {
         const id = e.detail && e.detail.motyw;
         if (els && MOTYWY.some((m) => m.id === id)) els.root.dataset.motyw = id;
     });
-    ctx.vault = createVault({ exec, deviceStore: deviceKeyStore });
+    ctx.vault = createVault({ exec, deviceStore: deviceKeyStore, onUnsaved: watchUnsaved });
     ctx.lock = createAutoLock({ onLock });
     ctx.lock.beforeLock(saveBeforeLock);
     window.addEventListener('ukis-stoper', receiveCardioTimes);
