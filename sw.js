@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.25.02'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.25.03'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -201,6 +201,8 @@ const CORE_ASSETS = [
     './src/modules/ai/aiBezplatne.js',
     './src/modules/ai/aiWylaczone.js',
     './src/modules/ai/edwardDane.js',
+    './src/modules/ai/porownanie.js',
+    './src/modules/ui/PorownanieUI.js',
     './src/modules/ui/nowyAdres.js',
     './src/modules/ui/wstecz.js',
     './src/modules/ui/regulamin.js',

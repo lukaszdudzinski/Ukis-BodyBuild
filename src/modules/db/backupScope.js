@@ -41,6 +41,8 @@ export const LOCAL_KEYS = [
   'uki_ai_premium_token',
   // Zgoda na funkcje AI (aiConsent.js): decyzja użytkownika jedzie z jego danymi.
   'ukis.bodybuild.ai.zgoda',
+  // Dziennik porównań Gemmy z Gemini (porownanie.js, tylko u właściciela).
+  'ukis.bodybuild.ai.porownanie',
 ];
 
 // Klucze świadomie pominięte: stan tego urządzenia, migracje, szkice i rzeczy tymczasowe.
@@ -80,6 +82,8 @@ export const SKIPPED_KEYS = {
   'ukis.bodybuild.regulamin': 'akceptacja regulaminu na tym telefonie (nowy telefon pyta jeszcze raz)',
   'ukis.bodybuild.ai.kod': 'kod dostępu do AI w wersji testowej na tym telefonie',
   'ukis.bodybuild.ai.urzadzenie': 'losowy identyfikator tego telefonu do dziennego limitu AI (nowy telefon dostaje nowy)',
+  'ukis.bodybuild.ai.porownanie.wlaczone': 'włącznik porównywania z Gemini: na nowym telefonie właściciel włącza go sam',
+  'ukis.bodybuild.ai.porownanie.dostep': 'odpowiedź serwera, czy kod na tym telefonie może porównywać',
 };
 
 // Wartości kluczy z LOCAL_KEYS, które są na tym telefonie.
@@ -92,13 +96,22 @@ export function collectLocal(storage) {
   return out;
 }
 
+// Dziennik porównań bywa duży (do 500 tys. znaków) i nie jest niezbędny: gdy zabraknie na niego miejsca, odtwarzanie
+// idzie dalej, bo po ustawieniach wracają jeszcze zdjęcia.
+const BEZ_PRZERYWANIA = ['ukis.bodybuild.ai.porownanie'];
+
 // Odtwarza tylko klucze z LOCAL_KEYS (obcy klucz z pliku jest pomijany); brakujących w kopii nie rusza.
 export function restoreLocal(storage, local) {
   if (!local || typeof local !== 'object') return 0;
   let n = 0;
   for (const key of LOCAL_KEYS) {
     if (typeof local[key] === 'string') {
-      storage.setItem(key, local[key]);
+      try {
+        storage.setItem(key, local[key]);
+      } catch (e) {
+        if (BEZ_PRZERYWANIA.includes(key)) continue;
+        throw e;
+      }
       n += 1;
     }
   }

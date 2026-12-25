@@ -93,6 +93,10 @@
         // nie daje nowego limitu.
         'ukis.bodybuild.ai.urzadzenie',
         'ukis.bodybuild.ai.kod',
+        // Dziennik porównań Gemmy z Gemini, jego włącznik i dostęp (src/modules/ai/porownanie.js).
+        'ukis.bodybuild.ai.porownanie',
+        'ukis.bodybuild.ai.porownanie.wlaczone',
+        'ukis.bodybuild.ai.porownanie.dostep',
         'ukis.bodybuild.regulamin',
         // Chwilowa flaga „Usuń wszystkie moje dane” (src/modules/db/usunWszystkieDane.js), znika po przeładowaniu.
         'ukis.bodybuild.usun-wszystko'

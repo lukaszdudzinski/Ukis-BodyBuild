@@ -26,7 +26,7 @@
     <!-- Jeden theme-color: tlo.js ustawia go na --ukis-surface bieżącego motywu -->
     <meta name="theme-color" content="#070707">
     <meta name="copyright" content="© 2026 Łukasz Dudziński — Uki BodyBuild. Wszelkie prawa zastrzeżone (zob. LICENSE).">
-    <meta name="app-version" content="v2026.12.25.02">
+    <meta name="app-version" content="v2026.12.25.03">
     <title>Uki's BodyBuild</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -609,6 +609,8 @@
                                 <label class="z-lab" for="ai-kod">Kod dostępu do AI</label>
                                 <input type="text" id="ai-kod" class="z-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64">
                                 <p class="z-mut profil-opis">Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich. Kod włącza je na tym telefonie.</p>
+                                <!-- Tylko u właściciela, po potwierdzeniu przez serwer (PorownanieUI.js) -->
+                                <div id="ai-porownanie" hidden></div>
                                 <p class="z-lab" id="ai-zgoda-stan">Zgoda na funkcje AI</p>
                                 <p class="z-mut profil-opis" id="ai-zgoda-opis-profil"></p>
                                 <button type="button" class="z-ghost" id="ai-zgoda-wycofaj" hidden>Cofnij zgodę na AI</button>

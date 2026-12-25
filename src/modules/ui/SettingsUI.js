@@ -2,6 +2,8 @@
 import { kodAi, zapiszKodAi } from '../ai/aiWylaczone.js';
 import { hasAiConsent, hasOldAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
 import { BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
+import { sprawdzDostep, zapomnijDostep } from '../ai/porownanie.js';
+import { renderPorownanie } from './PorownanieUI.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
@@ -280,10 +282,16 @@ export const SettingsUI = {
             kodInput.addEventListener('change', () => {
                 zapiszKodAi(kodInput.value);
                 kodInput.value = kodAi();
+                zapomnijDostep();
+                SettingsUI.odswiezPorownanie();
                 PremiumUI.renderPremiumBanner();
                 if (window.DietUI) window.DietUI.init();
             });
         }
+        const zaawansowane = document.getElementById('profile-row-zaawansowane');
+        if (zaawansowane) zaawansowane.addEventListener('click', () => {
+            if (zaawansowane.getAttribute('aria-expanded') === 'true') SettingsUI.odswiezPorownanie();
+        });
         const workerUrlInput = document.getElementById('diet-worker-url');
 
         if (workerUrlInput) {
@@ -293,6 +301,17 @@ export const SettingsUI = {
                 localStorage.setItem('dietWorkerUrl', e.target.value);
             });
         }
+    },
+
+    // Porównanie Gemmy z Gemini (porownanie.js): serwer potwierdza, że wpisany kod należy do właściciela; bez kodu
+    // aplikacja o nic nie pyta. Do czasu odpowiedzi widać to, co telefon wie z poprzedniego razu.
+    odswiezPorownanie: async () => {
+        const miejsce = document.getElementById('ai-porownanie');
+        if (!miejsce) return;
+        renderPorownanie(miejsce);
+        const bylo = miejsce.hidden;
+        const widoczne = await sprawdzDostep({ url: localStorage.getItem('dietWorkerUrl') || 'https://uki-dieta.lukasz-dudzinski.workers.dev' });
+        if (widoczne === bylo) renderPorownanie(miejsce); // zmieniło się: pokaż albo schowaj
     },
 
     // Stan zgody na AI w Profil → Zaawansowane (aiConsent.js); cofnięcie działa od razu.

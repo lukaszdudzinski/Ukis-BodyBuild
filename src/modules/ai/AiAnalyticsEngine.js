@@ -3,6 +3,7 @@ import { celeDiety, splaszcz } from './edwardDane.js';
 import { assertAiConsent } from './aiConsent.js';
 import { assertAiDostepne, wylaczoneZOdpowiedzi } from './aiWylaczone.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
+import { porownajWTle } from './porownanie.js';
 import { aiBodyContext } from '../body/bodyMetrics.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
@@ -245,16 +246,17 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
 - [Nazwa ćwiczenia] - [Liczba serii] serii x [Liczba powtórzeń] powtórzeń (np. 4 serie x 10-12 powtórzeń, ciężar startowy X kg).`;
 
         // Wyślij do Workera
+        const zapytanie = {
+            images: [],
+            imageBase64: null,
+            contextText: systemPrompt,
+            action: "chat",
+            mode: "audit" // serwer dodaje zasady tonu Analiz AI; stary serwer to pole pomija
+        };
         const response = await fetch(workerUrl, {
             method: "POST",
             headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
-            body: JSON.stringify({
-                images: [],
-                imageBase64: null,
-                contextText: systemPrompt,
-                action: "chat",
-                mode: "audit" // serwer dodaje zasady tonu Analiz AI; stary serwer to pole pomija
-            })
+            body: JSON.stringify(zapytanie)
         });
 
         if (!response.ok) {
@@ -277,6 +279,8 @@ Zaproponuj konkretną jednostkę treningową w czytelnej liście:
             throw new Error(AI_LIMIT_WYCZERPANY);
         }
         
+        // Tylko u właściciela: to samo zapytanie w tle do Gemini, do dziennika porównań. Bez `await`.
+        porownajWTle({ rodzaj: 'analiza', url: workerUrl, body: zapytanie, gemma: data.response, modelGemma: response.headers?.get('X-Ukis-AI') });
         return data.response || "Błąd generowania.";
     }
 };

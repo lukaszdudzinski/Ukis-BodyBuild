@@ -1,6 +1,7 @@
 import { assertAiConsent } from '../ai/aiConsent.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
 import { assertAiDostepne, wylaczoneZOdpowiedzi } from '../ai/aiWylaczone.js';
+import { porownajWTle } from '../ai/porownanie.js';
 const OVERLOAD_MSG = "Serwery AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
 const QUOTA_MSG = AI_LIMIT_WYCZERPANY; // wspólny tekst limitu (aiBezplatne.js, zlecenie 56)
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
@@ -151,16 +152,17 @@ export const DietAIEngine = {
 
     // Jedno zapytanie do workera. Rzuca błąd z polami: status, raw, model, retryable, kind.
     requestOnce: async (url, imageList, contextText) => {
+        const zapytanie = {
+            images: imageList,
+            imageBase64: imageList.length > 0 ? imageList[0] : null,
+            contextText: contextText
+        };
         let response;
         try {
             response = await fetch(url, {
                 method: "POST",
                 headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
-                body: JSON.stringify({
-                    images: imageList,
-                    imageBase64: imageList.length > 0 ? imageList[0] : null,
-                    contextText: contextText
-                })
+                body: JSON.stringify(zapytanie)
             });
         } catch (error) {
             // Chrome: „Failed to fetch”, Safari: „Load failed” — każdy błąd samego fetch to problem z siecią.
@@ -188,6 +190,8 @@ export const DietAIEngine = {
         if (!body.food_name || typeof body.calories === 'undefined') {
             throw dietError(INCOMPLETE_MSG, { status: response.status, raw });
         }
+        // Tylko u właściciela: to samo zapytanie w tle do Gemini, do dziennika porównań. Bez `await`.
+        porownajWTle({ rodzaj: 'posilek', url, body: zapytanie, gemma: body, modelGemma: response.headers?.get('X-Ukis-AI') });
         return body;
     },
 

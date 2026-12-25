@@ -252,3 +252,122 @@
     font-size: 11px;
     text-align: center;
 }
+
+/* ---------- Zaawansowane: porównanie Gemmy z Gemini (PorownanieUI.js, tylko u właściciela) ---------- */
+.porownanie {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.porownanie[hidden] {
+    display: none;
+}
+
+#settings-panel .porownanie .z-switch {
+    padding: 10px 0;
+    border-bottom: 0;
+}
+
+.porownanie-licznik {
+    color: var(--ukis-text);
+}
+
+.porownanie-akcje {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.porownanie-akcje > button {
+    flex: 1 1 120px;
+}
+
+.porownanie-wpis {
+    border-top: 1px solid var(--ukis-divider);
+}
+
+.porownanie-wpis > summary {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    min-height: var(--ukis-touch);
+    padding: 8px 0;
+    line-height: 1.3;
+    list-style: none;
+    cursor: pointer;
+}
+
+.porownanie-wpis > summary::-webkit-details-marker {
+    display: none;
+}
+
+.porownanie-wpis > summary:focus-visible {
+    outline: 2px solid var(--ukis-color-accent);
+    outline-offset: 2px;
+}
+
+.porownanie-pytanie {
+    display: -webkit-box;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+.porownanie-wpis[open] .porownanie-pytanie {
+    display: block;
+}
+
+.porownanie-tresc {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-bottom: 12px;
+}
+
+.porownanie-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+.porownanie-tabela th,
+.porownanie-tabela td {
+    padding: 4px 0 4px 4px;
+    font-weight: 400;
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+.porownanie-tabela th:first-child {
+    padding-left: 0;
+    text-align: left;
+}
+
+.porownanie-tabela thead th {
+    color: var(--ukis-text-muted);
+}
+
+.porownanie-tekst {
+    margin: 0;
+    line-height: 1.45;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.porownanie-pola {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.porownanie-pole {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 4px;
+    min-width: 0;
+}

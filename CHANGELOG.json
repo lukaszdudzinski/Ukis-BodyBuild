@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.25.03",
+    "date": "2026-12-25",
+    "changes": [
+      "🛠️ Dodaliśmy narzędzie do sprawdzania jakości odpowiedzi AI podczas testów. Wygląd i działanie aplikacji się nie zmieniają."
+    ]
+  },
+  {
     "version": "v2026.12.25.02",
     "date": "2026-12-25",
     "changes": [

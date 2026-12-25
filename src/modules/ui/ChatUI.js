@@ -3,6 +3,7 @@ import { ensureAiConsent, assertAiConsent, AI_DOPISEK } from '../ai/aiConsent.js
 import { zbierzDaneEdwarda } from '../ai/edwardDane.js';
 import { notkaAiHtml, AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
 import { wymagajAi, wylaczoneZOdpowiedzi } from '../ai/aiWylaczone.js';
+import { porownajWTle } from '../ai/porownanie.js';
 import { marked } from '../../../libs/marked/marked.esm.js'; // marked 18.4.1, kopia lokalna (start bez internetu)
 import { ikona } from '../wyglad/ikony.js';
 import { bezpiecznyHtml } from '../wyglad/bezpiecznyHtml.js';
@@ -297,16 +298,17 @@ export const ChatUI = {
                 dataSummary = await zbierzDaneEdwarda();
             } catch (e) { console.warn('Nie udało się przygotować danych dla Edwarda.', e); }
 
+            const zapytanie = {
+                images: [],
+                imageBase64: null,
+                contextText: text, // samo pytanie; zasady Edwarda są na serwerze
+                dataSummary,
+                action: "chat"
+            };
             const response = await fetch(workerUrl, {
                 method: "POST",
                 headers: naglowkiAi(), // z identyfikatorem telefonu do dziennego limitu (zlecenie 63)
-                body: JSON.stringify({
-                    images: [],
-                    imageBase64: null,
-                    contextText: text, // samo pytanie; zasady Edwarda są na serwerze
-                    dataSummary,
-                    action: "chat"
-                })
+                body: JSON.stringify(zapytanie)
             });
 
             if (!response.ok) {
@@ -327,6 +329,8 @@ export const ChatUI = {
             
             if (data.response) {
                 ChatUI.appendMessage(data.response, 'edward');
+                // Tylko u właściciela: to samo pytanie w tle do Gemini, do dziennika porównań. Bez `await`.
+                porownajWTle({ rodzaj: 'czat', url: workerUrl, body: zapytanie, gemma: data.response, modelGemma: response.headers?.get('X-Ukis-AI') });
             } else {
                 ChatUI.appendMessage(EDWARD_BLEDY.pustaOdpowiedz, 'edward');
             }
