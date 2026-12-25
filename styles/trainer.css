@@ -1646,7 +1646,7 @@ body.tz-tylko:not(.tz-on) .tz-return {
 .tz .tz-wk-exrow:first-of-type { border-top: 0; }
 .tz .tz-wk-n { width: 22px; height: 22px; border-radius: 7px; background: var(--tz-acc); color: var(--tz-on-acc); font: 700 12px 'Inter', sans-serif; display: grid; place-items: center; flex: 0 0 auto; }
 .tz .tz-wk-nm { flex: 1; min-width: 0; font-weight: 600; font-size: 15px; line-height: 1.25; }
-.tz .tz-wk-qty { width: 72px; min-height: 44px; padding: 0 8px; text-align: right; font: italic 700 16px 'Barlow', 'Inter', sans-serif; flex: 0 0 auto; }
+.tz .tz-wk-qty { width: 72px; min-height: 44px; padding: 0 8px; text-align: right; font: 600 16px 'Inter', sans-serif; flex: 0 0 auto; }
 
 .tz .tz-wk-sheet { border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.18); background-color: var(--tz-inset-bg); overflow: hidden; }
 .tz .tz-wk-blk { padding: 12px 14px 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); }

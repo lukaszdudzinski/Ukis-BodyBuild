@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.25.01",
+    "date": "2026-12-25",
+    "changes": [
+      "🐛 Zeszyt: szare cyfry w pustych polach nie są już ucięte z prawej strony."
+    ]
+  },
+  {
     "version": "v2026.12.22.03",
     "date": "2026-12-22",
     "changes": [

@@ -788,13 +788,7 @@
 
 :is(#notebook-dashboard, .nb-klient) .nb-num::placeholder {
     color: var(--ukis-text-muted, inherit);
-    opacity: .55;
-    font-style: italic;
-}
-
-/* Pochylona cyfra wystaje w prawo poza swoje pole tekstu; przy wyrównaniu do prawej jej koniec byłby ucięty. */
-:is(#notebook-dashboard, .nb-klient) .nb-num:placeholder-shown {
-    padding-right: 0.55em;
+    opacity: .55; /* szara, ale prosta: pochyły koniec cyfry przeglądarka ucina */
 }
 
 :is(#notebook-dashboard, .nb-klient) .nb-chips {
