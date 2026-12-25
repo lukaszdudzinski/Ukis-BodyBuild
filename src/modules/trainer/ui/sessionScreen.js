@@ -15,7 +15,7 @@ import {
 import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
 import { formatCzas, jestCardioSesji } from '../../cardio/cardio.js';
 import { odbierzCzasyKlienta, porzucCzasySesji, sessionWithCardioTime } from '../trainerStoper.js';
-import { sessionRoute, isZeszytSession, zeszytButton } from './zeszytScreen.js';
+import { sessionRoute, isZeszytSession, zeszytButton, saveOrKeep } from './zeszytScreen.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Decyzja 8: zapis po zmianie z opóźnieniem, najwyżej jeden naraz.
@@ -228,9 +228,12 @@ function renderSession(root, params, ctx) {
     let timer = null;
     let chain = Promise.resolve();
     let closed = false;
+    let closing = null; // trwające „Zakończ” albo „Odrzuć” (closeWith)
+    let leaving = false;
+    let handedOver = false; // sesję przejął sejf (leaveSession): spóźnione zapisy tego ekranu nie mogą nadpisać nowszych
     let savedActive = session.activeSec || 0;
     const write = async () => {
-        if (closed || !ctx.vault.isUnlocked()) return;
+        if (closed || handedOver || !ctx.vault.isUnlocked()) return;
         accrue();
         if (!dirty && session.activeSec === savedActive) return;
         const rec = session;
@@ -242,7 +245,7 @@ function renderSession(root, params, ctx) {
             // Ponowienie przy następnej zmianie (albo przy wyjściu z ekranu).
             console.error('[Strefa trenera] zapis sesji:', e && e.message);
             dirty = true;
-            ctx.toast(SAVE_FAILED);
+            if (!leaving) ctx.toast(SAVE_FAILED); // przy wyjściu mówi o tym stały komunikat Strefy
         }
     };
     const saveNow = () => {
@@ -256,11 +259,21 @@ function renderSession(root, params, ctx) {
         clearTimeout(timer);
         timer = setTimeout(saveNow, SAVE_DELAY_MS);
     };
-    let leave = ctx.onLeave(root, saveNow);
+    const saveBeforeLeave = async () => {
+        leaving = true;
+        await saveNow();
+        if (dirty || session.activeSec !== savedActive) throw new Error('SESJA_NIEZAPISANA');
+    };
+    const leave = ctx.onLeave(root, () => saveOrKeep(ctx, () => closing || saveBeforeLeave(), async () => {
+        handedOver = true;
+        accrue();
+        await ctx.vault.keep(session);
+        return true;
+    }));
     // Czas cardio ze stopera: najpierw do sejfu, w kolejce zapisów tego ekranu, potem do sesji trzymanej tutaj.
     ctx.onCardioTimes(root, () => {
         chain = chain.then(async () => {
-            if (closed) return;
+            if (closed || handedOver) return;
             await odbierzCzasyKlienta(ctx.vault);
             const stored = ctx.vault.isUnlocked() ? ctx.vault.get(session.id) : null;
             const times = stored ? stored.exercises.filter(jestCardioSesji) : [];
@@ -496,21 +509,24 @@ function renderSession(root, params, ctx) {
     const discardBtn = h('button', { type: 'button', class: 'ghost tz-danger' }, icon('trash'), 'Odrzuć sesję');
     const setBusy = (on) => { finishBtn.disabled = on; discardBtn.disabled = on; };
 
-    // Przed ostatnim zapisem: hak szkicu zdjęty, czekające zapisy zatrzymane (nie wskrzeszą usuniętej sesji).
-    // Nieudana operacja przywraca hak i zapisy.
-    const closeSaving = async () => {
+    // Ostatni zapis albo usunięcie (fn) po zapisach w toku; nowe są zatrzymane (nie wskrzeszą usuniętej sesji). Hak wyjścia
+    // zostaje do skutku: gdy baza nie odpowiada, a ekran znika, sesję przejmuje sejf i fn już się nie wykona.
+    const closeWith = (fn) => {
         setBusy(true);
-        leave();
         closed = true;
         clearTimeout(timer);
         timer = null;
-        await chain;
+        closing = chain.then(() => {
+            if (handedOver) throw new Error('SESJA_ODLOZONA');
+            return fn();
+        });
+        return closing;
     };
-    const reopenSaving = async () => {
+    // Nieudana operacja przywraca zapisy.
+    const reopenSaving = () => {
+        closing = null;
         closed = false;
         dirty = true;
-        if (root.isConnected) leave = ctx.onLeave(root, saveNow);
-        else await saveNow();
         setBusy(false);
     };
 
@@ -523,16 +539,18 @@ function renderSession(root, params, ctx) {
             okLabel: 'Zakończ',
         });
         if (!ok || !root.isConnected || closed) return;
-        await closeSaving();
-        accrue();
         try {
-            await ctx.vault.put(finishSession(session));
+            await closeWith(() => {
+                accrue();
+                return ctx.vault.put(finishSession(session));
+            });
         } catch (e) {
             console.error('[Strefa trenera] zakończenie sesji:', e && e.message);
-            await reopenSaving();
-            ctx.toast(SAVE_FAILED);
+            reopenSaving();
+            if (!handedOver) ctx.toast(SAVE_FAILED);
             return;
         }
+        leave();
         try {
             await syncClient(ctx, client.id);
         } catch (e) {
@@ -553,16 +571,16 @@ function renderSession(root, params, ctx) {
             okLabel: 'Odrzuć', danger: true,
         });
         if (!ok || !root.isConnected || closed) return;
-        await closeSaving();
         try {
-            await ctx.vault.remove(session.id);
-            porzucCzasySesji([session]);
+            await closeWith(() => ctx.vault.remove(session.id));
         } catch (e) {
             console.error('[Strefa trenera] odrzucenie sesji:', e && e.message);
-            await reopenSaving();
-            ctx.toast('Nie udało się usunąć. Spróbuj jeszcze raz.');
+            reopenSaving();
+            if (!handedOver) ctx.toast('Nie udało się usunąć. Spróbuj jeszcze raz.');
             return;
         }
+        leave();
+        porzucCzasySesji([session]);
         stop();
         if (!root.isConnected) return;
         ctx.toast('Sesja odrzucona.');

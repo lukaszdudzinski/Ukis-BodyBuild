@@ -99,7 +99,7 @@ function buildShell(container) {
     const nav = h('nav', { class: 'tz-nav', 'aria-label': 'Strefa trenera' }, navButtons);
     // Bez danych klienta: komunikat widać też na ekranie hasła.
     const unsaved = h('p', { class: 'tz-niezapisane', role: 'status', hidden: true }, icon('alert'),
-        h('span', {}, 'Ostatnie zmiany w Zeszycie klienta jeszcze się nie zapisały. Nie zamykaj aplikacji, zapis ponawia się sam.'));
+        h('span', {}, 'Ostatnie zmiany w treningu klienta jeszcze się nie zapisały. Nie zamykaj aplikacji, zapis ponawia się sam.'));
     const main = h('main', { class: 'tz-main' });
     const root = h('div', { class: 'tz', dataset: { motyw: readMotyw() } },
         h('header', { class: 'tz-head' },

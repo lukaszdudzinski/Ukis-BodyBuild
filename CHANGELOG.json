@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.25.06",
+    "date": "2026-12-25",
+    "changes": [
+      "🐛 Sesja klienta z planu: gdy telefon nie przyjmie zapisu, wpisane serie i czas nie giną po wyjściu z sesji ani po zablokowaniu Strefy trenera, tak samo jak w Zeszycie."
+    ]
+  },
+  {
     "version": "v2026.12.25.05",
     "date": "2026-12-25",
     "changes": [

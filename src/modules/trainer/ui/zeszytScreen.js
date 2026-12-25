@@ -19,9 +19,23 @@ import { activatePlan, plansReplacedBy } from './planScreens.js';
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Przerwa między tyknięciami zegara dłuższa niż to oznacza uśpioną kartę: tego czasu nie liczymy (jak w sesji, decyzja 9).
 const MAX_TICK_GAP_MS = 5000;
-// Zapis przy wyjściu z kartki, który trwa dłużej: kartkę odkładamy w sejfie, zanim ekran zniknie (router czeka 3 s).
+// Zapis przy wyjściu z treningu, który trwa dłużej: dane odkładamy w sejfie, zanim ekran zniknie (router czeka 3 s).
 const KEEP_AFTER_MS = 1500;
 const WEEK_CHOICES = [1, 4, 6, 8];
+
+// „Wstecz”, inny ekran i blokada (kartka i ekran sesji): ekran zaraz zniknie, więc to, czego baza nie przyjęła na czas,
+// zostaje w sejfie. save() rzuca, gdy zapis się nie udał; keep() odkłada dane (vault.keep) i daje false, gdy nie wszystko się dało.
+export async function saveOrKeep(ctx, save, keep) {
+    let ok = false;
+    const saving = save().then(() => { ok = true; }, (e) => { console.error('[Strefa trenera] zapis treningu przy wyjściu:', e && e.message); });
+    let timer = null;
+    await Promise.race([saving, new Promise((resolve) => { timer = setTimeout(resolve, KEEP_AFTER_MS); })]);
+    clearTimeout(timer);
+    if (ok) return;
+    const all = await keep();
+    await saving;
+    if (!(await ctx.vault.saveUnsaved()) || !all) throw new Error('TRENING_NIEZAPISANY');
+}
 
 export const isZeszytSession = (s) => !!s && s.source === 'zeszyt';
 
@@ -259,18 +273,9 @@ function renderZeszyt(root, params, ctx) {
         if (rec) await keep(rec);
         return all;
     };
-    // „Wstecz”, inny ekran i blokada: ekran zaraz zniknie, więc kartka, której baza nie przyjęła na czas, zostaje w sejfie.
-    const leaveSheet = async () => {
+    const leaveSheet = () => {
         const pages = kartka.niezapisane(); // teraz: ekran może zniknąć, zanim zapis się skończy
-        let ok = false;
-        const saving = saveAll().then(() => { ok = true; }, (e) => { console.error('[Strefa trenera] zapis Zeszytu:', e && e.message); });
-        let timer = null;
-        await Promise.race([saving, new Promise((resolve) => { timer = setTimeout(resolve, KEEP_AFTER_MS); })]);
-        clearTimeout(timer);
-        if (ok) return;
-        const all = await handOver(pages);
-        await saving;
-        if (!(await ctx.vault.saveUnsaved()) || !all) throw new Error('ZESZYT_NIEZAPISANY');
+        return saveOrKeep(ctx, saveAll, () => handOver(pages));
     };
     let leave = ctx.onLeave(root, leaveSheet);
 

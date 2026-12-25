@@ -198,7 +198,7 @@ export default {
                     'Strzałki przy dacie przechodzą po wcześniejszych treningach tego klienta. Wcześniejszy trening możesz poprawić: przy pierwszej zmianie aplikacja zapyta **Poprawić wcześniejszy trening?**, bo dane z treningu są brane do analiz.',
                     'Gdy dzisiejszy trening klienta jest już zakończony, **Zeszyt** otwiera go jeszcze raz, więc możesz dopisać kolejne serie.',
                     'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie i czasy zostają. Na karcie klienta dotknij **Dokończ sesję**.',
-                    'Gdy telefon nie przyjmie zapisu, u góry Strefy zobaczysz: **Ostatnie zmiany w Zeszycie klienta jeszcze się nie zapisały**. Możesz wyjść z kartki, a Strefa może się zablokować: serie i czasy zostają, a aplikacja sama ponawia zapis. Nie zamykaj jej, dopóki komunikat nie zniknie.',
+                    'Gdy telefon nie przyjmie zapisu, u góry Strefy zobaczysz: **Ostatnie zmiany w treningu klienta jeszcze się nie zapisały**. Dotyczy to Zeszytu i zwykłej sesji. Możesz wyjść z treningu, a Strefa może się zablokować: serie i czasy zostają, a aplikacja sama ponawia zapis. Nie zamykaj jej, dopóki komunikat nie zniknie.',
                     'Usunięcie wszystkiego z kartki usuwa rozpoczęty trening klienta. Zakończony trening zostaje (bez ćwiczeń), razem z płatnością.'
                 ] }
             ]

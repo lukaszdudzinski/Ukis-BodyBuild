@@ -459,6 +459,9 @@ export function createVault({ exec, iterations = PBKDF2_ITERATIONS, now = () => 
       const s = requireSession();
       const waiting = unsaved.get(id);
       await replacing(waiting ? [waiting] : [], () => exec('DELETE FROM trainer_records WHERE id = ?', [id]));
+      // Jak w putIn: rekord odłożony w trakcie usuwania zostaje.
+      const kept = unsaved.get(id);
+      if (kept && kept !== waiting) throw new Error('ODLOZONA_NOWSZA_WERSJA');
       dropUnsaved(id, waiting);
       if (session === s) s.records.delete(id);
     },
