@@ -33,7 +33,7 @@ export const ChatUI = {
                         <span class="z-chat-ikona" aria-hidden="true">${ikona('bot', 24)}</span>
                         <div class="z-head-txt">
                             <h2 class="z-hd z-chat-tytul">Trener Edward</h2>
-                            <p class="z-sub">Asystent AI (Google Gemini)</p>
+                            <p class="z-sub">Asystent AI (model Gemma)</p>
                         </div>
                         <button type="button" id="edward-chat-close" class="z-ic z-card" aria-label="Zamknij czat">${ikona('x')}</button>
                     </header>

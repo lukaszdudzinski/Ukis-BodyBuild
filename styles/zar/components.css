@@ -891,7 +891,7 @@ a.z-li {
 /* Okno zgody na AI (src/modules/ai/aiConsent.js): długi opis przewija się w oknie na niskich ekranach,
    link do polityki prywatności podkreślony. */
 #ai-zgoda-opis {
-    white-space: pre-line; /* akapity i lista z AI_ZGODA_TRESC */
+    white-space: pre-line; /* akapity i lista z aiZgodaTresc */
 }
 
 .ai-zgoda-okno {

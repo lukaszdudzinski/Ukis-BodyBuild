@@ -1,7 +1,7 @@
 // wyglad: zar
 // Okres bezpłatny i informacja o darmowym modelu AI (decyzje właściciela 2026-12-17, zlecenie 56).
 // Aplikacja jest bezpłatna do BEZPLATNIE_DO włącznie (data LOKALNA telefonu): funkcje AI działają wtedy dla wszystkich.
-// Funkcje AI korzystają z darmowego modelu Google Gemini z dziennym limitem, więc w aplikacji są:
+// Funkcje AI korzystają z modelu Gemma na serwerach Cloudflare: 20 zapytań dziennie i wspólna darmowa pula, więc w aplikacji są:
 // notka przy każdym miejscu z AI, wspólny komunikat wyczerpanego limitu i okno na starcie z polem „Nie pokazuj więcej”.
 import { ikona } from '../wyglad/ikony.js';
 import { kodAi, aiDostepne, NAGLOWEK_KODU } from './aiWylaczone.js';
@@ -12,19 +12,22 @@ export const BEZPLATNIE_DO = '2027-01-31';
 export const BEZPLATNIE_DO_ETYKIETA = 'Bezpłatnie do 31.01.2027';
 
 // Notka przy funkcjach AI (okno zgody, czat z Edwardem, Analizy AI, Dieta).
-export const AI_INFO_BEZPLATNE = 'Funkcje AI działają na bezpłatnym modelu Google Gemini. Przy dużym ruchu mogą chwilowo nie działać — spróbuj wtedy ponownie później.';
+export const AI_INFO_BEZPLATNE = 'Możesz wysłać do AI 20 zapytań dziennie. Wszyscy korzystają też ze wspólnej darmowej puli. Gdy się wyczerpie, AI wróci następnego dnia.';
 
 // Co analizuje AI i czego nie wysyłamy: na ekranach Dieta i Analizy AI (właściciel 2026-12-22). Pełny opis: okno zgody.
-export const AI_DANE_DIETA = 'Opis i zdjęcie posiłku analizuje model AI Google Gemini, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
-export const AI_DANE_ANALIZY = 'Twoje treningi, dietę i pomiary analizuje model AI Google Gemini, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
+export const AI_DANE_DIETA = 'Opis i zdjęcie posiłku analizuje model AI Gemma na serwerach Cloudflare, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
+export const AI_DANE_ANALIZY = 'Twoje treningi, dietę i pomiary analizuje model AI Gemma na serwerach Cloudflare, dopiero po Twojej zgodzie. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych.';
 
-// Wspólny komunikat wyczerpanego dziennego limitu (czat, Analizy AI, Dieta).
-export const AI_LIMIT_WYCZERPANY = 'Na dziś wyczerpał się bezpłatny limit zapytań do AI. Aplikacja jest na razie bezpłatna i korzysta z darmowego modelu Google Gemini, dlatego takie przerwy mogą się zdarzać. Spróbuj ponownie jutro.';
+// Podpowiedź pod polem opisu w Diecie (właściciel 2026-12-25, UBB-81): bez gramatury model zgaduje wielkość porcji.
+export const AI_GRAMATURA = 'Podaj gramaturę, także przy zdjęciu, np. „150\u00a0g ryżu, 120\u00a0g kurczaka”. Bez niej AI zgaduje wielkość porcji.';
 
-// Dzienny limit zapytań do AI na telefon (zlecenie 63, decyzja właściciela 2026-12-19). Serwer liczy zapytania po
+// Wspólny komunikat wyczerpanej darmowej puli Cloudflare (czat, Analizy AI, Dieta). Pula jest jedna dla wszystkich.
+export const AI_LIMIT_WYCZERPANY = 'Na dziś wyczerpała się darmowa pula zapytań do AI, wspólna dla wszystkich użytkowników. Spróbuj ponownie jutro. Reszta aplikacji działa normalnie.';
+
+// Dzienny limit zapytań do AI na telefon (zlecenie 63, decyzja właściciela 2026-12-19), a przy osobnych kodach na kod. Serwer liczy zapytania po
 // losowym identyfikatorze aplikacji i po przekroczeniu odpowiada 429 { error: "limit-telefonu", limit }.
 export const LIMIT_TELEFONU_DOMYSLNY = 20;
-export const AI_LIMIT_TELEFONU = 'Na tym telefonie wykorzystano dzisiejszy limit 20 zapytań do AI. Limit odnowi się jutro. Reszta aplikacji działa normalnie.';
+export const AI_LIMIT_TELEFONU = 'Wykorzystano dzisiejszy limit 20 zapytań do AI. Limit odnowi się jutro. Reszta aplikacji działa normalnie.';
 
 // Komunikat z liczbą z odpowiedzi serwera (gdy jej brak: 20).
 export function komunikatLimituTelefonu(limit) {
@@ -81,14 +84,14 @@ export function naglowkiAi() {
 export const INFO_AI_KEY = 'ukis.bodybuild.info-ai-bezplatne';
 export const INFO_AI_TYTUL = 'Aplikacja jest bezpłatna';
 export const INFO_AI_TRESC = 'Uki BodyBuild jest bezpłatna do końca stycznia 2027 i możesz korzystać ze wszystkich funkcji. '
-    + 'Funkcje AI działają na darmowym modelu Google Gemini. Przy dużym ruchu dzienny limit może się wyczerpać — '
-    + 'wtedy trener Edward, Analizy AI oraz liczenie kalorii i makroskładników posiłków w Diecie mogą chwilowo nie działać. '
-    + 'Każdy telefon może wysłać do AI 20 zapytań dziennie. '
+    + 'Funkcje AI działają na modelu Gemma na serwerach Cloudflare. Możesz wysłać do AI 20 zapytań dziennie. '
+    + 'Gdy wyczerpie się darmowa pula, wspólna dla wszystkich użytkowników, trener Edward, Analizy AI oraz liczenie kalorii '
+    + 'i makroskładników posiłków w Diecie wrócą następnego dnia. '
     + 'Reszta aplikacji działa normalnie.';
 // Wersja testowa z wyłączonym AI (aiWylaczone.js).
 export const INFO_AI_TRESC_WYLACZONE = 'Uki BodyBuild jest bezpłatna do końca stycznia 2027. '
-    + 'W tej wersji testowej wsparcie AI jest wyłączone: nie działa czat z trenerem Edwardem, tworzenie Analiz AI '
-    + 'ani liczenie kalorii ze zdjęć. Posiłki zapiszesz ręcznie, także ze zdjęciem. '
+    + 'Pracujemy nad nową wersją funkcji AI. Są jeszcze w testach i na razie nie są dostępne dla wszystkich, dlatego nie działa '
+    + 'czat z trenerem Edwardem, tworzenie Analiz AI ani liczenie kalorii ze zdjęć. Posiłki zapiszesz ręcznie, także ze zdjęciem. '
     + 'Reszta aplikacji działa normalnie.';
 export const INFO_AI_NIE_POKAZUJ = 'Nie pokazuj więcej';
 export const INFO_AI_ID = 'info-ai-bezplatne';

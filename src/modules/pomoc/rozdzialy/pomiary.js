@@ -129,7 +129,7 @@ export default {
             id: 'analizy-ai',
             tytul: 'Analizy AI (PRO)',
             bloki: [
-                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**W wersji testowej wsparcie AI jest wyłączone.** Nowych raportów na razie nie utworzysz, ale zapisane wcześniej możesz czytać. Opis poniżej dotyczy działającego AI.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich.** Nowych raportów na razie nie utworzysz, ale zapisane wcześniej możesz czytać. Opis poniżej dotyczy działającego AI.' },
                 { typ: 'akapit', tekst: 'Na górze ekranu **Analizy AI** widać dwa kafelki: **7 dni — Analiza tygodniowa** i **30 dni — Analiza miesięczna**, a pod nimi **Historia analiz** pogrupowana według roku i miesiąca.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Na ekranie Menu dotknij kafelka **Analizy AI** (z plakietką PRO).', obraz: { plik: 'pomiary-09-ai-ekran.webp', opis: 'Ekran Analizy AI PRO z kafelkami 7 dni i 30 dni oraz sekcją Historia analiz z przyciskami Czytaj i Usuń', podpis: 'Ekran Analizy AI i historia raportów' } },
@@ -150,14 +150,14 @@ export default {
                     { tekst: 'Dotknij **Generuj analizę**.', obraz: { plik: 'pomiary-11-ai-wywiad.webp', opis: 'Arkusz Wywiad trenera Edwarda ze średnim snem, stażem treningowym, celem sylwetkowym i zaznaczonym przyciskiem Generuj analizę', podpis: 'Wywiad przed wygenerowaniem analizy' } }
                 ] },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Dotknięcie **Generuj analizę** zapisuje wybrany staż w Profilu, a jeśli zmienisz żeton celu — także nowy cel w Diecie, co zmienia wyliczony cel kalorii i makroskładników.' },
-                { typ: 'akapit', tekst: 'Jeśli w wybranym okresie (7 lub 30 dni) nie masz żadnego zapisanego treningu, pojawi się okno **Brak danych do analizy** — najpierw zapisz co najmniej jeden trening. Przy pierwszym wysłaniu danych aplikacja poprosi o zgodę w oknie **Funkcje AI**. Na funkcje AI obowiązuje dzienny limit zapytań — po jego wyczerpaniu pojawi się komunikat o powrocie jutro.' },
+                { typ: 'akapit', tekst: 'Jeśli w wybranym okresie (7 lub 30 dni) nie masz żadnego zapisanego treningu, pojawi się okno **Brak danych do analizy** — najpierw zapisz co najmniej jeden trening. Przy pierwszym wysłaniu danych aplikacja poprosi o zgodę w oknie **Funkcje AI**. Możesz wysłać do AI 20 zapytań dziennie. Gdy limit albo wspólna darmowa pula się wyczerpie, zobaczysz komunikat, a AI wróci następnego dnia. Raport traktuj jako sugestię. Ocena diety będzie dokładniejsza, gdy przy posiłkach podajesz gramaturę.' },
                 { typ: 'akapit', tekst: '**Zapisz plan z raportu albo pobierz tekst:**' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'W czytniku gotowego raportu przewiń na dół i dotknij **Zapisz proponowany trening jako szablon**.', obraz: { plik: 'pomiary-12-ai-raport.webp', opis: 'Czytnik raportu analizy AI z treścią podsumowania, dopiskiem o sztucznej inteligencji i zaznaczonymi przyciskami Zapisz proponowany trening jako szablon oraz Raport TXT', podpis: 'Czytnik gotowego raportu AI' } },
                     { tekst: 'Wpisz albo zatwierdź nazwę nowego planu. Aplikacja przeniesie z raportu ćwiczenia z seriami, powtórzeniami i ciężarem (gdy w raporcie nie ma listy ćwiczeń, zobaczysz komunikat). Zapisany szablon przejrzyj i popraw w zakładce Trening. Zanim zaczniesz, skonsultuj plan z profesjonalnym trenerem.' },
                     { tekst: 'Żeby zapisać treść raportu jako plik tekstowy, dotknij **Raport TXT**; żeby wyjść z czytnika, dotknij **Wróć do aplikacji**.' }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła przez serwer aplikacji w Cloudflare do Google Gemini szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Imię, nazwisko, dane kontaktowe, zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła na serwer w Cloudflare, gdzie działa model AI Gemma, szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Według dokumentacji Cloudflare te dane nie służą do trenowania modeli AI. Imię, nazwisko, dane kontaktowe, zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
             ]
         }
     ],

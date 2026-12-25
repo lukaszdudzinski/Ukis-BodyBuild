@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.25.02",
+    "date": "2026-12-25",
+    "changes": [
+      "🤖 Pracujemy nad nową wersją funkcji AI: czatu z Edwardem, Analiz AI i liczenia kalorii posiłków. Trwają testy na wybranych telefonach, dlatego na razie nie udostępniamy ich wszystkim.",
+      "🔐 Testujesz AI z kodem dostępu? Działa teraz na modelu Gemma na serwerach Cloudflare zamiast Google Gemini, więc aplikacja raz poprosi Cię o nową zgodę. W Diecie podawaj gramaturę, a wyliczenia będą dokładniejsze."
+    ]
+  },
+  {
     "version": "v2026.12.25.01",
     "date": "2026-12-25",
     "changes": [

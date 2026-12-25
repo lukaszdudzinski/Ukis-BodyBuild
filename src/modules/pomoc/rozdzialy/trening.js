@@ -121,7 +121,7 @@ export default {
                     { tekst: '**Dodaj dane ze smartwatcha**: wpisz **Kalorie (kcal)** i **Średnie tętno** z zegarka. Dane zapiszą się razem z treningiem i zobaczysz je w Historii.', obraz: { plik: 'trening-09-wiecej.webp', opis: 'Rozwinięty pasek Więcej z opcjami zdjęcia, dane ze smartwatcha z polami Kalorie i Średnie tętno, zapisz jako plan treningowy i zapytaj Edwarda', podpis: 'Opcje w przycisku Więcej' } },
                     { tekst: '**Zapisz jako plan treningowy**: wpisz nazwę, a sesja zapisze się jako szablon. Znajdziesz go potem w oknie **Szablony**.' }
                 ] },
-                { typ: 'akapit', tekst: 'Czwarta opcja, **Zapytaj Edwarda**, otwiera czat z trenerem Edwardem. W wersji testowej wsparcie AI jest wyłączone, więc zobaczysz tylko tę informację.' },
+                { typ: 'akapit', tekst: 'Czwarta opcja, **Zapytaj Edwarda**, otwiera czat z trenerem Edwardem. Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich, więc bez kodu dostępu zobaczysz tylko tę informację.' },
                 { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Aplikacja sama nie łączy się z zegarkiem. Kalorie i tętno przepisujesz ręcznie.' }
             ]
         },

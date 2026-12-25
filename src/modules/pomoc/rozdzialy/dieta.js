@@ -85,15 +85,15 @@ export default {
             id: 'dodaj-ai',
             tytul: 'Dodaj posiłek przez AI',
             bloki: [
-                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**W wersji testowej wsparcie AI jest wyłączone.** Przycisk **Analizuj z AI** pokaże tylko tę informację. Posiłek zapisz przyciskiem **Dodaj posiłek**. Opis poniżej dotyczy działającego AI.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich.** Przycisk **Analizuj z AI** pokaże tylko tę informację. Posiłek zapisz przyciskiem **Dodaj posiłek**. Opis poniżej dotyczy działającego AI.' },
                 { typ: 'akapit', tekst: 'AI liczy posiłek z karty **Co dzisiaj jadłeś?**. Wystarczy opis słowami, samo zdjęcie albo jedno i drugie naraz.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij pola **Napisz lub podyktuj…** i wpisz, co zjadłeś, np. „150 g piersi z kurczaka, 80 g ryżu i brokuły”. Możesz też użyć mikrofonu na klawiaturze telefonu.' },
+                    { tekst: 'Dotknij pola **Napisz lub podyktuj…** i wpisz, co zjadłeś, np. „150 g ryżu, 120 g kurczaka i brokuły”. Podaj gramaturę, także gdy dołączasz zdjęcie. Bez niej AI zgaduje wielkość porcji. Możesz też użyć mikrofonu na klawiaturze telefonu.' },
                     { tekst: 'Opcjonalnie dotknij **Zdjęcie** i wybierz z aparatu lub galerii do 3 zdjęć posiłku. Pod polem pojawią się miniatury z licznikiem, np. „Zdjęć: 1/3”.' },
                     { tekst: 'Jeśli chcesz usunąć załączone zdjęcie przed analizą, dotknij przycisku X w rogu jego miniatury.' },
                     { tekst: 'Dotknij **Analizuj z AI**.', obraz: { plik: 'dieta-05-dodaj.webp', opis: 'Karta Co dzisiaj jadłeś z wpisanym opisem posiłku, miniaturą zdjęcia i zaznaczonym przyciskiem Analizuj z AI', podpis: 'Opis posiłku, zdjęcie i analiza AI' } }
                 ] },
-                { typ: 'akapit', tekst: 'Podczas pracy pojawia się napis **Edward analizuje...**. Jeśli serwery AI są chwilowo obciążone, aplikacja sama ponowi próbę po kilku sekundach. Na funkcje AI obowiązuje dzienny limit zapytań — gdy się wyczerpie, pojawi się komunikat o powrocie następnego dnia.' },
+                { typ: 'akapit', tekst: 'Podczas pracy pojawia się napis **Edward analizuje...**. Jeśli serwery AI są chwilowo obciążone, aplikacja sama ponowi próbę po kilku sekundach. Możesz wysłać do AI 20 zapytań dziennie. Wszyscy korzystają też ze wspólnej darmowej puli. Gdy limit albo pula się wyczerpie, zobaczysz komunikat, a AI wróci następnego dnia.' },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Analiza posiłku przez AI wymaga połączenia z internetem oraz aktywnego 7-dniowego okresu próbnego (liczonego od pierwszego uruchomienia aplikacji) albo wersji PRO. Po zakończeniu okresu próbnego przycisk **Analizuj z AI** otwiera okno **Wersja Heavy**.' }
             ]
         },
@@ -101,12 +101,12 @@ export default {
             id: 'zgoda-ai',
             tytul: 'Zgoda na funkcje AI',
             bloki: [
-                { typ: 'akapit', tekst: 'Przed pierwszym wysłaniem opisu lub zdjęcia aplikacja pokaże okno **Funkcje AI** z informacją, jakie dane trafiają do sztucznej inteligencji.' },
+                { typ: 'akapit', tekst: 'Przed pierwszym wysłaniem opisu lub zdjęcia aplikacja pokaże okno **Funkcje AI** z informacją, jakie dane trafiają do sztucznej inteligencji. Jeśli zgoda dotyczyła wcześniejszego modelu, okno ma tytuł **Zmieniliśmy model AI** i pyta ponownie.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Przeczytaj informację w oknie **Funkcje AI**.' },
-                    { tekst: 'Dotknij **Zgadzam się**, żeby uruchomić analizę, albo **Nie teraz**, jeśli nie chcesz niczego wysyłać.', obraz: { plik: 'dieta-06-zgoda.webp', opis: 'Okno Funkcje AI z opisem przesyłania danych do Google Gemini oraz przyciskami Nie teraz i Zgadzam się', podpis: 'Jednorazowa zgoda na funkcje AI' } }
+                    { tekst: 'Dotknij **Zgadzam się**, żeby uruchomić analizę, albo **Nie teraz**, jeśli nie chcesz niczego wysyłać.', obraz: { plik: 'dieta-06-zgoda.webp', opis: 'Okno Funkcje AI z opisem danych wysyłanych do Cloudflare oraz przyciskami Nie teraz i Zgadzam się', podpis: 'Jednorazowa zgoda na funkcje AI' } }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Opis posiłku i dołączone zdjęcia są wysyłane przez serwer aplikacji w Cloudflare do Google Gemini. Google może wykorzystywać te dane zgodnie ze swoimi warunkami. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych. Nie wpisuj ich w opisie posiłku. Bez Twojej zgody nic nie opuszcza telefonu. Zgodę możesz cofnąć w **Profil → Zaawansowane → Cofnij zgodę na AI**.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Opis posiłku i dołączone zdjęcia są wysyłane na serwer w Cloudflare, gdzie działa model AI Gemma. Według dokumentacji Cloudflare te dane nie służą do trenowania modeli AI. Aplikacja nie wysyła imienia, nazwiska ani danych kontaktowych. Nie wpisuj ich w opisie posiłku. Bez Twojej zgody nic nie opuszcza telefonu. Zgodę możesz cofnąć w **Profil → Zaawansowane → Cofnij zgodę na AI**.' }
             ]
         },
         {
@@ -120,7 +120,7 @@ export default {
                     { tekst: 'Dotknij **Zapisz posiłek**, żeby dodać wpis do dzisiejszej listy, albo **Anuluj**, żeby go odrzucić.', obraz: { plik: 'dieta-07-potwierdz.webp', opis: 'Arkusz Potwierdź posiłek z nazwą dania, edycją kalorii, makroskładnikami i zaznaczonym przyciskiem Zapisz posiłek', podpis: 'Okno potwierdzenia wyniku AI' } }
                 ] },
                 { typ: 'akapit', tekst: 'Stuknięcie w ciemne tło poza oknem nie zamyka go, żebyś przypadkiem nie stracił gotowej odpowiedzi. Okno zamyka tylko **Anuluj** albo **Zapisz posiłek**.' },
-                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Wynik AI to szacunek, który może zawierać błędy i nie zastępuje dietetyka ani lekarza. W oknie potwierdzenia poprawisz kalorie; gramy białka, węglowodanów i tłuszczów zapisują się tak, jak wyliczył model.' }
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Wynik AI to sugestia, która może zawierać błędy i nie zastępuje dietetyka ani lekarza. Najdokładniejszy jest, gdy w opisie podasz gramaturę. W oknie potwierdzenia poprawisz kalorie; gramy białka, węglowodanów i tłuszczów zapisują się tak, jak wyliczył model.' }
             ]
         },
         {

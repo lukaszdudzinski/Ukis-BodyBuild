@@ -1,7 +1,7 @@
 import { assertAiConsent } from '../ai/aiConsent.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from '../ai/aiBezplatne.js';
 import { assertAiDostepne, wylaczoneZOdpowiedzi } from '../ai/aiWylaczone.js';
-const OVERLOAD_MSG = "Serwery Google AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
+const OVERLOAD_MSG = "Serwery AI są teraz przeciążone. Spróbuj ponownie za kilka minut.";
 const QUOTA_MSG = AI_LIMIT_WYCZERPANY; // wspólny tekst limitu (aiBezplatne.js, zlecenie 56)
 const NETWORK_MSG = "Brak połączenia z internetem lub serwer jest nieosiągalny.";
 const INVALID_MSG = "Serwer AI zwrócił nieprawidłową odpowiedź. Spróbuj ponownie.";
@@ -20,7 +20,7 @@ const isOverloadText = (text) => /high demand|overloaded|UNAVAILABLE/i.test(text
 // Błąd z danymi do diagnostyki (kod HTTP, model, surowa odpowiedź). `retryable` decyduje o ponowieniu.
 const dietError = (message, info = {}) => Object.assign(new Error(message), info);
 
-// Gemini bywa „gadatliwy”: wstęp przed JSON-em, znaczniki ```json, komentarz po nim.
+// Model bywa „gadatliwy”: wstęp przed JSON-em, znaczniki ```json, komentarz po nim.
 // Zwraca obiekt albo null (nigdy nie rzuca SyntaxError).
 const parseJsonLoose = (text) => {
     const tryParse = (s) => {

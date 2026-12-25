@@ -141,7 +141,7 @@
 
         <main>
             <h1>Polityka <em>prywatności</em></h1>
-            <p class="pp-data">Obowiązuje od 24 grudnia 2026.</p>
+            <p class="pp-data">Obowiązuje od 25 grudnia 2026.</p>
 
             <section id="administrator">
                 <h2>Kto odpowiada za dane</h2>
@@ -155,7 +155,7 @@
                 <ul>
                     <li>Nie ma kont ani logowania. Nie zbieramy Twojego adresu e-mail ani numeru telefonu.</li>
                     <li>Twoje dane (treningi, Zeszyt, pomiary, zdjęcia sylwetki, dieta, nick i ustawienia) zapisują się tylko na Twoim urządzeniu. Twórca aplikacji ich nie widzi i nie przechowuje.</li>
-                    <li>W obecnej wersji testowej funkcje AI są wyłączone. Dane wychodzą z urządzenia tylko wtedy, gdy sam zapiszesz plik kopii zapasowej lub plan i go komuś wyślesz.</li>
+                    <li>W obecnej wersji testowej funkcje AI są wyłączone. Działają tylko u osób, którym twórca aplikacji przekazał kod dostępu, i dopiero po ich zgodzie. Poza tym dane wychodzą z urządzenia tylko wtedy, gdy sam zapiszesz plik kopii zapasowej lub plan i go komuś wyślesz.</li>
                     <li>Nie sprzedajemy danych i nie pokazujemy reklam.</li>
                 </ul>
             </section>
@@ -169,21 +169,22 @@
 
             <section id="ai">
                 <h2>Funkcje AI</h2>
-                <p><strong>W obecnej wersji testowej wsparcie AI jest wyłączone.</strong> Aplikacja nie wysyła danych do sztucznej inteligencji. Zapytania ze starszych, niezaktualizowanych wersji serwer odrzuca bez odczytywania treści i nie przekazuje ich do Google. Wyjątkiem są testy twórcy aplikacji na jego własnym telefonie. Poniższe zasady obowiązują, gdy funkcje AI działają.</p>
+                <p><strong>W obecnej wersji testowej wsparcie AI jest wyłączone.</strong> Działa tylko u osób, którym twórca aplikacji przekazał kod dostępu. Bez ważnego kodu aplikacja nie wysyła danych do sztucznej inteligencji, a serwer odrzuca zapytania bez odczytywania ich treści. Poniższe zasady obowiązują, gdy funkcje AI działają.</p>
                 <p>Funkcje AI są przeznaczone wyłącznie dla osób, które ukończyły <strong>18 lat</strong>.</p>
-                <p>Czat z Edwardem, Analizy AI i rozpoznawanie posiłków ze zdjęć korzystają ze sztucznej inteligencji Google Gemini. Działają <strong>wyłącznie po Twojej zgodzie</strong>. Aplikacja pyta o nią przed pierwszym użyciem i bez niej nic nie wysyła.</p>
-                <p>Po zgodzie aplikacja wysyła przez serwer w Cloudflare (Cloudflare Workers) do Google:</p>
+                <p>Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają z modelu sztucznej inteligencji Gemma. To otwarty model firmy Google, ale działa na serwerach Cloudflare (usługa Workers AI) i tam trafiają Twoje dane. Do tej zmiany aplikacja korzystała z modelu Google Gemini. Funkcje AI działają <strong>wyłącznie po Twojej zgodzie</strong>. Aplikacja pyta o nią przed pierwszym użyciem i bez niej nic nie wysyła. Jeśli zgoda dotyczyła Google Gemini, aplikacja zapyta ponownie.</p>
+                <p>Po zgodzie aplikacja wysyła na serwer w Cloudflare:</p>
                 <ul>
                     <li>w czacie: Twoje pytanie oraz krótkie podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je wpisałeś);</li>
                     <li>w Analizach AI: podsumowanie treningów, pomiarów, diety, celów kalorii i makro, snu, stażu, celu i nazw Twoich planów treningowych, w tym wiek i płeć, jeśli je wpisałeś;</li>
                     <li>przy rozpoznawaniu posiłków: zdjęcie posiłku i opis, jeśli go dodasz.</li>
                 </ul>
                 <p>Aplikacja nie wysyła do AI Twojego imienia, nazwiska, nicku, adresu, telefonu ani e-maila. Nie wpisuj ich w pytaniach, opisach posiłków ani nazwach planów. Do AI nie trafiają zdjęcia sylwetki ani dane podopiecznych ze Strefy trenera.</p>
-                <p>Serwer w Cloudflare tylko przekazuje zapytanie do Google i zwraca odpowiedź. Kod tego serwera nie zapisuje treści pytań, zdjęć ani odpowiedzi. Cloudflare jako dostawca infrastruktury może prowadzić własne, techniczne dzienniki wywołań (np. czas i kod odpowiedzi). Do pilnowania dziennego limitu zapytań do AI serwer przechowuje przez najwyżej 2 doby losowy identyfikator aplikacji (w starszych wersjach aplikacji skrót adresu IP) i liczbę zapytań z danego dnia, bez treści zapytań.</p>
-                <p><strong>Bezpłatny model Google Gemini.</strong> Korzystamy z bezpłatnego poziomu Gemini. Zgodnie z warunkami Google dla bezpłatnego poziomu Google może wykorzystywać przekazane dane do ulepszania swoich usług. Nie wysyłaj więc przez AI niczego, czego nie chcesz udostępniać Google. Szczegóły: <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener">warunki Gemini API</a> i <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">polityka prywatności Google</a>.</p>
-                <p>Odpowiedzi AI mogą zawierać błędy i nie zastępują lekarza ani dietetyka. Ponieważ narzędzie jest bezpłatne, bywa, że dzienny limit się wyczerpie i funkcje AI chwilowo nie zadziałają.</p>
+                <p>Serwer przekazuje zapytanie do modelu i zwraca odpowiedź. Kod tego serwera nie zapisuje treści pytań, zdjęć ani odpowiedzi. Cloudflare jako dostawca infrastruktury może prowadzić własne, techniczne dzienniki wywołań (np. czas i kod odpowiedzi). Do pilnowania dziennego limitu zapytań do AI serwer przechowuje przez najwyżej 2 doby losowy identyfikator aplikacji albo oznaczenie kodu dostępu (w starszych wersjach aplikacji skrót adresu IP) i liczbę zapytań z danego dnia, bez treści zapytań.</p>
+                <p><strong>Co Cloudflare robi z treścią zapytań.</strong> Według dokumentacji Cloudflare pytania, zdjęcia i odpowiedzi nie służą do trenowania modeli AI i nie są udostępniane innym klientom Cloudflare. Po przygotowaniu odpowiedzi nie są dalej przechowywane, poza wyjątkami opisanymi przez Cloudflare, np. gdy wymaga tego prawo. Cloudflare może zachować dane techniczne, np. czas i rozmiar zapytania, bez jego treści. Szczegóły: <a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener">zasady danych Workers AI</a> i <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener">polityka prywatności Cloudflare</a> (po angielsku).</p>
+                <p><strong>Gdzie dane są przetwarzane.</strong> Nie możemy wskazać jednego kraju. Zapytanie może zostać przetworzone poza Europejskim Obszarem Gospodarczym, także w Stanach Zjednoczonych. Zabezpieczenia opisujemy niżej, w części o przekazywaniu danych do USA.</p>
+                <p>Odpowiedzi AI są sugestią. Mogą zawierać błędy i nie zastępują lekarza ani dietetyka. Obowiązuje limit 20 zapytań dziennie. Wszyscy korzystają też z jednej darmowej puli. Gdy się wyczerpie, funkcje AI wracają następnego dnia.</p>
                 <p><strong>Podstawa prawna:</strong> Twoja zgoda (art. 6 ust. 1 lit. a i art. 9 ust. 2 lit. a RODO, bo dane o wadze, sylwetce czy diecie mogą być danymi o zdrowiu).</p>
-                <p><strong>Wycofanie zgody:</strong> w aplikacji wejdź w Profil, rozwiń „Zaawansowane” i wybierz „Cofnij zgodę na AI”. Od tej chwili nic już nie jest wysyłane. Dane, które trafiły wcześniej do Google, podlegają jego zasadom.</p>
+                <p><strong>Wycofanie zgody:</strong> w aplikacji wejdź w Profil, rozwiń „Zaawansowane” i wybierz „Cofnij zgodę na AI”. Od tej chwili nic już nie jest wysyłane. Dane wysłane do Google przed zmianą modelu podlegają <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">zasadom Google</a>.</p>
             </section>
 
             <section id="kopia">
@@ -218,8 +219,8 @@
                 <p>Korzystamy z usług firm, które mogą przetwarzać dane w Stanach Zjednoczonych:</p>
                 <ul>
                     <li><strong>GitHub</strong>: udostępnia pliki aplikacji i zapisuje adresy IP odwiedzających ze względów bezpieczeństwa;</li>
-                    <li><strong>Cloudflare</strong>: prowadzi serwer pośredniczący funkcji AI;</li>
-                    <li><strong>Google</strong>: poczta e-mail oraz model Gemini, gdy funkcje AI działają;</li>
+                    <li><strong>Cloudflare</strong>: prowadzi serwer funkcji AI i model Gemma, gdy funkcje AI działają;</li>
+                    <li><strong>Google</strong>: poczta e-mail;</li>
                     <li><strong>Meta (Instagram)</strong>: tylko gdy sam napiszesz do nas na Instagramie, na zasadach tej usługi.</li>
                 </ul>
                 <p>GitHub, Cloudflare i Google deklarują udział w programie Ramy ochrony danych UE–USA (Data Privacy Framework). Komisja Europejska uznała, że firmy z tego programu zapewniają odpowiednią ochronę danych (decyzja 2023/1795). Firmy te stosują też standardowe klauzule umowne. O szczegóły możesz zapytać nas e-mailem.</p>
@@ -255,7 +256,7 @@
         </main>
 
         <footer class="pp-stopka">
-            <p>Uki's BodyBuild. Obowiązuje od 24 grudnia 2026.</p>
+            <p>Uki's BodyBuild. Obowiązuje od 25 grudnia 2026.</p>
         </footer>
     </div>
 </body>

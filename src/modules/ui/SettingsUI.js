@@ -303,9 +303,9 @@ export const SettingsUI = {
         const jest = hasAiConsent();
         const stara = hasOldAiConsent();
         opis.textContent = jest
-            ? 'Udzielona. Czat, analizy i rozpoznawanie posiłków mogą wysyłać dane do Google Gemini.'
+            ? 'Udzielona. Czat, analizy i rozpoznawanie posiłków mogą wysyłać dane do Cloudflare, gdzie działa model Gemma.'
             : stara
-                ? 'Do odnowienia. Opis wysyłanych danych się zmienił, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.'
+                ? 'Do odnowienia. Zmieniliśmy model AI i odbiorcę danych, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.'
                 : 'Brak. Przed pierwszym użyciem AI aplikacja zapyta o zgodę i bez niej nic nie wyśle.';
         if (wycofaj) wycofaj.hidden = !jest && !stara;
     },

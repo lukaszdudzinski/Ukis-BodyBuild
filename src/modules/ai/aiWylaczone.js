@@ -1,6 +1,6 @@
 // wyglad: zar
-// Wersja testowa: wsparcie AI jest wyłączone (decyzja właściciela 2026-12-22). Bezpłatnego poziomu Gemini nie wolno
-// używać w aplikacji dla użytkowników w UE, a płatny nie jest włączony. Każda funkcja AI pokazuje komunikat i nic nie
+// Wersja testowa: wsparcie AI jest wyłączone (decyzja właściciela 2026-12-22). Osoby z kodem korzystają z modelu Gemma na
+// serwerach Cloudflare (2026-12-25), bo bezpłatnego Gemini nie wolno używać w aplikacji dla użytkowników w UE. Każda funkcja AI pokazuje komunikat i nic nie
 // wysyła; serwer AI w Cloudflare też odrzuca zapytania, także ze starszych wersji aplikacji.
 // Wyjątek: kod dostępu (Profil → Zaawansowane), który sprawdza serwer. Włączenie dla wszystkich: AI_DLA_WSZYSTKICH
 // tutaj i zmienna AI_DLA_WSZYSTKICH = "tak" na serwerze.
@@ -9,7 +9,7 @@ export const AI_KOD_KEY = 'ukis.bodybuild.ai.kod';
 export const NAGLOWEK_KODU = 'X-Ukis-Kod-AI';
 
 export const AI_WYLACZONE_TYTUL = 'AI jest wyłączone';
-export const AI_WYLACZONE = 'W wersji testowej wsparcie AI jest wyłączone.';
+export const AI_WYLACZONE = 'Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich.';
 export const AI_WYLACZONE_RESZTA = 'Reszta aplikacji działa normalnie.';
 export const AI_WYLACZONE_DIETA = 'Posiłek zapiszesz ręcznie, także ze zdjęciem: dotknij „Dodaj posiłek”.';
 export const AI_WYLACZONE_ANALIZY = 'Zapisane wcześniej analizy możesz dalej czytać.';

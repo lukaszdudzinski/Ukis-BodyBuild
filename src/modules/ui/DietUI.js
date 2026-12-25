@@ -1,6 +1,6 @@
 // wyglad: zar
 import { ensureAiConsent, AI_DOPISEK } from '../ai/aiConsent.js';
-import { notkaAiHtml, AI_DANE_DIETA } from '../ai/aiBezplatne.js';
+import { notkaAiHtml, AI_DANE_DIETA, AI_GRAMATURA } from '../ai/aiBezplatne.js';
 import { aiDostepne, wymagajAi, AI_WYLACZONE_DIETA } from '../ai/aiWylaczone.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { DietAIEngine } from '../diet/DietAIEngine.js';
@@ -127,7 +127,8 @@ export const DietUI = {
             <!-- Co dzisiaj jadłeś? Opis, zdjęcia (do 3) i analiza AI -->
             <section class="z-card diet-dodaj">
                 <label class="diet-dodaj-tytul" for="diet-context-input">Co dzisiaj jadłeś?</label>
-                <textarea id="diet-context-input" class="z-in" rows="2" placeholder="Napisz lub podyktuj…"></textarea>
+                <textarea id="diet-context-input" class="z-in" rows="2" placeholder="Napisz lub podyktuj…"${aiDostepne() ? ' aria-describedby="diet-gramatura"' : ''}></textarea>
+                ${aiDostepne() ? `<p id="diet-gramatura" class="z-mut diet-gramatura">${AI_GRAMATURA}</p>` : ''}
                 <div id="diet-image-preview-container" class="diet-zdjecia" hidden></div>
                 <input type="file" id="diet-camera-input" accept="image/*" multiple hidden>
                 <div class="diet-dodaj-akcje">
@@ -1123,7 +1124,7 @@ export const DietUI = {
                 img.src = event.target.result;
                 img.onload = () => {
                     const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 800; // Mniejsza rozdziałka wystarczy dla Gemini i przyspiesza upload
+                    const MAX_WIDTH = 800; // Mniejsza rozdziałka wystarczy dla modelu AI i przyspiesza upload
                     const MAX_HEIGHT = 800;
                     let width = img.width;
                     let height = img.height;

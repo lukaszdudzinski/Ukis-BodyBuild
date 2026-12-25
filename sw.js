@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.25.01'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.25.02'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -284,7 +284,7 @@ self.addEventListener('fetch', (e) => {
         return;
     }
     
-    // Bypass cache completely for API requests (like Gemini AI)
+    // Bypass cache completely for API requests (like AI)
     if (e.request.url.includes('generativelanguage.googleapis.com') || e.request.url.includes('workers.dev')) {
         e.respondWith(
             fetch(e.request).catch(err => {
