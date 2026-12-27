@@ -178,3 +178,28 @@ export function computeMacroTargets(measurements, { kcal, goal, sex = null, age 
         hints
     };
 }
+
+// Ile wolno zjeść ponad cel, żeby nadal liczył się jako osiągnięty (ułamek celu; próg włącznie).
+export const KCAL_NADMIAR = 0.05;
+export const MAKRO_NADMIAR = 0.10;
+
+// Stan celu dnia: { stan: 'brakuje' | 'w-celu' | 'za-duzo', ile } albo `null` = brak celu, więc ekran nie pokazuje linii.
+// `ile` liczone od celu (nie od progu) z celów zaokrąglonych jak na ekranie; ułamek w górę, żeby nie wyszło
+// „brakuje 0 g”; najpierw do 0,1 (szum zmiennoprzecinkowy). `nadmiar` = Infinity: za dużo się nie zdarza.
+function stanCelu(cel, zjedzone, nadmiar) {
+    if (!Number.isFinite(cel)) return null;
+    const roznica = Math.round((zjedzone - cel) * 10) / 10;
+    if (roznica < 0) return { stan: 'brakuje', ile: Math.ceil(-roznica) };
+    if (roznica > cel * nadmiar + EPS) return { stan: 'za-duzo', ile: Math.ceil(roznica) };
+    return { stan: 'w-celu', ile: 0 };
+}
+
+// Białko do dolnej granicy i bez górnego progu, węgle i tłuszcze do punktu.
+export function computeRemaining(cele, zjedzone, kcalCel) {
+    return {
+        kcal: stanCelu(kcalCel, zjedzone.kcal, KCAL_NADMIAR),
+        protein: stanCelu(cele?.protein.low, zjedzone.protein, Infinity),
+        carbs: stanCelu(cele?.carbs, zjedzone.carbs, MAKRO_NADMIAR),
+        fat: stanCelu(cele?.fat.target, zjedzone.fat, MAKRO_NADMIAR)
+    };
+}

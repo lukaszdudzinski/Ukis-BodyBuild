@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.27.02",
+    "date": "2026-12-27",
+    "changes": [
+      "🥗 Dieta: widzisz od razu, ile kalorii, białka, węgli i tłuszczów brakuje Ci do celu dnia. Gdy cel przekroczysz, aplikacja wyraźnie to pokaże."
+    ]
+  },
+  {
     "version": "v2026.12.27.01",
     "date": "2026-12-27",
     "changes": [

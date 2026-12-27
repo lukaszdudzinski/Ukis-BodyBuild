@@ -42,13 +42,14 @@
     flex: none;
 }
 
-#diet-dashboard .diet-kcal-zjedzone {
-    font-size: 22px;
+/* Trzecia linia w kole („zostało”, „cel osiągnięty”) potrzebuje szerszego środka: pierścień 8 px zamiast 11. */
+#diet-dashboard .z-chart-donut-in {
+    width: 88px;
+    height: 88px;
 }
 
-/* Przekroczony cel: koło pełne, liczba akcentem. */
-#diet-dashboard .diet-ponad-cel .diet-kcal-zjedzone {
-    color: var(--ukis-color-accent);
+#diet-dashboard .diet-kcal-zjedzone {
+    font-size: 22px;
 }
 
 #diet-dashboard .diet-kcal-cel {
@@ -57,6 +58,63 @@
     gap: 2px;
     font-size: 11px;
     line-height: 1.3;
+}
+
+/* „Ile zostało”: w kole kcal i pod wierszami makro. Brakujące makro kolorem ostrzeżenia (kcal „zostało” szare),
+   osiągnięty cel kolorem sukcesu, jak białko w zakresie, za dużo kolorem błędu. */
+#diet-dashboard .diet-zostalo {
+    font-size: 11px;
+    line-height: 1.3;
+}
+
+#diet-dashboard .z-chart-donut-in .diet-zostalo {
+    line-height: 1.2;
+}
+
+#diet-dashboard .diet-makra .diet-zostalo {
+    margin-top: 2px;
+    text-align: right;
+}
+
+#diet-dashboard .diet-makra .diet-zostalo[data-stan="brakuje"] {
+    color: var(--ukis-color-warning);
+}
+
+#diet-dashboard .diet-zostalo[data-stan="w-celu"] {
+    color: var(--ukis-color-success);
+}
+
+/* Małe napisy jaśniejszym czerwonym: --ukis-color-danger przy 11 px nie ma 4,5 : 1 (motywy żar i granat). */
+#diet-dashboard .diet-zostalo[data-stan="za-duzo"] {
+    color: var(--ukis-danger-text);
+}
+
+#diet-dashboard .diet-kcal-zjedzone.diet-za-duzo {
+    color: var(--ukis-color-danger);
+}
+
+#diet-dashboard .z-chart-donut-in .diet-zostalo[data-stan="za-duzo"] {
+    font-weight: 700;
+}
+
+/* Kcal ponad próg: pasek pod kołem i makro. */
+#diet-dashboard .diet-przekroczony {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
+    padding: 10px 12px;
+    border: 1px solid var(--ukis-color-danger);
+    border-radius: var(--ukis-radius-sm);
+    background: var(--ukis-danger-tint);
+    color: var(--ukis-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#diet-dashboard .diet-przekroczony svg {
+    flex: none;
+    color: var(--ukis-color-danger);
 }
 
 #diet-dashboard .diet-kcal-zrodlo {

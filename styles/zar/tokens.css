@@ -80,6 +80,7 @@
     --ukis-danger-line: rgba(255,107,100,.5);    /* ramka z-ghost z-danger */
     --ukis-danger-ghost-bg: rgba(0,0,0,.35);     /* tło z-ghost z-danger: ciemne, żeby kolor ostrzegawczy miał ≥ 4,5 : 1 na karcie (A6) */
     --ukis-success-tint: rgba(75,224,138,.15);   /* tło z-badge ok */
+    --ukis-danger-tint: rgba(255,107,100,.16);   /* tło paska „Cel przekroczony” w Diecie */
     --ukis-success-text: #6cf0a3;                /* tekst z-badge ok */
     --ukis-pay-warn: #ffd08a;                    /* płatności, plakietka „termin dziś”: ten sam odcień w każdym motywie (kontrast ≥ 4,5 : 1) */
     --ukis-pay-bad: #ffb4a8;                     /* płatności, plakietka „po terminie”: odcień jak .tz-danger */

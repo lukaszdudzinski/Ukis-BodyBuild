@@ -7,7 +7,7 @@ import { DietAIEngine } from '../diet/DietAIEngine.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { ikona } from '../wyglad/ikony.js';
 import { computeKcalTarget, isAdvancedExperience, normalizeDietGoal, readBodyProfile, ageFromBirthYear, saveBirthYear, profileHint, latestHeightCm, BIRTH_YEAR_ERROR, NO_DATA_HINT, resolveKcalGoal, loadKcalGoal, saveKcalGoal, useComputedKcalGoal, parseKcalInput, isPlausibleKcal, reportKcalIncident, setKcalSourceIcon, KCAL_MIN, KCAL_MAX } from '../diet/kcalGoal.js';
-import { computeMacroTargets, GOAL_WHY, MACRO_MESSAGES } from '../diet/macroTargets.js';
+import { computeMacroTargets, computeRemaining, GOAL_WHY, MACRO_MESSAGES } from '../diet/macroTargets.js';
 import { localDateStr, shiftDate } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Dane użytkownika w innerHTML zawsze przez esc() (także w atrybutach w cudzysłowie).
@@ -101,6 +101,7 @@ export const DietUI = {
         const makro = (klucz, nazwa, dodatek = '') => `
                     <div class="diet-makro" id="diet-makro-${klucz}">
                         <div class="diet-makro-opis"><span class="diet-makro-nazwa">${nazwa}</span><span class="diet-makro-wartosc z-mut"><span id="diet-${klucz}-display">0</span><span id="diet-${klucz}-cel"> g</span></span></div>${dodatek}
+                        <div id="diet-${klucz}-zostalo" class="z-mut diet-zostalo" hidden></div>
                     </div>`;
         const pasekBialka = '<div id="diet-protein-pasek" class="z-chart-progress diet-makro-pasek" role="img" hidden><div class="z-chart-fill"></div></div>';
         const minTluszczu = '<div id="diet-fat-min" class="z-mut diet-makro-min" hidden></div>';
@@ -113,11 +114,13 @@ export const DietUI = {
                         <div class="z-chart-donut-in" aria-hidden="true">
                             <div class="z-big diet-kcal-zjedzone" id="diet-kcal-consumed">0</div>
                             <div class="z-mut diet-kcal-cel">z <span id="diet-tdee-display">---</span> kcal <span id="diet-kcal-source" class="diet-kcal-zrodlo"></span></div>
+                            <div id="diet-kcal-zostalo" class="z-mut diet-zostalo" hidden></div>
                         </div>
                     </div>
                     <div class="diet-makra">${makro('protein', 'Białko', pasekBialka)}${makro('carbs', 'Węgle')}${makro('fat', 'Tłuszcze', minTluszczu)}
                     </div>
                 </div>
+                <div id="diet-przekroczony" class="diet-przekroczony" hidden>${ikona('alert-triangle', 18)}<span></span></div>
                 <p id="diet-makro-dlaczego" class="z-mut diet-makro-linia" hidden><span class="diet-makro-pytanie">Dlaczego tyle?</span> <span id="diet-makro-dlaczego-tekst"></span></p>
                 <p id="diet-makro-uwaga" class="diet-makro-linia diet-makro-uwaga" hidden></p>
                 <p id="diet-makro-podpowiedz" class="z-mut diet-makro-linia" hidden></p>
@@ -586,14 +589,17 @@ export const DietUI = {
         // Bez wagi prośbę o pomiar pokazuje już podpowiedź celu kcal; przy ręcznym celu prosimy o wagę tutaj.
         DietUI.renderMakro(cele, { protein: totalP, carbs: totalC, fat: totalF }, opts.goal, !noComputed);
 
+        const zostalo = computeRemaining(cele, { kcal: totalKcal, protein: totalP, carbs: totalC, fat: totalF }, tdee);
+        DietUI.renderZostalo(zostalo);
+
         const ring = document.getElementById('diet-kcal-ring');
         if (ring) {
             ring.style.setProperty('--z-val', procent(totalKcal, tdee));
             // Źródło celu (ręczny/wyliczony) jest w środku koła pod aria-hidden: dopisujemy je do etykiety koła.
             const zrodloCelu = document.getElementById('diet-kcal-source')?.getAttribute('aria-label');
-            ring.setAttribute('aria-label', `Zjedzono ${totalKcal} z ${tdee} kcal${zrodloCelu ? `. ${zrodloCelu}` : ''}`);
-            // Przekroczony cel: liczba w kolorze akcentu (koło jest już pełne).
-            ring.classList.toggle('diet-ponad-cel', totalKcal > tdee);
+            const { stan, ile } = zostalo.kcal;
+            const reszta = { brakuje: `Zostało ${ile} kcal.`, 'w-celu': 'Cel osiągnięty.', 'za-duzo': `Cel przekroczony o ${ile} kcal.` }[stan];
+            ring.setAttribute('aria-label', `Zjedzono ${totalKcal} z ${tdee} kcal. ${reszta}${zrodloCelu ? ` ${zrodloCelu}` : ''}`);
             
             // Render wykresu po załadowaniu dzisiejszych danych
             DietUI.loadHistoryChart(tdee);
@@ -651,6 +657,33 @@ export const DietUI = {
         const nastolatek = cele && cele.messages.find((m, i) => i > 0 && m.text === MACRO_MESSAGES.teenCut);
         const podpowiedzi = cele ? [...(nastolatek ? [nastolatek.text] : []), ...cele.hints].slice(0, 2) : [];
         ustaw('diet-makro-podpowiedz', cele ? podpowiedzi.join(' ') : (prosOWage ? MACRO_MESSAGES.noWeight : ''));
+    },
+
+    // Stany celu (computeRemaining): linie w kole kcal i pod wierszami makro (bez celu linii nie ma), przy za dużej
+    // liczbie kcal także czerwona liczba w kole i pasek na karcie. Bez role="alert": karta odświeża się przy każdym wejściu.
+    renderZostalo: (zostalo) => {
+        const tekst = {
+            kcal: { brakuje: (n) => `zostało ${n}`, 'za-duzo': (n) => `${n} za dużo` },
+            protein: { brakuje: (n) => `brakuje ${n} g` },
+            carbs: { brakuje: (n) => `brakuje ok. ${n} g`, 'za-duzo': (n) => `${n} g za dużo` },
+            fat: { brakuje: (n) => `brakuje ok. ${n} g`, 'za-duzo': (n) => `${n} g za dużo` }
+        };
+        Object.keys(tekst).forEach((klucz) => {
+            const el = document.getElementById(`diet-${klucz}-zostalo`);
+            if (!el) return;
+            const cel = zostalo[klucz];
+            el.hidden = !cel;
+            el.textContent = !cel ? '' : cel.stan === 'w-celu' ? 'cel osiągnięty' : tekst[klucz][cel.stan](cel.ile);
+            if (cel) el.dataset.stan = cel.stan;
+            else delete el.dataset.stan;
+        });
+        const zaDuzo = zostalo.kcal?.stan === 'za-duzo';
+        document.getElementById('diet-kcal-consumed')?.classList.toggle('diet-za-duzo', zaDuzo);
+        const pasek = document.getElementById('diet-przekroczony');
+        if (pasek) {
+            pasek.hidden = !zaDuzo;
+            pasek.querySelector('span').textContent = zaDuzo ? `Cel przekroczony o ${zostalo.kcal.ile} kcal` : '';
+        }
     },
 
     renderImagePreviews: () => {
@@ -1100,7 +1133,8 @@ export const DietUI = {
 
         historyContainer.innerHTML = dni.map(d => {
             const v = kcal.get(d) || 0;
-            const ponad = cel > 0 && v > cel;
+            // Ten sam próg co na karcie dnia, żeby dzień z „cel osiągnięty” nie był tu czerwony.
+            const ponad = cel > 0 && computeRemaining(null, { kcal: v }, cel).kcal.stan === 'za-duzo';
             const klasy = ['diet-dzien', d === today ? 'z-today' : '', ponad ? 'diet-ponad' : ''].filter(Boolean).join(' ');
             const opis = `${ddmm(d)}: ${v} kcal${ponad ? ', ponad cel' : ''}${d === today ? ', dziś' : ''}`;
             return `<button type="button" class="${klasy}" data-date="${d}" aria-label="${opis}" title="${opis}"${kcal.has(d) ? '' : ' disabled'}><span class="diet-dzien-slupek" style="height: ${procent(v, skala)}"></span></button>`;

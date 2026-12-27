@@ -27,7 +27,12 @@ export default {
                     'ikona dłoni: cel ustawiony ręcznie;',
                     'brak ikony i 2000 kcal: w Pomiarach nie ma jeszcze wagi, więc aplikacja pokazuje wartość startową i podpowiedź **Dodaj pomiar (waga, wzrost), żeby wyliczyć cel.**'
                 ] },
-                { typ: 'akapit', tekst: 'Gdy przekroczysz dzienny cel, koło zapełnia się do końca, a liczba kalorii podświetla się kolorem motywu.' }
+                { typ: 'akapit', tekst: 'Karta pokazuje, jak daleko jesteś od celu:' },
+                { typ: 'lista', punkty: [
+                    'poniżej celu w kole widać, ile kalorii zostało, np. „zostało 1290”, a przy makroskładnikach pomarańczowe „brakuje 60 g” (przy białku do dolnej granicy widełek);',
+                    'zielone **cel osiągnięty** pojawia się od celu w górę: przy kaloriach do 5% ponad cel, przy węglach i tłuszczach do 10% ponad cel, przy białku zawsze;',
+                    'powyżej tych progów liczby są czerwone, np. „340 za dużo” albo „25 g za dużo”, liczone od celu, a przy kaloriach pod kołem jest też pasek **Cel przekroczony o … kcal**.'
+                ] }
             ]
         },
         {
@@ -62,7 +67,7 @@ export default {
                     '**Węgle**: zjedzone gramy i orientacyjny cel („ok. X g”).',
                     '**Tłuszcze**: zjedzone gramy, orientacyjny cel oraz linijka **min. X g** z bezpiecznym minimum.'
                 ] },
-                zrzut('dieta-04-makro.webp', 'Karta podsumowania dnia z zjedzonymi kaloriami, paskiem białka w zakresie i podpowiedzią Dlaczego tyle', 'Makroskładniki i podpowiedź pod kołem'),
+                zrzut('dieta-04-makro.webp', 'Karta podsumowania dnia z kaloriami, które zostały, brakującymi gramami makroskładników i podpowiedzią Dlaczego tyle', 'Makroskładniki i podpowiedź pod kołem'),
                 { typ: 'akapit', tekst: 'Pod kołem widzisz krótkie zdanie **Dlaczego tyle?**, które tłumaczy podział makro dla wybranego celu (redukcja, utrzymanie lub masa). Jeśli brakuje danych (np. wzrostu, obwodów albo świeżej wagi sprzed ponad 30 dni) lub cel kalorii jest bardzo niski, pod spodem pojawi się krótka uwaga albo podpowiedź.' }
             ]
         },
@@ -139,7 +144,7 @@ export default {
                     { tekst: 'Przy posiłku dotknij ikony kosza (**Usuń**).' },
                     { tekst: 'Potwierdź w oknie „Usunąć ten posiłek?” — wpis zniknie z listy i dzisiejszej sumy kalorii.' }
                 ] },
-                { typ: 'akapit', tekst: 'Na dole ekranu jest karta **Historia 30 dni**. Pokazuje słupki dla ostatnich 30 dni, średnią z dni z wpisami (np. „śr. 2173 kcal”), przerywaną linię Twojego celu oraz legendę (**ponad cel** i **dziś**).' },
+                { typ: 'akapit', tekst: 'Na dole ekranu jest karta **Historia 30 dni**. Pokazuje słupki dla ostatnich 30 dni, średnią z dni z wpisami (np. „śr. 2173 kcal”), przerywaną linię Twojego celu oraz legendę (**ponad cel**, czyli ponad 5% powyżej celu, i **dziś**).' },
                 zrzut('dieta-09-historia.webp', 'Karta Historia 30 dni ze słupkami kalorii, linią celu, średnią i zaznaczonym słupkiem dnia', 'Wykres Historia 30 dni'),
                 { typ: 'akapit', tekst: '**Sprawdź albo usuń posiłki z wcześniejszego dnia:**' },
                 { typ: 'kroki', kroki: [
