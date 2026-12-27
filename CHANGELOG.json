@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2026.12.27.01",
+    "date": "2026-12-27",
+    "changes": [
+      "🐛 Pomiary: gdy otwierasz do edycji lub klonujesz kolejny pomiar, obwody, wzrost i zdjęcie z poprzedniego już do niego nie przechodzą."
+    ]
+  },
+  {
     "version": "v2026.12.25.06",
     "date": "2026-12-25",
     "changes": [

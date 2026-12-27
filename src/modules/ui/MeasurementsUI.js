@@ -308,29 +308,35 @@ window.populateMeasurementForm = async (rawId, isEdit) => {
         if (submitBtn) submitBtn.innerHTML = napisZapisu('Zapisz pomiary');
     }
 
-    if (rec.weight) document.getElementById('measureWeight').value = rec.weight;
+    // Każde pole ustawiamy zawsze, także na puste: inaczej obwody z poprzednio otwartego wpisu
+    // zostają w formularzu i zapisują się w tym (UBB-98).
+    const ustaw = (pole, wartosc) => { document.getElementById(pole).value = wartosc || ''; };
+    ustaw('measureWeight', rec.weight);
     // Dawne wpisy w mm lub m pokazujemy w cm, żeby dało się je poprawić (pole przyjmuje 100–250).
-    if (rec.height) document.getElementById('measureHeight').value = normalizeHeightCm(rec.height) ?? rec.height;
-    if (rec.chest) document.getElementById('measureChest').value = rec.chest;
+    ustaw('measureHeight', normalizeHeightCm(rec.height) ?? rec.height);
+    ustaw('measureChest', rec.chest);
     // Obwody w mm z dawnych wpisów pokazujemy w cm, jak wzrost.
-    if (rec.waist) document.getElementById('measureWaist').value = normalizeCircumferenceCm('waist', rec.waist) ?? rec.waist;
-    if (rec.hips) document.getElementById('measureHips').value = normalizeCircumferenceCm('hips', rec.hips) ?? rec.hips;
-    if (rec.thigh) document.getElementById('measureThigh').value = rec.thigh;
-    if (rec.biceps) document.getElementById('measureBiceps').value = rec.biceps;
-    if (rec.neck) document.getElementById('measureNeck').value = normalizeCircumferenceCm('neck', rec.neck) ?? rec.neck;
-    if (rec.bf_measured) document.getElementById('measureBfMeasured').value = rec.bf_measured;
+    ustaw('measureWaist', normalizeCircumferenceCm('waist', rec.waist) ?? rec.waist);
+    ustaw('measureHips', normalizeCircumferenceCm('hips', rec.hips) ?? rec.hips);
+    ustaw('measureThigh', rec.thigh);
+    ustaw('measureBiceps', rec.biceps);
+    ustaw('measureNeck', normalizeCircumferenceCm('neck', rec.neck) ?? rec.neck);
+    ustaw('measureBfMeasured', rec.bf_measured);
+    // Komunikaty o błędnych obwodach dotyczyły poprzedniej zawartości pól.
+    for (const key of Object.keys(MeasurementsUI.circErrors)) MeasurementsUI.clearCircError(key);
 
     const preview = document.getElementById('measurePhotoPreview');
-    if (rec.photo && preview) {
-        const url = await MediaManager.getMediaUrl(rec.photo);
-        if (url) {
+    if (preview) {
+        // Zdjęcie przypisujemy od razu, a podgląd pokazujemy po wczytaniu. Gdy pliku nie da się
+        // wczytać, zapis nie odpina zdjęcia od wpisu.
+        preview.hidden = true;
+        preview.dataset.mediaId = rec.photo || '';
+        const url = rec.photo ? await MediaManager.getMediaUrl(rec.photo) : null;
+        // W czasie wczytywania można było otworzyć inny wpis albo wybrać nowe zdjęcie.
+        if (url && preview.dataset.mediaId === rec.photo) {
             preview.src = url;
             preview.hidden = false;
-            preview.dataset.mediaId = rec.photo;
         }
-    } else if (preview) {
-        preview.hidden = true;
-        preview.dataset.mediaId = '';
     }
 
     // Scroll to top
