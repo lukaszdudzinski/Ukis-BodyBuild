@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.27.02'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.27.03'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -144,6 +144,7 @@ const CORE_ASSETS = [
     './styles/zar/ekrany/zeszyt.css',
     './styles/zar/ekrany/historia.css',
     './styles/zar/ekrany/pomiary.css',
+    './styles/zar/ekrany/odczyt-wagi.css',
     './styles/zar/ekrany/dieta.css',
     './styles/zar/ekrany/analiza.css',
     './styles/zar/ekrany/ai.css',
@@ -174,6 +175,7 @@ const CORE_ASSETS = [
     './src/modules/ui/HistoryUI.js',
     './src/modules/ui/DiagnosticsUI.js',
     './src/modules/ui/MeasurementsUI.js',
+    './src/modules/ui/OdczytWagiUI.js',
     './src/modules/ui/SettingsUI.js',
     './src/modules/ui/TrainingUI.js',
     './src/modules/ui/PlanImportUI.js',
@@ -193,6 +195,8 @@ const CORE_ASSETS = [
     './src/modules/diet/kcalGoal.js',
     './src/modules/diet/macroTargets.js',
     './src/modules/body/bodyMetrics.js',
+    './src/modules/body/skladCiala.js',
+    './src/modules/body/kadrowanie.js',
     './src/modules/body/sexConfirm.js',
     './src/modules/ai/AiAnalyticsEngine.js',
     './src/modules/db/DatabaseManager.js',
@@ -203,6 +207,8 @@ const CORE_ASSETS = [
     './src/modules/ai/aiConsent.js',
     './src/modules/ai/aiBezplatne.js',
     './src/modules/ai/aiWylaczone.js',
+    './src/modules/ai/aiKlient.js',
+    './src/modules/ai/odczytDokumentu.js',
     './src/modules/ai/edwardDane.js',
     './src/modules/ai/porownanie.js',
     './src/modules/ui/PorownanieUI.js',

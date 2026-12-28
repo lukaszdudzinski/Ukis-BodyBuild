@@ -116,7 +116,7 @@ export default {
                     { tekst: 'Aby zamknąć czat, dotknij **X** w prawym górnym rogu (**Zamknij czat**).' }
                 ] },
                 { typ: 'akapit', tekst: 'Przycisk możesz przesunąć palcem w inne miejsce, jeśli zasłania Ci coś na ekranie. Czasem nad nim pojawia się też dymek z krótką podpowiedzią lub pochwałą. Dotknij go, żeby otworzyć czat. Sam znika po kilku sekundach.' },
-                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Do końca stycznia 2027 aplikacja jest bezpłatna. Gdy AI działa, możesz wysłać 20 zapytań dziennie (czat z Edwardem, Analizy AI i analiza posiłku razem). Limit odnawia się o północy. Wszyscy korzystają też ze wspólnej darmowej puli. Gdy się wyczerpie, AI wróci następnego dnia. Odpowiedzi AI traktuj jako sugestię: mogą zawierać błędy i nie zastępują lekarza ani dietetyka.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Do końca stycznia 2027 aplikacja jest bezpłatna. Gdy AI działa, możesz wysłać 20 zapytań dziennie (czat z Edwardem, Analizy AI, analiza posiłku i odczyt wyniku z wagi razem). Limit odnawia się o północy. Wszyscy korzystają też ze wspólnej darmowej puli. Gdy się wyczerpie, AI wróci następnego dnia. Odpowiedzi AI traktuj jako sugestię: mogą zawierać błędy i nie zastępują lekarza ani dietetyka.' },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Czat z Edwardem działa w 7-dniowym okresie próbnym i w wersji PRO. Gdy okres próbny się skończy, po dotknięciu przycisku zobaczysz okno z propozycją wersji PRO. Stan okresu próbnego widzisz w Profilu.' },
                 { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Edward potrzebuje internetu. Twoje pytanie razem z krótkim podsumowaniem Twoich danych (bez imienia, nazwiska, nicku i danych kontaktowych) jest wysyłane na serwer w Cloudflare, gdzie działa model AI Gemma, a odpowiedź wraca do aplikacji. Według dokumentacji Cloudflare te dane nie służą do trenowania modeli AI. Dzieje się to tylko po Twojej zgodzie na funkcje AI. Nie wpisuj w czacie danych, których nie chcesz wysyłać.' }
             ]
@@ -159,7 +159,7 @@ export default {
         }
     ],
     pytania: [
-        { p: 'Dlaczego widzę okno „AI jest wyłączone”?', o: 'Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich. Dotyczy to czatu z Edwardem, nowych Analiz AI i liczenia kalorii ze zdjęć. Reszta aplikacji działa normalnie, a posiłki zapiszesz ręcznie.' },
+        { p: 'Dlaczego widzę okno „AI jest wyłączone”?', o: 'Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich. Dotyczy to czatu z Edwardem, nowych Analiz AI, liczenia kalorii ze zdjęć i odczytu wyniku z wagi. Reszta aplikacji działa normalnie, a posiłki zapiszesz ręcznie.' },
         { p: 'Edward nie odpowiada i widzę okno z wersją PRO.', o: 'Twój 7-dniowy okres próbny na funkcje AI się skończył. Czat z Edwardem i Analizy AI są wtedy w wersji PRO. Reszta aplikacji działa dalej.' },
         { p: 'Edward pisze, że nie udało się połączyć z serwerem AI.', o: 'Sprawdź internet i spróbuj jeszcze raz za chwilę. Gdy dzienny limit zapytań AI jest wyczerpany, Edward napisze o tym wprost. Wróć wtedy jutro.' },
         { p: 'Na Menu jest „Wolne od planu”, a miałem trenować.', o: 'Karta pokazuje plan z kalendarza w Treningu. Jeśli nie przypiszesz szablonu do dnia tygodnia, na Menu nie będzie planu. Trening możesz zacząć i tak przyciskiem **ROZPOCZNIJ**.' },

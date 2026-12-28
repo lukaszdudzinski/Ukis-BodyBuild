@@ -5,12 +5,12 @@ const zrzut = (plik, opis, podpis) => ({ typ: 'obraz', obraz: { plik, opis, ...(
 export default {
     id: 'pomiary',
     tytul: 'Pomiary i analizy',
-    opis: 'Pomiary ciała, wykresy siły i sylwetki, regeneracja i Analizy AI',
+    opis: 'Pomiary ciała, skład ciała z wagi, wykresy siły i sylwetki, regeneracja i Analizy AI',
     ikona: 'ruler',
     sciezka: 'Menu → kafelki „Pomiary”, „Analiza” i „Analizy AI”',
     wstep: [
         { typ: 'akapit', tekst: 'Postępy śledzisz na trzech ekranach dostępnych z Menu: **Pomiary** (waga, obwody i zdjęcia sylwetki), **Analiza** (wykresy siły, sylwetki i regeneracji) oraz **Analizy AI** (raporty przygotowane przez trenera Edwarda).' },
-        { typ: 'akapit', tekst: 'Ekrany **Pomiary** i **Analiza** działają w pełni bez internetu i bez wersji PRO. Wersja PRO (albo 7-dniowy okres próbny liczony od pierwszego uruchomienia aplikacji) jest potrzebna dopiero do generowania nowych raportów w **Analizy AI**. W wersji testowej tworzenie raportów jest wyłączone.' }
+        { typ: 'akapit', tekst: 'Ekrany **Pomiary** i **Analiza** działają w pełni bez internetu i bez wersji PRO; wyjątkiem jest wczytanie wyniku z wagi ze zdjęcia, które korzysta z AI. Wersja PRO (albo 7-dniowy okres próbny liczony od pierwszego uruchomienia aplikacji) jest potrzebna do tego odczytu i do generowania nowych raportów w **Analizy AI**. W wersji testowej tworzenie raportów jest wyłączone.' }
     ],
     sekcje: [
         {
@@ -30,10 +30,42 @@ export default {
             ]
         },
         {
+            id: 'pomiary-sklad',
+            tytul: 'Skład ciała z wagi: Tanita i 4FIZJO',
+            bloki: [
+                { typ: 'akapit', tekst: 'To dodatek dla tych, którzy mają wynik z wagi analizującej skład ciała. Zwykły pomiar działa bez niego, a liczby w części **Skład ciała z wagi (opcjonalnie)** możesz też wpisać ręcznie, bez AI i bez internetu.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: '**Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich.** Liczby wpiszesz wtedy ręcznie. Odczyt ze zdjęcia wymaga też internetu, a po okresie bezpłatnym (do końca stycznia 2027) 7-dniowej próby albo wersji PRO. Z 20 dziennych zapytań do AI Tanita zużywa 1, a 4FIZJO 2 (każde ponowne odczytanie to kolejne zapytanie).' },
+                { typ: 'akapit', tekst: '**Wydruk z wagi Tanita:**' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'W formularzu **Pomiary ciała**, w części **Skład ciała z wagi**, dotknij **Wczytaj z wagi**. Przy pierwszym użyciu aplikacja poprosi o zgodę na funkcje AI.', obraz: { plik: 'pomiary-13-sklad.webp', opis: 'Część Skład ciała z wagi z wpisanymi liczbami, znaczkiem Tanita i zaznaczonym przyciskiem Wczytaj z wagi', podpis: 'Skład ciała w formularzu' } },
+                    { tekst: 'Wybierz **Tanita (wydruk)** i zrób zdjęcie albo wybierz je z galerii. Fotografuj z bliska, przy dobrym świetle, bez odblasków.' },
+                    { tekst: 'Przeciągnij rogi ramki tak, żeby objęła samą tabelę wyników, od WEIGHT do BMI. Dotknij **Odczytaj liczby**.', obraz: { plik: 'pomiary-14-kadr.webp', opis: 'Krok 2: zdjęcie wydruku z ramką wokół tabeli wyników i zaznaczonym przyciskiem Odczytaj liczby', podpis: 'Ramka na tabeli wyników' } },
+                    { tekst: 'Porównaj **każdą** liczbę z wydrukiem, bo AI może się pomylić. Błędne popraw w polach.', obraz: { plik: 'pomiary-15-sprawdz.webp', opis: 'Krok 3 Sprawdź liczby: wycinek wydruku nad listą odczytanych liczb', podpis: 'Sprawdzenie liczb' } },
+                    { tekst: 'Na dole dotknij **Wstaw do pomiaru**.' },
+                    { tekst: 'Ustaw **Data pomiaru** tak jak na wydruku i dotknij **Zapisz pomiary**.' }
+                ] },
+                { typ: 'akapit', tekst: '**Waga 4FIZJO BodyVision** pokazuje na zmianę dwa ekrany, więc potrzebne są dwa zdjęcia:' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij **Wczytaj z wagi** i wybierz **4FIZJO BodyVision (ekran)**. Zrób zdjęcie ekranu tłuszczu, obejmij ramką cały ekran i dotknij **Odczytaj liczby**.' },
+                    { tekst: 'Dotknij **Zdjęcie ekranu mięśni** i zrób to samo z drugim ekranem. Możesz też wybrać **Pomiń ekran mięśni**, wtedy mięśnie zostaną puste.' },
+                    { tekst: 'Porównaj liczby z ekranami. Waga podaje tłuszcz, wodę i mięśnie w procentach, a kilogramy aplikacja liczy z wagi (**liczone z wagi**). Liczby dla części ciała są w rozwijanym **Części ciała (kg)**.' },
+                    { tekst: 'Dotknij **Wstaw do pomiaru**, sprawdź datę i dotknij **Zapisz pomiary**.' }
+                ] },
+                { typ: 'lista', punkty: [
+                    '**Podświetlone pole** ma pod spodem opis, co sprawdzić: liczby do siebie nie pasują, waga różni się od poprzedniej o ponad 5% albo liczba jest poza zakresem. Puste pole z napisem **Nie odczytano** uzupełnij albo zostaw. Wpisana przez Ciebie liczba spoza zakresu blokuje wstawienie.',
+                    '**Wstaw do pomiaru** zmienia wagę, **BF z badania (%)** i skład ciała. Obwody, wzrost i zdjęcie sylwetki zostają bez zmian. Nic nie zapisuje się, dopóki nie zapiszesz pomiaru.',
+                    'Wynik możesz dodać później do zapisanego pomiaru: w historii dotknij **Edytuj pomiar**, potem **Wczytaj z wagi** i **Aktualizuj**.',
+                    '**Klonuj pomiar** nie kopiuje składu ciała, bo dotyczy on konkretnego badania.'
+                ] },
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Do AI (model Gemma na serwerze w Cloudflare) idzie tylko wycinek zaznaczony ramką. Całe zdjęcie zostaje w telefonie, a aplikacja go nie zapisuje.' },
+                { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Pomiar składu ciała na takiej wadze nie jest dla osób z rozrusznikiem serca ani dla kobiet w ciąży. Szczegóły znajdziesz w instrukcji wagi.' }
+            ]
+        },
+        {
             id: 'pomiary-historia',
             tytul: 'Historia pomiarów: popraw i klonuj',
             bloki: [
-                { typ: 'akapit', tekst: 'Pod formularzem znajduje się **Historia pomiarów**. Każdy wpis pokazuje datę, wagę, wyliczony **BF%** (gdy starcza danych), wpisane obwody oraz miniaturę zdjęcia sylwetki.' },
+                { typ: 'akapit', tekst: 'Pod formularzem znajduje się **Historia pomiarów**. Każdy wpis pokazuje datę, wagę, wyliczony **BF%** (gdy starcza danych), wpisane obwody oraz miniaturę zdjęcia sylwetki. Wpis ze składem ciała ma dodatkowy wiersz **Skład ciała** (mięśnie, tłuszcz, woda, tłuszcz trzewny), a gdy liczby wczytano ze zdjęcia, także znaczek wagi: **Tanita** albo **4FIZJO**.' },
                 zrzut('pomiary-02-historia.webp', 'Lista Historia pomiarów z wpisami, obwodami, BF procent, miniaturą zdjęcia i zaznaczonymi ikonami edycji, klonowania i usuwania', 'Historia pomiarów z akcjami'),
                 { typ: 'akapit', tekst: '**Popraw istniejący pomiar:**' },
                 { typ: 'kroki', kroki: [
@@ -105,8 +137,16 @@ export default {
                     { tekst: 'Jeśli chcesz od razu zapisać nowe wymiary, dotknij **Dodaj pomiar** na karcie **Pomiary pod kontrolą**.' },
                     { tekst: 'Na wykresie **BF% w czasie** dotknij wybranego punktu, żeby odczytać datę i wynik; poniżej możesz dotknąć **Udostępnij progres**, żeby wysłać grafikę z postępem.' }
                 ] },
-                { typ: 'akapit', tekst: 'Wykres **BF% w czasie** oraz przycisk **Udostępnij progres** pojawiają się od dwóch pomiarów z wyliczonym BF%. Karta **Zmiany (od pierwszego wpisu)** ze zmianami wagi i obwodów pojawia się już od dwóch dowolnych pomiarów i nie wymaga BF%. Kolor zmian zależy od Twojego celu diety (redukcja, masa albo utrzymanie).' },
-                zrzut('pomiary-07-zmiany.webp', 'Wykres BF procent w czasie, przycisk Udostępnij progres i karta Zmiany od pierwszego wpisu', 'Wykres BF% i zmiany od pierwszego wpisu')
+                { typ: 'akapit', tekst: 'Wykres **BF% w czasie** oraz przycisk **Udostępnij progres** pojawiają się od dwóch pomiarów z wyliczonym BF%. Karta **Zmiany (od pierwszego wpisu)** ze zmianami wagi i obwodów pojawia się już od dwóch dowolnych pomiarów i nie wymaga BF%. Dla wagi i każdego obwodu osobno liczy się pierwszy i ostatni wpis, który ma tę wartość, więc wpis z samą wagą nie ukrywa zmian obwodów. Kolor zmian zależy od Twojego celu diety (redukcja, masa albo utrzymanie).' },
+                zrzut('pomiary-07-zmiany.webp', 'Wykres BF procent w czasie, przycisk Udostępnij progres i karta Zmiany od pierwszego wpisu', 'Wykres BF% i zmiany od pierwszego wpisu'),
+                { typ: 'akapit', tekst: 'Gdy masz zapisany skład ciała, pojawia się też karta **Skład ciała**:' },
+                { typ: 'lista', punkty: [
+                    'przyciski **Mięśnie**, **Tłuszcz kg**, **Woda %**, **Trzewny** i **BMR** przełączają liczbę i wykres (widać te, dla których masz dane; wykres od dwóch pomiarów);',
+                    'kafelki pokazują zmianę mięśni i tłuszczu od pierwszego pomiaru oraz ostatni tłuszcz trzewny i wodę z oceną;',
+                    'gdy masz wyniki z różnych źródeł, wybierz je z listy **Waga:**. Każda waga liczy inaczej, więc porównywane są tylko pomiary z jednej wagi (liczby wpisane ręcznie osobno).'
+                ] },
+                { typ: 'ramka', rodzaj: 'wskazowka', tekst: 'Patrz na kierunek zmian z kilku pomiarów, nie na pojedynczą liczbę.' },
+                zrzut('pomiary-16-sklad-karta.webp', 'Karta Skład ciała z przyciskami wskaźników, wykresem masy mięśniowej i kafelkami zmian', 'Karta Skład ciała')
             ]
         },
         {
@@ -157,14 +197,14 @@ export default {
                     { tekst: 'Wpisz albo zatwierdź nazwę nowego planu. Aplikacja przeniesie z raportu ćwiczenia z seriami, powtórzeniami i ciężarem (gdy w raporcie nie ma listy ćwiczeń, zobaczysz komunikat). Zapisany szablon przejrzyj i popraw w zakładce Trening. Zanim zaczniesz, skonsultuj plan z profesjonalnym trenerem.' },
                     { tekst: 'Żeby zapisać treść raportu jako plik tekstowy, dotknij **Raport TXT**; żeby wyjść z czytnika, dotknij **Wróć do aplikacji**.' }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła na serwer w Cloudflare, gdzie działa model AI Gemma, szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów, wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Według dokumentacji Cloudflare te dane nie służą do trenowania modeli AI. Imię, nazwisko, dane kontaktowe, zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Analiza AI wymaga internetu i wysyła na serwer w Cloudflare, gdzie działa model AI Gemma, szczegóły z wybranego okresu: każdy trening z ćwiczeniami i seriami, każdy posiłek z nazwą i makro, 5 ostatnich pomiarów (razem ze składem ciała, jeśli go masz: tłuszcz i mięśnie w kg, woda, tłuszcz trzewny, przemiana materii i nazwa wagi), wskaźniki BF%, FFMI i WHR, płeć, wiek, nazwy zapisanych szablonów treningowych, sen, staż, cel, dzienne cele kalorii i makro z Diety oraz fragmenty do 4 poprzednich analiz. Według dokumentacji Cloudflare te dane nie służą do trenowania modeli AI. Imię, nazwisko, dane kontaktowe, zdjęcia sylwetki, nick, awatar ani dane klientów ze Strefy trenera nie są wysyłane.' }
             ]
         }
     ],
     pytania: [
         { p: 'Dlaczego w zakładce Sylwetka widzę „Brak danych BF%”?', o: 'Do wyliczenia BF% wzorem US Navy aplikacja potrzebuje płci, wzrostu, obwodu talii i szyi, a u kobiet dodatkowo obwodu bioder. Możesz też wpisać gotowy wynik z badania w polu **BF z badania (%)**.' },
         { p: 'Czy muszę wpisywać wzrost przy każdym pomiarze wagi?', o: 'Nie. Wystarczy wpisać wzrost raz — analiza zawsze bierze najnowszą znaną wartość każdego pola osobno.' },
-        { p: 'Nie mam wersji PRO. Z których funkcji mogę korzystać?', o: 'Bez PRO i bez internetu działa cały ekran **Pomiary** oraz cały ekran **Analiza** (**Siła**, **Sylwetka**, **Regeneracja**). Wersja PRO (po 7-dniowym okresie próbnym liczonym od pierwszego uruchomienia aplikacji) jest potrzebna tylko do generowania nowych raportów w **Analizy AI**.' },
+        { p: 'Nie mam wersji PRO. Z których funkcji mogę korzystać?', o: 'Bez PRO i bez internetu działa ekran **Pomiary** (poza wczytaniem wyniku z wagi ze zdjęcia) oraz cały ekran **Analiza** (**Siła**, **Sylwetka**, **Regeneracja**). Wersja PRO (po 7-dniowym okresie próbnym liczonym od pierwszego uruchomienia aplikacji) jest potrzebna tylko do generowania nowych raportów w **Analizy AI** i do odczytu wyniku z wagi.' },
         { p: 'Dlaczego moje serie po 15 powtórzeń nie pojawiają się w rekordach 1RM?', o: 'Wzór Epleya mocno zawyża wynik przy długich seriach, dlatego aplikacja szacuje 1RM wyłącznie z serii do 10 powtórzeń.' },
         { p: 'Skąd zakładka Regeneracja wie, które mięśnie są zmęczone?', o: 'Sprawdza treningi zapisane dziś i wczoraj (zarówno z zakładki Trening, jak i z Zeszytu) i oznacza zaangażowane partie według wbudowanych reguł — bez AI i bez internetu.' }
     ]

@@ -106,7 +106,7 @@ export default {
             id: 'zgoda-ai',
             tytul: 'Zgoda na funkcje AI',
             bloki: [
-                { typ: 'akapit', tekst: 'Przed pierwszym wysłaniem opisu lub zdjęcia aplikacja pokaże okno **Funkcje AI** z informacją, jakie dane trafiają do sztucznej inteligencji. Jeśli zgoda dotyczyła wcześniejszego modelu, okno ma tytuł **Zmieniliśmy model AI** i pyta ponownie.' },
+                { typ: 'akapit', tekst: 'Przed pierwszym wysłaniem opisu lub zdjęcia aplikacja pokaże okno **Funkcje AI** z informacją, jakie dane trafiają do sztucznej inteligencji. Jeśli zgoda dotyczyła wcześniejszego opisu, aplikacja pyta ponownie, a okno ma tytuł **Zmieniliśmy model AI** albo **Nowa funkcja AI**.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Przeczytaj informację w oknie **Funkcje AI**.' },
                     { tekst: 'Dotknij **Zgadzam się**, żeby uruchomić analizę, albo **Nie teraz**, jeśli nie chcesz niczego wysyłać.', obraz: { plik: 'dieta-06-zgoda.webp', opis: 'Okno Funkcje AI z opisem danych wysyłanych do Cloudflare oraz przyciskami Nie teraz i Zgadzam się', podpis: 'Jednorazowa zgoda na funkcje AI' } }

@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.27.03",
+    "date": "2026-12-27",
+    "changes": [
+      "⚖️ Pomiary: masz wynik z wagi Tanita albo 4FIZJO BodyVision? Zrób zdjęcie, sprawdź odczytane liczby i wstaw je do pomiaru. To dodatek: wagę i obwody zapisujesz jak dotąd.",
+      "✍️ Skład ciała (mięśnie, tłuszcz, woda, tłuszcz trzewny) możesz też wpisać ręcznie, bez internetu i bez kodu. Odczyt ze zdjęcia jest w testach i wymaga kodu dostępu do AI.",
+      "📊 Analiza, zakładka Sylwetka: nowa karta „Skład ciała” pokazuje, jak zmieniają się Twoje mięśnie i tłuszcz. Wpis z samą wagą nie ukrywa już zmian obwodów."
+    ]
+  },
+  {
     "version": "v2026.12.27.02",
     "date": "2026-12-27",
     "changes": [

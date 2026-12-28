@@ -85,6 +85,11 @@
     color: var(--ukis-text);
 }
 
+/* Kolejny nagłówek w tej samej karcie nie styka się z polami nad nim. */
+#measurements-dashboard .z-siatka-3 ~ .z-pomiary-tyt {
+    margin-top: 18px;
+}
+
 #measurements-dashboard .z-pomiary-tyt .z-mut {
     font-size: 12px;
     font-weight: 400;
@@ -236,4 +241,68 @@
     margin: -6px 0 12px;
     font-size: 12px;
     line-height: 1.4;
+}
+
+/* ---------- Skład ciała z wagi ---------- */
+#measurements-dashboard .z-pomiary-sklad-gora {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 12px;
+}
+
+#measurements-dashboard .z-pomiary-sklad-gora .z-pomiary-tyt {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin: 0;
+}
+
+#measurements-dashboard .z-pomiary-sklad .z-pomiary-wskazowka {
+    margin-top: 0;
+}
+
+#measurements-dashboard .z-pill[hidden],
+#measurements-dashboard .z-pomiary-wczytaj[hidden] {
+    display: none;
+}
+
+#measurements-dashboard .z-pomiary-wczytaj {
+    width: 100%;
+    margin-bottom: 14px;
+}
+
+/* Dwie kolumny, a przy dużej czcionce na wąskim ekranie jedna (podpisy się nie ucinają). */
+#measurements-dashboard .z-pomiary-sklad .z-siatka-2 {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(7em, calc(50% - 6px))), 1fr));
+}
+
+/* Podpis łamany w dwie linie nie rozjeżdża pól w parze. */
+#measurements-dashboard .z-pomiary-sklad .z-pole {
+    justify-content: flex-end;
+}
+
+#measurements-dashboard .z-pomiary-sklad .z-pomiary-blad-pola {
+    margin: 10px 0 0;
+}
+
+#measurements-dashboard .z-pomiary-notka {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ukis-pay-warn);
+}
+
+/* Kreska nad przyciskami zapisu daje już odstęp. */
+#measurements-dashboard .z-sep + .z-pomiary-akcje {
+    margin-top: 0;
+}
+
+#measurements-dashboard .z-pomiar-naglowek {
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#measurements-dashboard .z-pomiar-naglowek + .z-pomiar-obwody {
+    margin-top: 4px;
 }

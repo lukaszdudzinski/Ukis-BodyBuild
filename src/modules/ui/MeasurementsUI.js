@@ -1,8 +1,10 @@
 // wyglad: zar
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
-import { MeasurementsComponent } from '../../components/MeasurementsComponent.js';
-import { normalizeHeightCm } from '../diet/kcalGoal.js';
+import { MeasurementsComponent, SKLAD_PODPISY } from '../../components/MeasurementsComponent.js';
+import { OdczytWagiUI } from './OdczytWagiUI.js';
+import { SKLAD_POLA, normalizeSklad } from '../body/skladCiala.js';
+import { normalizeHeightCm, sortNewestFirst } from '../diet/kcalGoal.js';
 import { currentSex, saveSex } from '../body/sexConfirm.js';
 import { navyBodyFat, normalizeBfPercent, normalizeCircumferenceCm, checkCircumference } from '../body/bodyMetrics.js';
 import { ikona } from '../wyglad/ikony.js';
@@ -17,6 +19,43 @@ const esc = (s) => String(s ?? '')
     .replace(/'/g, '&#39;');
 // Argument funkcji w atrybucie onclick="…": literał JS, a potem encje HTML (wzór z TrainingUI.js).
 const jsArg = (v) => esc(JSON.stringify(v ?? null));
+
+// Skład ciała z wagi: pola formularza, których ręczna zmiana po wstawieniu trafia do `sklad_json.poprawione`.
+const SKLAD_ID = SKLAD_POLA.map((p) => p.id);
+const POLA_ODCZYTU = {
+    weight: 'measureWeight',
+    fat_pct: 'measureBfMeasured',
+    ...Object.fromEntries(SKLAD_ID.map((id) => [id, `measureSklad_${id}`]))
+};
+const ZNACZKI_WAG = { tanita: 'Tanita', '4fizjo': '4FIZJO' };
+// Tylko własny klucz: źródło z importu kopii może być dowolnym tekstem (np. „constructor”).
+const znaczekWagi = (zrodlo) => (Object.prototype.hasOwnProperty.call(ZNACZKI_WAG, zrodlo) ? ZNACZKI_WAG[zrodlo] : null);
+const NOTKI_WAG = {
+    tanita: 'Wczytane ze zdjęcia. Sprawdź, czy data pomiaru jest taka jak na wydruku.',
+    '4fizjo': 'Wczytane ze zdjęcia. Sprawdź datę pomiaru.'
+};
+
+// Segmenty z nowego odczytu tej samej wagi na dotychczasowe, pole po polu. Jak w polach składu: null nie kasuje liczby.
+const toObiekt = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+const polaczSegmenty = (dawne, nowe) => (toObiekt(dawne) && toObiekt(nowe)
+    ? Object.fromEntries(Object.keys({ ...dawne, ...nowe }).map((k) => [k, polaczSegmenty(dawne[k], nowe[k])]))
+    : nowe ?? dawne ?? null);
+
+// Tekst z kolumny `sklad_json` → obiekt albo null (brak, zepsuty JSON, inny kształt z importu kopii).
+const czytajSklad = (tekst) => {
+    try {
+        const s = JSON.parse(tekst);
+        return s && typeof s === 'object' && !Array.isArray(s) ? s : null;
+    } catch {
+        return null;
+    }
+};
+const lista = (v) => (Array.isArray(v) ? v : []);
+const wartoscPola = (id) => document.getElementById(POLA_ODCZYTU[id])?.value ?? '';
+const ustawWartosc = (id, v) => {
+    const input = document.getElementById(POLA_ODCZYTU[id]);
+    if (input) input.value = v ?? '';
+};
 
 // Napis na przycisku zapisu: „Zapisz pomiary” albo „Aktualizuj” przy edycji.
 const napisZapisu = (tekst) => `${ikona('check', 18)} ${tekst}`;
@@ -37,6 +76,22 @@ export const MeasurementsUI = {
         for (const [key, id] of Object.entries(MeasurementsUI.CIRC_FIELDS)) {
             document.getElementById(id)?.addEventListener('input', () => MeasurementsUI.clearCircError(key));
         }
+
+        for (const id of SKLAD_ID) {
+            document.getElementById(POLA_ODCZYTU[id])?.addEventListener('input', () => {
+                MeasurementsUI.clearSkladError(id);
+                // Po wyczyszczeniu całego składu nie ma już wyniku z wagi: liczby wpisane potem są ręczne.
+                if (MeasurementsUI.sklad && SKLAD_ID.every((k) => wartoscPola(k) === '')) MeasurementsUI.ustawStanSkladu(null);
+            });
+        }
+        MeasurementsUI.ustawStanSkladu(null);
+        const wczytaj = document.getElementById('measureWczytajZWagi');
+        wczytaj?.addEventListener('click', () => OdczytWagiUI.otworz({
+            wzrost: () => normalizeHeightCm(parseFloat(document.getElementById('measureHeight').value)),
+            poprzedniPomiar: MeasurementsUI.poprzedniPomiar,
+            wstaw: MeasurementsUI.wstawSklad,
+            powrot: wczytaj
+        }));
 
         const photoInput = document.getElementById('measurePhoto');
         if (photoInput) {
@@ -151,12 +206,138 @@ export const MeasurementsUI = {
         return pierwsze ? null : out;
     },
 
+    // Stan `sklad_json` formularza: { zrodlo, odczyt_ai, poprawione, przeliczone, segmenty } albo null.
+    // `skladWzor` to wartości pól tuż po wstawieniu lub wczytaniu (z nimi porównujemy przy zapisie),
+    // `skladTekst` to tekst z bazy, który wraca bez zmian, gdy nic w składzie nie ruszono.
+    sklad: null,
+    skladWzor: {},
+    skladTekst: null,
+
+    ustawStanSkladu: (stan, tekst = null) => {
+        MeasurementsUI.sklad = stan;
+        MeasurementsUI.skladTekst = tekst;
+        MeasurementsUI.skladWzor = Object.fromEntries(Object.keys(POLA_ODCZYTU).map((id) => [id, wartoscPola(id)]));
+        const znak = document.getElementById('measureSkladZnak');
+        if (znak) {
+            const nazwa = znaczekWagi(stan?.zrodlo);
+            znak.textContent = nazwa || '';
+            znak.hidden = !nazwa;
+        }
+        const notka = document.getElementById('measureSkladNotka');
+        if (notka) notka.hidden = true;
+        for (const id of Object.keys(MeasurementsUI.skladErrors)) MeasurementsUI.clearSkladError(id);
+    },
+
+    zmienionePolaSkladu: () => Object.keys(POLA_ODCZYTU).filter((id) => wartoscPola(id) !== MeasurementsUI.skladWzor[id]),
+
+    // Stan z dopisanymi ręcznymi zmianami: pole trafia do `poprawione` (raz) i wypada z `przeliczone`.
+    skladZPoprawkami: () => {
+        const stan = MeasurementsUI.sklad;
+        if (!stan) return null;
+        const zmienione = MeasurementsUI.zmienionePolaSkladu();
+        return {
+            ...stan,
+            poprawione: [...new Set([...lista(stan.poprawione), ...zmienione])],
+            przeliczone: lista(stan.przeliczone).filter((id) => !zmienione.includes(id))
+        };
+    },
+
+    // Najnowszy zapisany pomiar nie późniejszy niż data w formularzu, inny niż edytowany (kontrola odczytu z wagi).
+    poprzedniPomiar: async () => {
+        const data = document.getElementById('measureDate').value || localDateStr();
+        try {
+            return sortNewestFirst(await DatabaseManager.getMeasurements())
+                .find((r) => r.id !== window.currentEditMeasurementId && r.date <= data) ?? null;
+        } catch (err) {
+            console.error('Error loading previous measurement:', err);
+            return null; // bez porównania odczyt działa dalej
+        }
+    },
+
+    // Wynik z wagi to dodatek do pomiaru: wpisujemy tylko liczby różne od null do wagi, BF i pól składu.
+    // Daty, płci, wzrostu, obwodów, zdjęcia i edytowanego wpisu nie ruszamy.
+    wstawSklad: ({ pola = {}, zrodlo, odczyt_ai = false, poprawione = [], przeliczone = [], segmenty = null } = {}) => {
+        const dawny = MeasurementsUI.skladZPoprawkami();
+        const taSamaWaga = dawny?.zrodlo === zrodlo;
+        // Skład z innej wagi albo wpisany ręcznie znika w całości: znaczek wagi dotyczy wszystkich 8 pól.
+        if (!taSamaWaga) SKLAD_ID.forEach((id) => ustawWartosc(id, ''));
+        const nowe = Object.keys(POLA_ODCZYTU).filter((id) => pola[id] !== null && pola[id] !== undefined);
+        nowe.forEach((id) => ustawWartosc(id, pola[id]));
+        // Z tej samej wagi: oznaczenia pól, których nowy odczyt nie nadpisał, zostają.
+        const zostaje = (klucz) => (taSamaWaga ? lista(dawny[klucz]).filter((id) => !nowe.includes(id)) : []);
+        MeasurementsUI.ustawStanSkladu({
+            zrodlo,
+            odczyt_ai,
+            poprawione: [...new Set([...zostaje('poprawione'), ...poprawione])],
+            przeliczone: [...new Set([...zostaje('przeliczone'), ...przeliczone])],
+            segmenty: taSamaWaga ? polaczSegmenty(dawny.segmenty, segmenty) : segmenty ?? null
+        });
+        const notka = document.getElementById('measureSkladNotka');
+        if (notka && NOTKI_WAG[zrodlo]) {
+            notka.textContent = NOTKI_WAG[zrodlo];
+            notka.hidden = false;
+        }
+        document.getElementById('measureSkladSekcja')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    },
+
+    skladErrors: {},
+
+    renderSkladErrors: () => {
+        const bledy = Object.values(MeasurementsUI.skladErrors);
+        const box = document.getElementById('measureSkladError');
+        if (box) {
+            box.textContent = bledy.join('. ');
+            box.hidden = !bledy.length;
+        }
+    },
+
+    clearSkladError: (id) => {
+        if (!(id in MeasurementsUI.skladErrors)) return;
+        delete MeasurementsUI.skladErrors[id];
+        document.getElementById(POLA_ODCZYTU[id])?.removeAttribute('aria-invalid');
+        MeasurementsUI.renderSkladErrors();
+    },
+
+    // 8 pól składu jako liczby albo null. Wartość spoza zakresu blokuje zapis (null jako wynik).
+    // Wagi, BF i wzrostu tu nie sprawdzamy: mają własne reguły formularza.
+    checkSklad: () => {
+        const { values, bledy } = normalizeSklad(Object.fromEntries(SKLAD_ID.map((id) => [id, wartoscPola(id)])));
+        MeasurementsUI.skladErrors = bledy;
+        // Kolejność jak na ekranie, żeby fokus trafił na pierwsze złe pole.
+        let pierwsze = null;
+        for (const [id] of SKLAD_PODPISY) {
+            const input = document.getElementById(POLA_ODCZYTU[id]);
+            if (!input) continue;
+            if (bledy[id]) {
+                input.setAttribute('aria-invalid', 'true');
+                pierwsze ??= input;
+            } else {
+                input.removeAttribute('aria-invalid');
+            }
+        }
+        MeasurementsUI.renderSkladErrors();
+        if (pierwsze) pierwsze.focus();
+        return pierwsze ? null : Object.fromEntries(SKLAD_ID.map((id) => [id, values[id]]));
+    },
+
+    // Wartość kolumny `sklad_json` do zapisu.
+    skladDoZapisu: (kolumny) => {
+        const tekst = MeasurementsUI.skladTekst;
+        // Sama poprawka wagi albo BF we wczytanym wpisie nie jest zmianą składu.
+        if (tekst && !MeasurementsUI.zmienionePolaSkladu().some((id) => SKLAD_ID.includes(id))) return tekst;
+        if (SKLAD_ID.every((id) => kolumny[id] === null)) return null;
+        const stan = MeasurementsUI.skladZPoprawkami();
+        return stan ? JSON.stringify(stan) : null;
+    },
+
     handleSave: async (e) => {
         e.preventDefault();
         
         const preview = document.getElementById('measurePhotoPreview');
         const obwody = MeasurementsUI.checkCircumferences();
         if (!obwody) return;
+        const sklad = MeasurementsUI.checkSklad();
+        if (!sklad) return;
         
         const data = {
             date: document.getElementById('measureDate').value,
@@ -171,18 +352,17 @@ export const MeasurementsUI = {
             biceps: parseFloat(document.getElementById('measureBiceps').value) || null,
             neck: obwody.neck,
             bf_measured: normalizeBfPercent(document.getElementById('measureBfMeasured').value),
-            photo: preview && preview.dataset.mediaId ? preview.dataset.mediaId : null
+            photo: preview && preview.dataset.mediaId ? preview.dataset.mediaId : null,
+            // Zawsze wszystkie kolumny składu: przy „Aktualizuj” wyczyszczone pole wysyła jawne null.
+            ...sklad,
+            sklad_json: MeasurementsUI.skladDoZapisu(sklad)
         };
 
         saveSex(MeasurementsUI.getGender()); // pusty wybór niczego nie nadpisuje
 
         try {
             if (window.currentEditMeasurementId) {
-                const q = `UPDATE measurements SET date=?, weight=?, height=?, chest=?, waist=?, hips=?, thigh=?, biceps=?, neck=?, bf_measured=?, photo=? WHERE id=?`;
-                await DatabaseManager.sendMessage('exec', {
-                    sql: q,
-                    bind: [data.date, data.weight, data.height, data.chest, data.waist, data.hips, data.thigh, data.biceps, data.neck, data.bf_measured, data.photo, window.currentEditMeasurementId]
-                });
+                await DatabaseManager.updateMeasurement(window.currentEditMeasurementId, data);
                 alert("Pomiary zaktualizowane pomyślnie!");
                 window.currentEditMeasurementId = null;
                 const submitBtn = e.target.querySelector('button[type="submit"]');
@@ -193,6 +373,7 @@ export const MeasurementsUI = {
             }
             e.target.reset();
             MeasurementsUI.restoreGender();
+            MeasurementsUI.ustawStanSkladu(null);
             
             // Set date back to today after reset
             document.getElementById('measureDate').value = localDateStr();
@@ -258,15 +439,27 @@ export const MeasurementsUI = {
             .join('');
         const przycisk = (akcja, nazwa, ikonaNazwa, klasa = '') =>
             `<button type="button" class="z-ic z-card ${klasa}" aria-label="${nazwa}" onclick="window.${akcja}(${id})">${ikona(ikonaNazwa, 18)}</button>`;
+        // Skład ciała z wagi: przy wpisie bez niego wiersz wygląda jak dotąd.
+        const ma = (k) => rec[k] !== null && rec[k] !== undefined && rec[k] !== '';
+        const maSklad = SKLAD_ID.some(ma);
+        const pozycja = (nazwa, k, jednostka = '') =>
+            (ma(k) ? `<span class="z-pomiar-obw"><span class="z-mut">${nazwa}</span> ${esc(rec[k])}${jednostka}</span>` : '');
+        let skladHtml = [pozycja('Mięśnie', 'muscle_kg', ' kg'), pozycja('Tłuszcz', 'fat_kg', ' kg'),
+            pozycja('Woda', 'water_pct', '%'), pozycja('Trzewny', 'visceral')].join('');
+        // Gdy żadnej z czterech głównych liczb nie ma, pokazujemy to, co wpisano.
+        if (maSklad && !skladHtml) skladHtml = SKLAD_PODPISY.map(([k, podpis]) => pozycja(podpis, k)).join('');
+        const znaczek = maSklad ? znaczekWagi(czytajSklad(rec.sklad_json)?.zrodlo) : null;
+        const wiersz = (tytul, tresc) =>
+            (tresc ? `<div class="z-mut z-pomiar-naglowek">${tytul}</div><div class="z-pomiar-obwody">${tresc}</div>` : '');
         return `
             <article class="z-card z-pomiar">
                 <div id="measure-photo-${esc(rec.id)}" class="z-pomiar-foto" hidden></div>
                 <div class="z-pomiar-tresc">
                     <div class="z-pomiar-gora">
                         <strong class="z-pomiar-tyt">${esc(rec.date)} · ${esc(rec.weight)} kg</strong>
-                        ${bf !== null ? `<span class="z-pomiar-bf">BF ${bf.toFixed(1)}%</span>` : ''}
+                        ${bf !== null ? `<span class="z-pomiar-bf">BF ${bf.toFixed(1)}%</span>` : ''}${znaczek ? `<span class="z-pill">${znaczek}</span>` : ''}
                     </div>
-                    <div class="z-pomiar-obwody">${obwody}</div>
+                    ${maSklad ? wiersz('Obwody (cm)', obwody) + wiersz('Skład ciała', skladHtml) : `<div class="z-pomiar-obwody">${obwody}</div>`}
                 </div>
                 <div class="z-pomiar-akcje">
                     ${przycisk('editMeasurement', 'Edytuj pomiar', 'pencil')}
@@ -322,6 +515,9 @@ window.populateMeasurementForm = async (rawId, isEdit) => {
     ustaw('measureBiceps', rec.biceps);
     ustaw('measureNeck', normalizeCircumferenceCm('neck', rec.neck) ?? rec.neck);
     ustaw('measureBfMeasured', rec.bf_measured);
+    // Skład ciała należy do konkretnego badania: „Edytuj” go wczytuje, „Klonuj” zostawia puste.
+    for (const id of SKLAD_ID) ustaw(`measureSklad_${id}`, isEdit ? rec[id] : null);
+    MeasurementsUI.ustawStanSkladu(isEdit ? czytajSklad(rec.sklad_json) : null, isEdit ? rec.sklad_json ?? null : null);
     // Komunikaty o błędnych obwodach dotyczyły poprzedniej zawartości pól.
     for (const key of Object.keys(MeasurementsUI.circErrors)) MeasurementsUI.clearCircError(key);
 

@@ -26,7 +26,7 @@
     <!-- Jeden theme-color: tlo.js ustawia go na --ukis-surface bieżącego motywu -->
     <meta name="theme-color" content="#070707">
     <meta name="copyright" content="© 2026 Łukasz Dudziński — Uki BodyBuild. Wszelkie prawa zastrzeżone (zob. LICENSE).">
-    <meta name="app-version" content="v2026.12.27.02">
+    <meta name="app-version" content="v2026.12.27.03">
     <title>Uki's BodyBuild</title>
     <link rel="stylesheet" href="style.css">
     <link rel="manifest" href="manifest.json">
@@ -49,6 +49,7 @@
     <link rel="stylesheet" href="styles/zar/ekrany/zeszyt.css">
     <link rel="stylesheet" href="styles/zar/ekrany/historia.css">
     <link rel="stylesheet" href="styles/zar/ekrany/pomiary.css">
+    <link rel="stylesheet" href="styles/zar/ekrany/odczyt-wagi.css">
     <link rel="stylesheet" href="styles/zar/ekrany/dieta.css">
     <link rel="stylesheet" href="styles/zar/ekrany/analiza.css">
     <link rel="stylesheet" href="styles/zar/ekrany/ai.css">
@@ -605,7 +606,7 @@
                             <div class="profil-edytor" id="profile-ed-zaawansowane" hidden>
                                 <label class="z-lab" for="diet-worker-url">Adres serwera AI</label>
                                 <input type="url" id="diet-worker-url" class="z-in" placeholder="https://uki-dieta...workers.dev" autocomplete="off">
-                                <p class="z-mut profil-opis">Na serwerze w Cloudflare działa model AI Gemma. Obsługuje czat z Edwardem, Analizy AI i liczenie kalorii posiłków.</p>
+                                <p class="z-mut profil-opis">Na serwerze w Cloudflare działa model AI Gemma. Obsługuje czat z Edwardem, Analizy AI, liczenie kalorii posiłków i odczyt wyniku z wagi.</p>
                                 <label class="z-lab" for="ai-kod">Kod dostępu do AI</label>
                                 <input type="text" id="ai-kod" class="z-in" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="64">
                                 <p class="z-mut profil-opis">Funkcje AI są jeszcze w testach i na razie nie są dostępne dla wszystkich. Kod włącza je na tym telefonie.</p>

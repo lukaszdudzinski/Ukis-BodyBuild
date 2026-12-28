@@ -29,6 +29,12 @@ const WLASNE = {
     notebook: [['path', { d: 'M2 6h4' }], ['path', { d: 'M2 10h4' }], ['path', { d: 'M2 14h4' }], ['path', { d: 'M2 18h4' }], ['rect', { width: 16, height: 20, x: 4, y: 2, rx: 2 }], ['path', { d: 'M16 2v20' }]],
     coffee: [['path', { d: 'M10 2v2' }], ['path', { d: 'M14 2v2' }], ['path', { d: 'M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1' }], ['path', { d: 'M6 2v4' }]],
     image: [['rect', { width: 18, height: 18, x: 3, y: 3, rx: 2, ry: 2 }], ['circle', { cx: 9, cy: 9, r: 2 }], ['path', { d: 'm21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21' }]],
+    // Pomiary: „Wczytaj z wagi” (Lucide „scan-text”).
+    'scan-text': [['path', { d: 'M3 7V5a2 2 0 0 1 2-2h2' }], ['path', { d: 'M17 3h2a2 2 0 0 1 2 2v2' }], ['path', { d: 'M21 17v2a2 2 0 0 1-2 2h-2' }], ['path', { d: 'M7 21H5a2 2 0 0 1-2-2v-2' }], ['path', { d: 'M7 8h8' }], ['path', { d: 'M7 12h10' }], ['path', { d: 'M7 16h6' }]],
+    // Odczyt z wagi: wydruk Tanity (Lucide „receipt-text”).
+    receipt: [['path', { d: 'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z' }], ['path', { d: 'M8 7h8' }], ['path', { d: 'M8 11h8' }], ['path', { d: 'M8 15h5' }]],
+    // Odczyt z wagi: ekran 4FIZJO (Lucide „weight”).
+    weight: [['circle', { cx: 12, cy: 5, r: 3 }], ['path', { d: 'M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z' }]],
     // Serwis (C11).
     database: [['ellipse', { cx: 12, cy: 5, rx: 9, ry: 3 }], ['path', { d: 'M3 5V19A9 3 0 0 0 21 19V5' }], ['path', { d: 'M3 12A9 3 0 0 0 21 12' }]],
     'rotate-ccw': [['path', { d: 'M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8' }], ['path', { d: 'M3 3v5h5' }]],
@@ -55,7 +61,9 @@ const ZESTAW = ['chevron-left', 'chevron-right', 'chevron-up', 'chevron-down', '
     // Zeszyt: superseria (ikona „link” ze Strefy trenera).
     'link',
     // Pomoc.
-    'smartphone', 'lightbulb', 'alert-triangle', 'wallet'];
+    'smartphone', 'lightbulb', 'alert-triangle', 'wallet',
+    // Pomiary: skład ciała z wagi.
+    'scan-text', 'receipt', 'weight'];
 
 const KSZTALTY = Object.fromEntries(ZESTAW.map((n) => [n, WLASNE[n] || STREFA[n]]));
 

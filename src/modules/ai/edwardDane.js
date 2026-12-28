@@ -3,7 +3,8 @@
 // (aiConsent.js), tak jak dane audytu. Bez nicku i imienia. Ciało i profil liczy aiBodyContext (ten sam co audyt AI),
 // nazwy ćwiczeń canonicalExerciseName (jak audyt), cele diety kcalGoal.js i macroTargets.js (jak ekran Diety).
 import { hasAiConsent } from './aiConsent.js';
-import { aiBodyContext } from '../body/bodyMetrics.js';
+import { aiBodyContext, sortNewestFirst } from '../body/bodyMetrics.js';
+import { normalizeSklad, zrodloSkladu, zmianaSkladu } from '../body/skladCiala.js';
 import { readBodyProfile, normalizeDietGoal, computeKcalTarget, loadKcalGoal, isAdvancedExperience } from '../diet/kcalGoal.js';
 import { computeMacroTargets } from '../diet/macroTargets.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
@@ -108,20 +109,70 @@ const POLA_CIALA = [
     ['thigh', 'udo', 'cm'], ['biceps', 'biceps', 'cm'], ['neck', 'szyja', 'cm']
 ];
 
-function pomiary(ciało, now) {
+// Skład ciała z wagi (UBB-62): pola dla Edwarda w kolejności z projektu i dopisek o źródle.
+const POLA_SKLADU = [
+    { id: 'fat_kg', nazwa: 'tkanka tłuszczowa', jedn: ' kg' },
+    { id: 'muscle_kg', nazwa: 'masa mięśniowa', jedn: ' kg' },
+    { id: 'water_pct', nazwa: 'woda', jedn: '%', jednZmiany: ' pkt proc.' },
+    { id: 'visceral', nazwa: 'tłuszcz trzewny', jedn: '' },
+    { id: 'bmr_kcal', nazwa: 'BMR z wagi', jedn: ' kcal' }
+];
+const DOPISEK_WAGI = { tanita: 'waga składu ciała Tanita', '4fizjo': 'waga składu ciała 4FIZJO', recznie: 'skład wpisany ręcznie' };
+const TA_SAMA_WAGA = { tanita: 'ta sama waga: Tanita', '4fizjo': 'ta sama waga: 4FIZJO', recznie: 'wpisy ręczne' };
+
+const ileTemu = (date, now) => {
+    const wiek = date ? dniMiedzy(date, iso(now)) : null;
+    return wiek !== null && wiek > EDWARD_DNI_TRENINGI ? `, ${wiek} dni temu` : '';
+};
+
+// Najnowszy wpis ze składem (z całej historii, nie tylko z ostatnich pomiarów) i zmiany w obrębie jego wagi.
+// Bez składu `wpis` jest null i tekst Edwarda zostaje taki jak bez tej funkcji.
+function skladZWagi(measurements) {
+    const lista = sortNewestFirst(measurements);
+    for (const [i, rec] of lista.entries()) {
+        const zrodlo = zrodloSkladu(rec);
+        if (!zrodlo) continue;
+        const { values } = normalizeSklad(rec);
+        const pola = POLA_SKLADU.filter((p) => values[p.id] !== null);
+        if (!pola.length) continue;
+        const zmiany = zmianaSkladu(measurements, zrodlo);
+        const odDaty = new Map();
+        for (const p of pola) {
+            const z = zmiany[p.id];
+            if (z) odDaty.set(z.od, [...(odDaty.get(z.od) || []), `${p.nazwa} ${zeZnakiem(z.wartosc)}${p.jednZmiany ?? p.jedn}`]);
+        }
+        return {
+            date: rec.date,
+            najnowszy: i === 0,
+            tekst: pola.map((p) => `${p.nazwa} ${liczba(values[p.id])}${p.jedn}`).join(', '),
+            dopisek: DOPISEK_WAGI[zrodlo],
+            zmiany: [...odDaty].map(([od, z]) => `Zmiana składu od ${od} (${TA_SAMA_WAGA[zrodlo]}): ${z.join(', ')}.`)
+        };
+    }
+    return null;
+}
+
+function pomiary(ciało, wpisSkladu, now) {
     const hist = ciało.pomiary_historia;
     if (!hist.length) return { linie: ['Pomiary ciała: brak zapisanych pomiarów.'], brak: true };
     const ost = hist[hist.length - 1];
     const wartosci = POLA_CIALA.filter(([k]) => ost[k] !== undefined).map(([k, n, j]) => `${n} ${liczba(ost[k])} ${j}`);
     if (ost.height !== undefined) wartosci.push(`wzrost ${liczba(ost.height)} cm`);
-    const wiek = ost.date ? dniMiedzy(ost.date, iso(now)) : null;
-    const dawno = wiek !== null && wiek > EDWARD_DNI_TRENINGI ? `, ${wiek} dni temu` : '';
-    const linie = [`Ostatni pomiar (${ost.date || 'bez daty'}${dawno}): ${wartosci.join(', ') || 'bez wartości'}.`];
+    const skladOstatniego = wpisSkladu && wpisSkladu.najnowszy ? wpisSkladu : null;
+    if (skladOstatniego) wartosci.push(skladOstatniego.tekst);
+    const dopisek = skladOstatniego ? ` (${skladOstatniego.dopisek})` : '';
+    const linie = [`Ostatni pomiar (${ost.date || 'bez daty'}${ileTemu(ost.date, now)}): ${wartosci.join(', ') || 'bez wartości'}${dopisek}.`];
     if (hist.length > 1) {
         const pierw = hist[0];
         const zmiany = POLA_CIALA.filter(([k]) => ost[k] !== undefined && pierw[k] !== undefined)
             .map(([k, n, j]) => `${n} ${zeZnakiem(ost[k] - pierw[k])} ${j}`);
         if (zmiany.length) linie.push(`Zmiana od ${pierw.date || 'pierwszego z nich'} (${hist.length} ostatnich pomiarów): ${zmiany.join(', ')}.`);
+    }
+    if (wpisSkladu) {
+        if (!wpisSkladu.najnowszy) {
+            linie.push(`Ostatni skład ciała (${wpisSkladu.date || 'bez daty'}${ileTemu(wpisSkladu.date, now)}): ${wpisSkladu.tekst} (${wpisSkladu.dopisek}).`);
+        }
+        linie.push(...wpisSkladu.zmiany);
     }
     return { linie, brak: false };
 }
@@ -188,7 +239,7 @@ export function zbudujPodsumowanie({ trainings = [], measurements = [], dietLogs
     ].filter(Boolean);
 
     const tr = treningi(trainings, now);
-    const po = pomiary(cialo, now);
+    const po = pomiary(cialo, skladZWagi(pomiaryLista), now);
     const di = dieta(dietLogs, pomiaryLista, profil, cel, storage);
 
     const braki = [];

@@ -1,5 +1,6 @@
 // Analiza sylwetki: BF% (US Navy), FFMI, WHR i ich normy. Czyste funkcje, bez DOM i bez pamięci.
 import { normalizeHeightCm, normalizeWeightKg, normalizeDietGoal, sortNewestFirst } from '../diet/kcalGoal.js';
+import { normalizeSklad, zrodloSkladu } from './skladCiala.js';
 
 const positive = (v) => {
     if (v === null || v === undefined || v === '') return null;
@@ -47,7 +48,9 @@ export function checkCircumference(key, raw) {
 export function latestBodyFields(measurements) {
     const out = { weight: null, height: null, waist: null, neck: null, hips: null, bfMeasured: null };
     for (const m of sortNewestFirst(measurements)) {
-        if (out.weight === null) out.weight = normalizeWeightKg(m.weight); // 25–350 kg, jak przy celu kalorycznym
+        if (out.weight === null) {
+            out.weight = normalizeWeightKg(m.weight); // 25–350 kg, jak przy celu kalorycznym
+        }
         if (out.height === null) out.height = normalizeHeightCm(m.height);
         for (const k of ['waist', 'neck', 'hips']) {
             if (out[k] === null) out[k] = normalizeCircumferenceCm(k, m[k]); // mm → cm, spoza zakresu: wcześniejszy wpis
@@ -216,17 +219,20 @@ export function ffmiPyramid(sex) {
 //   redukcja: spadek wagi i talii korzystny, wzrost niekorzystny;
 //   masa: wzrost wagi korzystny, spadek niekorzystny; obwody mięśni (klatka, udo, biceps) tak samo;
 //   utrzymanie albo cel nieznany: neutralnie. Biodra i szyja zawsze neutralnie.
-const MUSCLE_KEYS = ['chest', 'thigh', 'biceps'];
+// Skład ciała z wagi: tłuszcz (kg) jak talia; wzrost masy mięśniowej korzystny przy każdym celu, a spadek jak obwody mięśni.
+const MUSCLE_KEYS = ['chest', 'thigh', 'biceps', 'muscle_kg'];
 export function changeTone(key, delta, goal) {
     if (!delta) return 'neutral';
     const g = goal === null || goal === undefined || goal === '' ? null : normalizeDietGoal(goal);
     const up = delta > 0;
-    if (g === 'cut' && (key === 'weight' || key === 'waist')) return up ? 'bad' : 'good';
+    if (key === 'muscle_kg' && up) return 'good';
+    if (g === 'cut' && (key === 'weight' || key === 'waist' || key === 'fat_kg')) return up ? 'bad' : 'good';
     if (g === 'bulk' && (key === 'weight' || MUSCLE_KEYS.includes(key))) return up ? 'good' : 'bad';
     return 'neutral';
 }
 
-// FFMI znormalizowany do 1,8 m.
+// FFMI znormalizowany do 1,8 m. Zawsze z wagi i BF% (bez `ffm_kg` z wagi składu ciała), żeby cała historia
+// liczyła się jedną metodą.
 export function ffmi(weight, height, bf) {
     if (!weight || !height || bf === null || bf === undefined) return null;
     const hm = height / 100;
@@ -273,6 +279,16 @@ export function bodySummary(measurements, sex, age = null) {
 
 const round1 = (v) => (v === null || v === undefined ? null : Math.round(v * 10) / 10);
 
+// Pola składu w historii dla AI: [kolumna, klucz w prompcie]. Segmenty i reszta sklad_json nie wychodzą.
+const SKLAD_DLA_AI = [
+    ['fat_kg', 'tluszcz_kg'],
+    ['muscle_kg', 'masa_miesniowa_kg'],
+    ['water_pct', 'woda_pct'],
+    ['visceral', 'tluszcz_trzewny'],
+    ['bmr_kcal', 'bmr_z_wagi_kcal']
+];
+const NAZWY_WAG = { tanita: 'Tanita', '4fizjo': '4FIZJO', recznie: 'wpisane ręcznie' };
+
 // Dane ciała do promptu AI: 5 najnowszych pomiarów w kolejności chronologicznej oraz profil (płeć, wiek, BF%, FFMI, WHR).
 export function aiBodyContext(measurements, profile = {}) {
     const keys = ['weight', 'chest', 'waist', 'hips', 'thigh', 'biceps', 'neck'];
@@ -285,6 +301,12 @@ export function aiBodyContext(measurements, profile = {}) {
         }
         const h = normalizeHeightCm(m.height);
         if (h !== null) row.height = h;
+        const sklad = normalizeSklad(m).values;
+        for (const [kolumna, klucz] of SKLAD_DLA_AI) {
+            if (sklad[kolumna] !== null) row[klucz] = sklad[kolumna];
+        }
+        const waga = NAZWY_WAG[zrodloSkladu(m)];
+        if (waga) row.waga_skladu = waga;
         return row;
     });
     const sex = profile.sex === 'male' || profile.sex === 'female' ? profile.sex : null;

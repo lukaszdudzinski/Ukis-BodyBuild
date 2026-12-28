@@ -9,6 +9,33 @@ const pole = (id, podpis, atrybuty = '') => `
         <input type="number" id="${id}" class="z-in" inputmode="decimal" ${atrybuty}>
     </div>`;
 
+// Pola „Skład ciała z wagi” w kolejności z makiety (parami), z krótkimi podpisami.
+export const SKLAD_PODPISY = [
+    ['fat_kg', 'Tłuszcz (kg)'], ['ffm_kg', 'Beztłuszczowa (kg)'],
+    ['muscle_kg', 'Mięśnie (kg)'], ['bone_kg', 'Kości (kg)'],
+    ['water_kg', 'Woda (kg)'], ['water_pct', 'Woda (%)'],
+    ['bmr_kcal', 'BMR (kcal)'], ['visceral', 'Tłuszcz trzewny']
+];
+
+// `step="any"` i bez min/max: zakresy sprawdza normalizeSklad przy zapisie (komunikat przy sekcji).
+const skladCiala = () => `
+    <div id="measureSkladSekcja" class="z-pomiary-sklad">
+        <div class="z-pomiary-sklad-gora">
+            <h2 class="z-pomiary-tyt">Skład ciała z wagi <span class="z-mut">(opcjonalnie)</span></h2>
+            <span id="measureSkladZnak" class="z-pill" hidden></span>
+        </div>
+        <p class="z-mut z-pomiary-wskazowka">Masz wynik z Tanity albo 4FIZJO? Zrób zdjęcie, a liczby wpiszą się tutaj. Możesz też wpisać je ręcznie albo zostawić puste.</p>
+        <button type="button" id="measureWczytajZWagi" class="z-ghost z-pomiary-wczytaj">
+            ${ikona('scan-text', 18)}
+            Wczytaj z wagi
+        </button>
+        <div class="z-siatka-2">
+            ${SKLAD_PODPISY.map(([id, podpis]) => pole(`measureSklad_${id}`, podpis, 'step="any" aria-describedby="measureSkladError"')).join('')}
+        </div>
+        <p id="measureSkladError" class="z-pomiary-blad-pola" role="alert" hidden></p>
+        <p id="measureSkladNotka" class="z-pomiary-notka" role="status" hidden></p>
+    </div>`;
+
 export const MeasurementsComponent = {
     render: () => {
         return `
@@ -51,6 +78,12 @@ export const MeasurementsComponent = {
                     <div class="z-siatka-3">
                         ${pole('measureBfMeasured', 'BF z badania (%)', 'step="0.1" min="2" max="60"')}
                     </div>
+
+                    <hr class="z-sep">
+
+                    ${skladCiala()}
+
+                    <hr class="z-sep">
 
                     <div class="z-pomiary-akcje">
                         <input type="file" id="measurePhoto" class="z-sr" accept="image/*">

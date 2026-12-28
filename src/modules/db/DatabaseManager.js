@@ -25,6 +25,23 @@ async function execRows(sql, bind) {
     return (await sendMessage('exec', { sql, bind, rowMode: 'object' })).result;
 }
 
+// Jedyna lista kolumn pomiaru (bez `id` i `created_at`). Z niej powstaje SQL w addMeasurement, updateMeasurement
+// i w imporcie kopii, żeby nowej kolumny nie dało się dopisać w jednym miejscu, a zapomnieć w innym.
+// Nowa kolumna: dopisz ją tutaj i dodaj ALTER TABLE do listy migracji w createTables.
+// Skład ciała z wagi (plan Tanita, zadanie 2): fat_kg … visceral to liczby z wydruku, sklad_json to dodatki
+// ({ zrodlo, odczyt_ai, poprawione, przeliczone, segmenty }), nieużywane w wykresach.
+export const MEASUREMENT_COLUMNS = Object.freeze([
+    'date', 'weight', 'chest', 'waist', 'hips', 'thigh', 'biceps', 'photo', 'height', 'neck', 'bf_measured',
+    'fat_kg', 'ffm_kg', 'muscle_kg', 'water_kg', 'water_pct', 'bone_kg', 'bmr_kcal', 'visceral', 'sklad_json'
+]);
+
+// Wartość kolumny pomiaru do zapisu: brak → null, `sklad_json` podany jako obiekt → tekst JSON.
+function measurementValue(col, v) {
+    if (v === undefined) return null;
+    if (col === 'sklad_json' && v !== null && typeof v === 'object') return JSON.stringify(v);
+    return v;
+}
+
 export const DatabaseManager = {
     sendMessage: async (action, payload = {}) => { await DatabaseManager.init(); return sendMessage(action, payload); },
     runMediaMigrationAndCleanup: async () => {
@@ -218,6 +235,16 @@ export const DatabaseManager = {
             `ALTER TABLE measurements ADD COLUMN height REAL;`,
             `ALTER TABLE measurements ADD COLUMN neck REAL;`,
             `ALTER TABLE measurements ADD COLUMN bf_measured REAL;`,
+            // Skład ciała z wagi (plan Tanita, zatwierdzone przez właściciela 2026-12-22). Stare wpisy: NULL.
+            `ALTER TABLE measurements ADD COLUMN fat_kg REAL;`,
+            `ALTER TABLE measurements ADD COLUMN ffm_kg REAL;`,
+            `ALTER TABLE measurements ADD COLUMN muscle_kg REAL;`,
+            `ALTER TABLE measurements ADD COLUMN water_kg REAL;`,
+            `ALTER TABLE measurements ADD COLUMN water_pct REAL;`,
+            `ALTER TABLE measurements ADD COLUMN bone_kg REAL;`,
+            `ALTER TABLE measurements ADD COLUMN bmr_kcal REAL;`,
+            `ALTER TABLE measurements ADD COLUMN visceral REAL;`,
+            `ALTER TABLE measurements ADD COLUMN sklad_json TEXT;`,
             `ALTER TABLE diet_logs ADD COLUMN thumbnail TEXT;`
         ];
 
@@ -242,25 +269,27 @@ export const DatabaseManager = {
 
     addMeasurement: async (data) => {
         await DatabaseManager.init();
+        // Data i waga jak podane; pozostałe pola: pusta wartość (także 0) → NULL, jak dotąd.
+        const bind = MEASUREMENT_COLUMNS.map(col =>
+            (col === 'date' || col === 'weight') ? data[col] : measurementValue(col, data[col] || null));
         const response = await sendMessage('exec', {
-            sql: `INSERT INTO measurements (date, weight, chest, waist, hips, thigh, biceps, photo, height, neck, bf_measured) 
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            bind: [
-                data.date, 
-                data.weight, 
-                data.chest || null, 
-                data.waist || null, 
-                data.hips || null, 
-                data.thigh || null, 
-                data.biceps || null, 
-                data.photo || null,
-                data.height || null,
-                data.neck || null,
-                data.bf_measured || null
-            ],
+            sql: `INSERT INTO measurements (${MEASUREMENT_COLUMNS.join(', ')}) VALUES (${MEASUREMENT_COLUMNS.map(() => '?').join(', ')})`,
+            bind,
             needLastInsertId: true
         });
         return { ...data, id: response.lastInsertId };
+    },
+
+    // Zmienia tylko kolumny z MEASUREMENT_COLUMNS obecne w `data` (undefined → NULL). Pozostałe zostają,
+    // więc formularz bez sekcji składu nie zeruje pól składu. Klucze spoza listy są pomijane.
+    updateMeasurement: async (id, data) => {
+        await DatabaseManager.init();
+        const cols = MEASUREMENT_COLUMNS.filter(col => Object.prototype.hasOwnProperty.call(data, col));
+        if (cols.length === 0) return;
+        await sendMessage('exec', {
+            sql: `UPDATE measurements SET ${cols.map(col => `${col}=?`).join(', ')} WHERE id=?`,
+            bind: [...cols.map(col => measurementValue(col, data[col])), id]
+        });
     },
     
     addTraining: async (data) => {
@@ -578,10 +607,11 @@ export const DatabaseManager = {
             queries.push({ sql: `DELETE FROM ai_analyses` });
 
             (data.measurements || []).forEach(m => {
+                // Kopia ze starszej wersji nie ma części pól (np. składu ciała): wchodzą jako NULL.
+                const cols = ['id', 'created_at', ...MEASUREMENT_COLUMNS];
                 queries.push({
-                    sql: `INSERT INTO measurements (id, date, weight, chest, waist, hips, thigh, biceps, photo, created_at, height, neck, bf_measured) 
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                    bind: [m.id, m.date, m.weight, m.chest, m.waist, m.hips, m.thigh, m.biceps, m.photo, m.created_at, m.height, m.neck, m.bf_measured].map(v => v === undefined ? null : v)
+                    sql: `INSERT INTO measurements (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
+                    bind: cols.map(col => measurementValue(col, m[col]))
                 });
             });
 

@@ -581,3 +581,110 @@
     overflow-y: auto;
     overscroll-behavior: contain;
 }
+
+/* ---------- Sylwetka: karta „Skład ciała” ---------- */
+#analytics-content .an-sklad {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin-bottom: 16px;
+    padding: 16px;
+}
+
+#analytics-content .an-sklad-gora {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+#analytics-content .an-sklad-gora .an-h {
+    margin: 0;
+}
+
+#analytics-content .an-sklad-waga {
+    width: auto;
+    max-width: 100%;
+    min-height: var(--ukis-touch);
+}
+
+#analytics-content .an-sklad-metryki {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#analytics-content .an-sklad-wartosc {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0;
+}
+
+#analytics-content .an-sklad-wartosc .z-big {
+    font-size: 40px;
+}
+
+#analytics-content .an-sklad-data {
+    margin: -8px 0 0;
+    font-size: 13px;
+}
+
+#analytics-content .an-sklad .an-odczyt {
+    margin: -6px 0 0;
+}
+
+#analytics-content .an-punkt-ost {
+    fill: var(--ukis-light);
+    stroke: var(--ukis-color-accent);
+    stroke-width: 3;
+}
+
+#analytics-content .an-sklad-drugi {
+    margin: 0;
+    font-size: 14px;
+}
+
+#analytics-content .an-sklad-kafle {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#analytics-content .an-sklad-kafel {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--ukis-divider);
+    border-radius: var(--ukis-radius-sm);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#analytics-content .an-sklad-liczba {
+    font-size: 20px;
+}
+
+#analytics-content .an-sklad-nota {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--ukis-divider);
+    border-radius: var(--ukis-radius-sm);
+}
+
+#analytics-content .an-sklad-nota svg {
+    flex: none;
+}
+
+#analytics-content .an-sklad-nota p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+

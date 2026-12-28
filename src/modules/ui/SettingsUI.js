@@ -1,6 +1,6 @@
 // wyglad: zar
 import { kodAi, zapiszKodAi } from '../ai/aiWylaczone.js';
-import { hasAiConsent, hasOldAiConsent, withdrawAiConsent } from '../ai/aiConsent.js';
+import { hasAiConsent, hasOldAiConsent, withdrawAiConsent, aiConsentRecord, AI_ZGODA_WERSJA_GEMMA } from '../ai/aiConsent.js';
 import { BEZPLATNIE_DO_ETYKIETA } from '../ai/aiBezplatne.js';
 import { sprawdzDostep, zapomnijDostep } from '../ai/porownanie.js';
 import { renderPorownanie } from './PorownanieUI.js';
@@ -322,9 +322,12 @@ export const SettingsUI = {
         const jest = hasAiConsent();
         const stara = hasOldAiConsent();
         opis.textContent = jest
-            ? 'Udzielona. Czat, analizy i rozpoznawanie posiłków mogą wysyłać dane do Cloudflare, gdzie działa model Gemma.'
+            ? 'Udzielona. Czat, analizy, rozpoznawanie posiłków i odczyt wyniku z wagi mogą wysyłać dane do Cloudflare, gdzie działa model Gemma.'
             : stara
-                ? 'Do odnowienia. Zmieniliśmy model AI i odbiorcę danych, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.'
+                // Od zgody na Gemmę model i odbiorca się nie zmieniły: doszła tylko nowa funkcja.
+                ? (aiConsentRecord().wersja >= AI_ZGODA_WERSJA_GEMMA
+                    ? 'Do odnowienia. Doszła nowa funkcja AI, odczyt wyniku z wagi, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.'
+                    : 'Do odnowienia. Zmieniliśmy model AI i odbiorcę danych, więc przy następnym użyciu AI aplikacja zapyta o zgodę jeszcze raz.')
                 : 'Brak. Przed pierwszym użyciem AI aplikacja zapyta o zgodę i bez niej nic nie wyśle.';
         if (wycofaj) wycofaj.hidden = !jest && !stara;
     },

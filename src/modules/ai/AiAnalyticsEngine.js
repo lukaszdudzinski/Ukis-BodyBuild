@@ -4,7 +4,8 @@ import { assertAiConsent } from './aiConsent.js';
 import { assertAiDostepne, wylaczoneZOdpowiedzi } from './aiWylaczone.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
 import { porownajWTle } from './porownanie.js';
-import { aiBodyContext } from '../body/bodyMetrics.js';
+import { aiBodyContext, sortNewestFirst } from '../body/bodyMetrics.js';
+import { zrodloSkladu } from '../body/skladCiala.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
@@ -211,6 +212,11 @@ export const AiAnalyticsEngine = {
             ...aiBodyContext(measurements, profil)
         };
 
+        // Zdanie o wadze składu ciała (UBB-62) tylko wtedy, gdy wysyłane pomiary (5 najnowszych, jak w aiBodyContext) mają skład.
+        const zdanieSkladu = sortNewestFirst(measurements).slice(0, 5).some(zrodloSkladu)
+            ? '\n   - W pomiarach są dane z wagi składu ciała: oceń zmianę mięśni i tłuszczu w kg (porównuj tylko pomiary z tej samej wagi) i pamiętaj o ograniczeniach bioimpedancji (nawodnienie, pora dnia).'
+            : '';
+
         // Ton Edwarda (zlecenie 53, 2026-12-17): rzeczowo, uprzejmie, z empatią i wiarą w podopiecznego; bez emoji.
         // Zasady tonu dodaje też serwer (mode: "audit"). Sekcja „Proponowany plan treningowy” zostaje: czyta ją
         // AiAnalyticsUI.saveAsTemplate (linie z myślnikiem po nagłówku z „proponowany plan”).
@@ -236,7 +242,7 @@ Twoja analiza w formacie Markdown musi obejmować kolejno wszystkie poniższe pu
 5. **Pomiary ciała w czasie (trend)**:
    - Przeanalizuj sekcję "pomiary_historia" (ostatnie 5 wpisów, od najstarszego do najnowszego).
    - Uwzględnij sekcję "profil_ciala" (płeć, wiek, szacunkowy BF%, FFMI, WHR) przy ocenie sylwetki, kalorii i białka.
-   - Przy budowie masy: czy waga i obwody rosną? Przy redukcji: czy waga i obwody spadają? Wskaż konkretne kroki i zwróć uwagę na wahania.
+   - Przy budowie masy: czy waga i obwody rosną? Przy redukcji: czy waga i obwody spadają? Wskaż konkretne kroki i zwróć uwagę na wahania.${zdanieSkladu}
 6. **Kierunek długoterminowy**: Porównaj obecny okres z poprzednimi analizami. Czy zmiany idą we właściwą stronę?
 7. **Podsumowanie i proponowany plan treningowy**:
    - Podsumuj najważniejsze wnioski.

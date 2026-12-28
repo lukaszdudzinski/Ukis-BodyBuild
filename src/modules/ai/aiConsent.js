@@ -10,21 +10,38 @@ export const AI_ZGODA_KEY = 'ukis.bodybuild.ai.zgoda';
 // 2: czat wysyła też podsumowanie danych z aplikacji (zlecenie 53).
 // 3: Analizy AI wysyłają też cel kalorii i makro; wprost: bez nazwiska i danych kontaktowych (właściciel 2026-12-22).
 // 4: Gemma na serwerach Cloudflare zamiast Google Gemini, czyli inny odbiorca danych (właściciel 2026-12-25, UBB-81).
-export const AI_ZGODA_WERSJA = 4;
+// 5: odczyt wyniku z wagi składu ciała w Pomiarach: wychodzi też wycinek zdjęcia wyniku (27.12.2026, UBB-62).
+export const AI_ZGODA_WERSJA = 5;
 export const AI_DOPISEK = 'To sugestia sztucznej inteligencji (model Gemma), a nie zalecenie lekarza ani dietetyka. Może zawierać błędy.';
 export const AI_ZGODA_TYTUL = 'Funkcje AI';
 // Kto zgodził się na starszy opis (Google Gemini), dostaje w tym samym oknie jednorazową informację o zmianie modelu.
 export const AI_ZGODA_TYTUL_ZMIANA = 'Zmieniliśmy model AI';
-const WSTEP = 'Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają z modelu sztucznej inteligencji Gemma, który działa na serwerach Cloudflare.';
+// Kto zgodził się już na Gemmę (od wersji 4), dla tego model się nie zmienił: doszła tylko nowa funkcja.
+export const AI_ZGODA_TYTUL_FUNKCJA = 'Nowa funkcja AI';
+export const AI_ZGODA_WERSJA_GEMMA = 4;
+const WSTEP = 'Czat z Edwardem, Analizy AI, rozpoznawanie posiłków i odczyt wyniku z wagi składu ciała korzystają z modelu sztucznej inteligencji Gemma, który działa na serwerach Cloudflare.';
 const WSTEP_ZMIANA = 'Czat z Edwardem, Analizy AI i rozpoznawanie posiłków korzystają teraz z modelu Gemma, który działa na serwerach Cloudflare. '
-    + 'Wcześniej był to Google Gemini. Dane do analizy wysyłamy teraz do Cloudflare zamiast do Google, dlatego prosimy o zgodę jeszcze raz.';
-export const aiZgodaTresc = (zmiana = false) => [
-    zmiana ? WSTEP_ZMIANA : WSTEP,
+    + 'Wcześniej był to Google Gemini. Dane do analizy wysyłamy teraz do Cloudflare zamiast do Google, dlatego prosimy o zgodę jeszcze raz. '
+    + 'Doszedł też odczyt wyniku z wagi składu ciała w Pomiarach.';
+const WSTEP_FUNKCJA = 'W Pomiarach możesz teraz wczytać wynik z wagi składu ciała ze zdjęcia. Odczytuje go model sztucznej inteligencji Gemma na serwerach Cloudflare, '
+    + 'ten sam, z którego korzystają czat z Edwardem, Analizy AI i rozpoznawanie posiłków. Aplikacja będzie wysyłać nowy rodzaj danych, dlatego prosimy o zgodę jeszcze raz.';
+
+// Tytuł i wstęp zależą od tego, na który opis użytkownik zgodził się wcześniej (null: nie było zgody).
+const naglowekOkna = (poprzednia) => {
+    if (poprzednia === null) return { tytul: AI_ZGODA_TYTUL, wstep: WSTEP };
+    return poprzednia < AI_ZGODA_WERSJA_GEMMA
+        ? { tytul: AI_ZGODA_TYTUL_ZMIANA, wstep: WSTEP_ZMIANA }
+        : { tytul: AI_ZGODA_TYTUL_FUNKCJA, wstep: WSTEP_FUNKCJA };
+};
+
+export const aiZgodaTresc = (poprzednia = null) => [
+    naglowekOkna(poprzednia).wstep,
     'Odpowiedzi AI traktuj jako sugestię. Mogą zawierać błędy i nie zastępują lekarza ani dietetyka. '
     + 'Przy posiłkach podawaj gramaturę, np. „150\u00a0g ryżu, 120\u00a0g kurczaka”. Wtedy wyliczenia i analiza diety będą dokładniejsze.',
     'Aby przygotować odpowiedź, aplikacja wysyła do Cloudflare:',
     '• w czacie: Twoje pytanie i podsumowanie danych z aplikacji (treningi, pomiary, dieta, cel, staż, początek ostatniej Analizy AI, a także płeć i wiek, jeśli je podasz),\n'
     + '• w Analizach AI: podsumowanie treningów, pomiarów, diety, celów kalorii i makro, snu, stażu i nazw Twoich planów treningowych razem z wiekiem i płcią,\n'
+    + '• w Pomiarach: wycinek zdjęcia wyniku z wagi składu ciała, który sam zaznaczysz (całe zdjęcie zostaje w telefonie),\n'
     + '• w Diecie: zdjęcie i opis posiłku.',
     'Aplikacja nie wysyła imienia, nazwiska, nicku, adresu, telefonu ani e-maila, a także zdjęć sylwetki i danych ze Strefy trenera. '
     + 'Nie wpisuj takich danych w pytaniach, opisach posiłków ani nazwach planów.',
@@ -80,7 +97,7 @@ export function withdrawAiConsent(storage = localStorage) {
 export function askAiConsent() {
     return new Promise((resolve) => {
         const poprzedni = document.activeElement;
-        const zmiana = hasOldAiConsent();
+        const poprzednia = hasOldAiConsent() ? aiConsentRecord().wersja : null;
         const scrim = document.createElement('div');
         scrim.className = 'z-dialog-scrim';
         scrim.id = 'ai-zgoda';
@@ -93,11 +110,11 @@ export function askAiConsent() {
         const tytul = document.createElement('h2');
         tytul.id = 'ai-zgoda-tytul';
         tytul.className = 'z-hd';
-        tytul.textContent = zmiana ? AI_ZGODA_TYTUL_ZMIANA : AI_ZGODA_TYTUL;
+        tytul.textContent = naglowekOkna(poprzednia).tytul;
         const opis = document.createElement('p');
         opis.id = 'ai-zgoda-opis';
         opis.className = 'z-sub';
-        opis.textContent = aiZgodaTresc(zmiana);
+        opis.textContent = aiZgodaTresc(poprzednia);
         const polityka = document.createElement('p');
         polityka.className = 'z-sub ai-zgoda-polityka';
         const link = document.createElement('a');

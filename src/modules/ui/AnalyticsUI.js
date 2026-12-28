@@ -3,6 +3,7 @@ import { DatabaseManager } from '../db/DatabaseManager.js';
 import { ShareUtils } from '../../utils/ShareUtils.js';
 import { readBodyProfile } from '../diet/kcalGoal.js';
 import { bodySummary, bfCategory, bfPyramid, bfAgeGroup, whrCategory, whrPyramid, formatWhr, ffmiCategory, ffmiPyramid, changeTone, normalizeCircumferenceCm } from '../body/bodyMetrics.js';
+import { SKLAD_POLA, zrodlaSkladu, seriaSkladu, zmianaSkladu, normaTrzewny, normaWody } from '../body/skladCiala.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
 import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
@@ -19,6 +20,34 @@ const TONAZ_OKRESY = [
 ];
 
 const ONE_RM_HINT = 'To szacunek (wzór Epleya), liczony tylko z serii do 10 powtórzeń. Przy dłuższych seriach wzór zawyża wynik, więc takich serii nie liczymy. Dotknij „Czym jest 1RM?”, żeby przeczytać więcej.';
+
+// Karta „Skład ciała”: wskaźniki do przełączania (pole wpisu, przycisk, opis przy dużej liczbie, nazwa wykresu).
+const SKLAD_METRYKI = [
+    { id: 'muscle_kg', przycisk: 'Mięśnie', opis: 'kg masy mięśniowej', nazwa: 'Masa mięśniowa', jedn: ' kg' },
+    { id: 'fat_kg', przycisk: 'Tłuszcz kg', opis: 'kg tkanki tłuszczowej', nazwa: 'Tkanka tłuszczowa', jedn: ' kg' },
+    { id: 'water_pct', przycisk: 'Woda %', opis: '% wody w organizmie', nazwa: 'Woda', jedn: '%' },
+    { id: 'visceral', przycisk: 'Trzewny', opis: 'poziom tłuszczu trzewnego', nazwa: 'Tłuszcz trzewny', jedn: '' },
+    { id: 'bmr_kcal', przycisk: 'BMR', opis: 'kcal przemiany materii (BMR)', nazwa: 'Przemiana materii (BMR)', jedn: ' kcal' }
+];
+// Nazwy wag: w wyborze, w zdaniu „pokazujemy” i w zdaniu o tym, czego nie mieszamy.
+const WAGI = {
+    tanita: { nazwa: 'Tanita', pomiary: 'z wagi Tanita', inne: 'z wagi Tanita' },
+    '4fizjo': { nazwa: '4FIZJO', pomiary: 'z wagi 4FIZJO', inne: 'z 4FIZJO' },
+    recznie: { nazwa: 'ręcznie', pomiary: 'wpisane ręcznie', inne: 'wpisanych ręcznie' }
+};
+// Liczba składu: miejsca po przecinku jak w polu formularza, przecinek dziesiętny.
+const rok = (d) => new Date(d).getFullYear();
+const liczbaSkladu = (id, v) => v.toFixed(SKLAD_POLA.find(p => p.id === id).dec).replace('.', ',');
+const krotkaData = (d, zRokiem = false) => new Date(d).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short', ...(zRokiem ? { year: 'numeric' } : {}) });
+// Cel diety decyduje o kolorze zmian (changeTone).
+const czytajCelDiety = () => {
+    try { return localStorage.getItem('dietGoal'); } catch (e) { return null; /* bez pamięci: cel nieznany */ }
+};
+const TON = {
+    good: { klasa: 'an-dobrze', opis: 'korzystna', slowo: 'korzystnie' },
+    bad: { klasa: 'an-zle', opis: 'niekorzystna', slowo: 'niekorzystnie' },
+    neutral: { klasa: 'an-neutralnie', opis: 'neutralna', slowo: '' }
+};
 
 // Encje HTML dla nazw treningów i ćwiczeń wstawianych do szablonów (mogą pochodzić z importu).
 const esc = (s) => String(s ?? '')
@@ -83,8 +112,8 @@ export const AnalyticsUI = {
         
         // Odczyt punktu wykresu BF% (dotyk, klik, fokus): jedna para obsług na kontenerze, zastępowana przy każdym renderze.
         const pokazBf = (e) => {
-            const g = e.target.closest && e.target.closest('.an-bf-wykres .an-pkt');
-            const odczyt = g && g.closest('.an-bf-wykres').querySelector('.an-odczyt');
+            const g = e.target.closest && e.target.closest('.an-bf-wykres .an-pkt, .an-sklad .an-pkt');
+            const odczyt = g && g.closest('.an-bf-wykres, .an-sklad').querySelector('.an-odczyt');
             if (odczyt) odczyt.textContent = g.dataset.opis;
         };
         ['click', 'focusin'].forEach(typ => {
@@ -399,11 +428,22 @@ export const AnalyticsUI = {
             <button type="button" class="an-info" aria-label="Objaśnienie: ${etykieta}" onclick="window.AnalyticsUI.showInfoModal('${klucz}', ${infoArg}, this)">${ikona('info', 16)}</button>
         </div>`,
 
-    // Wykres BF% w czasie (linia SVG; kolory z klas z-chart-* i tokenów). Punkt: dotyk, klik albo fokus pokazuje odczyt.
+    // Wykres BF% w czasie.
     _wykresBf: (punkty) => {
         const n = punkty.length;
+        return AnalyticsUI._wykresLinia({
+            id: 'an-pole-bf',
+            opis: `Wykres BF%: ${n} pomiarów, od ${punkty[0].bf.toFixed(1)}% do ${punkty[n - 1].bf.toFixed(1)}%.`,
+            punkty: punkty.map(p => ({ date: p.date, value: p.bf, opis: `${krotkaData(p.date)}: BF ${p.bf.toFixed(1)}%`, etykieta: p.bf.toFixed(1) }))
+        });
+    },
+
+    // Linia w czasie (SVG; kolory z klas z-chart-* i tokenów). Punkt: dotyk, klik albo fokus pokazuje odczyt.
+    // Punkt z `etykieta` ma liczbę nad sobą; `wyroznijOstatni` powiększa ostatni punkt.
+    _wykresLinia: ({ id, punkty, opis, wyroznijOstatni = false }) => {
+        const n = punkty.length;
         const W = 300, H = 170, M = 22, GORA = 26, DOL = H - 40;
-        const wart = punkty.map(p => p.bf);
+        const wart = punkty.map(p => p.value);
         const min = Math.min(...wart), max = Math.max(...wart);
         const luz = (max - min) * 0.2 || max * 0.1 || 1;
         const lo = min - luz, hi = max + luz;
@@ -412,33 +452,146 @@ export const AnalyticsUI = {
         const pts = punkty.map((p, i) => ({
             ...p,
             x: M + i * krok,
-            y: DOL - ((p.bf - lo) / (hi - lo)) * (DOL - GORA),
-            opis: `${new Date(p.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' })}: BF ${p.bf.toFixed(1)}%`
+            y: DOL - ((p.value - lo) / (hi - lo)) * (DOL - GORA)
         }));
         const linia = pts.map((p, i) => `${i ? 'L' : 'M'}${fmt(p.x)} ${fmt(p.y)}`).join(' ');
         const pole = `${linia} L${fmt(pts[n - 1].x)} ${DOL} L${fmt(pts[0].x)} ${DOL} Z`;
         const coWart = n > 8 ? 2 : 1;
         const coData = Math.max(1, Math.ceil(44 / krok));
-        const opis = `Wykres BF%: ${n} pomiarów, od ${wart[0].toFixed(1)}% do ${wart[n - 1].toFixed(1)}%.`;
         return `
             <svg class="z-chart an-linia" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opis)}" focusable="false">
                 <defs>
-                    <linearGradient id="an-pole-bf" class="z-chart-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient>
+                    <linearGradient id="${id}" class="z-chart-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0"/><stop offset="1"/></linearGradient>
                 </defs>
                 <line class="an-os" x1="${M - 8}" x2="${W - M + 8}" y1="${DOL}" y2="${DOL}"/>
-                <path d="${pole}" fill="url(#an-pole-bf)" stroke="none"/>
+                <path d="${pole}" fill="url(#${id})" stroke="none"/>
                 <path class="z-chart-line" d="${linia}"/>
                 ${pts.map((p, i) => `
                     <g class="an-pkt" tabindex="0" role="img" aria-label="${esc(p.opis)}" data-opis="${esc(p.opis)}">
                         <title>${esc(p.opis)}</title>
                         <circle class="an-trafienie" cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="14"/>
-                        <circle class="an-punkt" cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="3.5"/>
+                        <circle class="an-punkt${wyroznijOstatni && i === n - 1 ? ' an-punkt-ost' : ''}" cx="${fmt(p.x)}" cy="${fmt(p.y)}" r="${wyroznijOstatni && i === n - 1 ? 5 : 3.5}"/>
                     </g>
-                    ${(n - 1 - i) % coWart === 0 ? `<text class="an-wart" x="${fmt(p.x)}" y="${fmt(p.y - 9)}" text-anchor="middle">${p.bf.toFixed(1)}</text>` : ''}
-                    ${(n - 1 - i) % coData === 0 ? `<text class="z-chart-axis" x="${fmt(p.x)}" y="${H - 6}" text-anchor="middle">${esc(new Date(p.date).toLocaleDateString('pl-PL', { day: 'numeric', month: 'short' }))}</text>` : ''}
+                    ${p.etykieta && (n - 1 - i) % coWart === 0 ? `<text class="an-wart" x="${fmt(p.x)}" y="${fmt(p.y - 9)}" text-anchor="middle">${p.etykieta}</text>` : ''}
+                    ${(n - 1 - i) % coData === 0 ? `<text class="z-chart-axis" x="${fmt(p.x)}" y="${H - 6}" text-anchor="middle">${esc(krotkaData(p.date))}</text>` : ''}
                 `).join('')}
             </svg>
             <p class="an-odczyt" aria-live="polite">${esc(pts[n - 1].opis)}</p>`;
+    },
+
+    // Karta „Skład ciała”: pomiary jednej wagi naraz (każda liczy inaczej, więc ich nie łączymy).
+    // Bez danych do pokazania: pusty tekst. Wybór wagi i wskaźnika trzymamy do następnego rysowania zakładki.
+    _kartaSkladu: (measurements) => {
+        AnalyticsUI._sklad = { measurements, zrodlo: null, metryka: null };
+        const tresc = AnalyticsUI._trescSkladu();
+        return tresc ? `<div class="z-card an-sklad">${tresc}</div>` : '';
+    },
+
+    _trescSkladu: () => {
+        const stan = AnalyticsUI._sklad;
+        const { measurements } = stan;
+        const zDanymi = (zrodlo) => SKLAD_METRYKI
+            .map(m => ({ ...m, seria: seriaSkladu(measurements, m.id, zrodlo) }))
+            .filter(m => m.seria.length);
+        const zrodla = zrodlaSkladu(measurements).filter(z => zDanymi(z).length);
+        if (!zrodla.length) return '';
+        const zrodlo = zrodla.includes(stan.zrodlo) ? stan.zrodlo : zrodla[0];
+        const metryki = zDanymi(zrodlo);
+        const m = metryki.find(x => x.id === stan.metryka) || metryki[0];
+        const seria = m.seria.slice(-12);
+        const n = seria.length;
+        const ostatnia = seria[n - 1];
+        const tekst = (v) => `${m.id === 'visceral' ? 'poziom ' : ''}${liczbaSkladu(m.id, v)}${m.jedn}`;
+
+        const waga = zrodla.length > 1
+            ? `<select class="z-in an-sklad-waga" aria-label="Waga, z której pochodzą pomiary" onchange="window.AnalyticsUI.setSklad('zrodlo', this.value)">
+                    ${zrodla.map(z => `<option value="${z}"${z === zrodlo ? ' selected' : ''}>Waga: ${WAGI[z].nazwa}</option>`).join('')}
+               </select>`
+            : `<span class="z-mut an-sklad-jedna">Waga: ${WAGI[zrodlo].nazwa}</span>`;
+
+        const wykres = n > 1
+            ? AnalyticsUI._wykresLinia({
+                id: 'an-pole-sklad',
+                opis: `${m.nazwa}: ${n} ${n < 5 ? 'pomiary' : 'pomiarów'}, od ${liczbaSkladu(m.id, seria[0].value)} do ${liczbaSkladu(m.id, ostatnia.value)}${m.jedn}.`,
+                punkty: seria.map(p => ({ ...p, opis: `${krotkaData(p.date)}: ${tekst(p.value)}` })),
+                wyroznijOstatni: true
+            })
+            : `<p class="z-sub an-sklad-drugi">Dodaj drugi pomiar${zrodlo === 'recznie' ? '' : ' z tej wagi'}, żeby zobaczyć wykres.</p>`;
+
+        const inne = zrodla.filter(z => z !== zrodlo).map(z => WAGI[z].inne).join(' ani ');
+        const nota = inne
+            ? `Pokazujemy tylko pomiary ${WAGI[zrodlo].pomiary}. Każda waga liczy inaczej, więc pomiarów ${inne} nie mieszamy.`
+            : `Pokazujemy pomiary ${WAGI[zrodlo].pomiary}. Każda waga liczy inaczej, więc porównuj wyniki z tej samej wagi.`;
+
+        return `
+            <div class="an-sklad-gora">
+                <h3 class="z-hd an-h an-h-karta">Skład ciała</h3>
+                ${waga}
+            </div>
+            <div class="an-sklad-metryki" role="group" aria-label="Co pokazać">
+                ${metryki.map(x => `<button type="button" class="z-chip${x.id === m.id ? ' z-on' : ''}" data-metryka="${x.id}" aria-pressed="${x.id === m.id}" onclick="window.AnalyticsUI.setSklad('metryka', '${x.id}')">${x.przycisk}</button>`).join('')}
+            </div>
+            <p class="an-sklad-wartosc"><span class="z-big">${liczbaSkladu(m.id, ostatnia.value)}</span> <span class="z-sub">${m.opis}</span></p>
+            <p class="z-mut an-sklad-data">Pomiar z ${krotkaData(ostatnia.date, rok(ostatnia.date) < new Date().getFullYear())}</p>
+            ${wykres}
+            ${AnalyticsUI._kafleSkladu(measurements, zrodlo)}
+            <div class="an-sklad-nota">${ikona('info', 18)}<p class="z-sub">${nota} Licz się z kierunkiem zmian, nie z pojedynczą liczbą.</p></div>`;
+    },
+
+    // Zmiany mięśni i tłuszczu od pierwszego pomiaru tej wagi oraz ostatni tłuszcz trzewny i woda z oceną słowem.
+    _kafleSkladu: (measurements, zrodlo) => {
+        const kafel = (nazwa, wartosc, ocena = '') => `
+            <div class="an-sklad-kafel">
+                <span class="z-mut">${nazwa}</span>
+                ${wartosc}
+                ${ocena ? `<span class="z-sub an-sklad-ocena">${ocena}</span>` : ''}
+            </div>`;
+        const zmiany = zmianaSkladu(measurements, zrodlo);
+        const cel = czytajCelDiety();
+        const teraz = seriaSkladu(measurements, 'muscle_kg', zrodlo).concat(seriaSkladu(measurements, 'fat_kg', zrodlo)).map(p => rok(p.date));
+        const kafelZmiany = (id, nazwa) => {
+            const z = zmiany[id];
+            if (!z) return '';
+            const ton = TON[changeTone(id, z.wartosc, cel)];
+            const liczba = z.wartosc === 0 ? 'bez zmian' : `${z.wartosc > 0 ? '+' : '−'}${liczbaSkladu(id, Math.abs(z.wartosc))} kg`;
+            // Rok w dacie tylko wtedy, gdy pierwszy pomiar jest z wcześniejszego roku niż najnowszy.
+            return kafel(`${nazwa} od ${krotkaData(z.od, rok(z.od) < Math.max(...teraz))}`,
+                `<strong class="an-sklad-liczba ${ton.klasa}" data-zmiana="${ton.opis}">${liczba}</strong>`, ton.slowo);
+        };
+        const ostatni = (id) => seriaSkladu(measurements, id, zrodlo).at(-1);
+        // Trzewny i woda pokazują ostatnią wartość: gdy jest starsza niż najnowszy pomiar tej wagi, mówimy z kiedy.
+        const najnowszy = SKLAD_POLA.map(p => ostatni(p.id)?.date).filter(Boolean)
+            .reduce((a, b) => (new Date(b) > new Date(a) ? b : a), 0);
+        const zKiedy = (nazwa, p) => (new Date(p.date) < new Date(najnowszy)
+            ? `${nazwa} z\u00a0${krotkaData(p.date, rok(p.date) < rok(najnowszy)).replaceAll(' ', '\u00a0')}`
+            : nazwa);
+
+        let kafle = kafelZmiany('muscle_kg', 'Mięśnie') + kafelZmiany('fat_kg', 'Tłuszcz');
+        const trzewny = ostatni('visceral');
+        if (trzewny) {
+            const ocena = { ok: 'prawidłowy (1–12)', wysoki: 'wysoki (13–59)' }[normaTrzewny(trzewny.value)];
+            kafle += kafel(zKiedy('Tłuszcz trzewny', trzewny), `<strong class="an-sklad-liczba">${liczbaSkladu('visceral', trzewny.value)}</strong>`, ocena);
+        }
+        const woda = ostatni('water_pct');
+        if (woda) {
+            const { sex } = readBodyProfile();
+            const zakres = sex === 'female' ? '45–60%' : '50–65%';
+            const norma = normaWody(woda.value, sex);
+            const ocena = norma
+                ? { nisko: 'poniżej normy', ok: 'w normie', wysoko: 'powyżej normy' }[norma] + ` (${zakres})`
+                : 'Ustaw płeć w Pomiarach ciała, żeby ocenić.';
+            kafle += kafel(zKiedy('Woda', woda), `<strong class="an-sklad-liczba">${liczbaSkladu('water_pct', woda.value)}%</strong>`, ocena);
+        }
+        return kafle ? `<div class="an-sklad-kafle">${kafle}</div>` : '';
+    },
+
+    // Wybór wagi ('zrodlo') albo wskaźnika ('metryka'): rysuje tylko kartę i oddaje fokus temu samemu elementowi.
+    setSklad: (klucz, wartosc) => {
+        const karta = document.querySelector('#analytics-content .an-sklad');
+        if (!karta || !AnalyticsUI._sklad) return;
+        AnalyticsUI._sklad[klucz] = wartosc;
+        karta.innerHTML = AnalyticsUI._trescSkladu();
+        karta.querySelector(klucz === 'zrodlo' ? 'select' : `[data-metryka="${wartosc}"]`)?.focus();
     },
 
     buildBodyTab: (trainings, measurements) => {
@@ -454,7 +607,6 @@ export const AnalyticsUI = {
 
         const sortedMeasurements = [...measurements].sort((a, b) => new Date(b.date) - new Date(a.date));
         const last = sortedMeasurements[0];
-        const first = sortedMeasurements[sortedMeasurements.length - 1];
         // Najnowsza wartość każdego pola osobno (wpis z samą wagą nie ukrywa BF% ani FFMI);
         // normy BF% wg płci i wieku (Gallagher 2000), WHR wg WHO.
         const { sex: gender, age } = readBodyProfile();
@@ -520,20 +672,15 @@ export const AnalyticsUI = {
         if (sortedMeasurements.length > 1) {
             const dict = { weight: 'Waga', chest: 'Klatka', waist: 'Talia', hips: 'Biodra', thigh: 'Udo', biceps: 'Biceps', neck: 'Szyja' };
             // Kolor zależy od celu diety (redukcja, masa); przy utrzymaniu i bez celu: neutralnie (changeTone).
-            let celDiety = null;
-            try { celDiety = localStorage.getItem('dietGoal'); } catch (e) { /* bez pamięci: cel nieznany */ }
-            const TON = {
-                good: { klasa: 'an-dobrze', opis: 'korzystna' },
-                bad: { klasa: 'an-zle', opis: 'niekorzystna' },
-                neutral: { klasa: 'an-neutralnie', opis: 'neutralna' }
-            };
+            const celDiety = czytajCelDiety();
             let diffs = '';
-            // Talia, biodra, szyja: oba wpisy w cm (dawne w mm przeliczone); błędna wartość → bez wiersza.
+            // Talia, biodra, szyja: w cm (dawne w mm przeliczone); błędna wartość się nie liczy.
             const wartosc = (m, key) => (['waist', 'hips', 'neck'].includes(key) ? normalizeCircumferenceCm(key, m[key]) : m[key]);
             for (const [key, label] of Object.entries(dict)) {
-                const a = wartosc(first, key), b = wartosc(last, key);
-                if (a && b) {
-                    const v = b - a;
+                // Każde pole osobno: pierwszy i ostatni wpis, który je ma (wpis z samą wagą z Tanity nie ukrywa obwodów).
+                const zWartoscia = sortedMeasurements.map(m => wartosc(m, key)).filter(Boolean); // od najnowszego
+                if (zWartoscia.length > 1) {
+                    const v = zWartoscia[0] - zWartoscia[zWartoscia.length - 1];
                     if (v !== 0) {
                         const sign = v > 0 ? '+' : '';
                         const ton = TON[changeTone(key, v, celDiety)];
@@ -544,7 +691,7 @@ export const AnalyticsUI = {
             if (diffs) trendsHtml += `<h3 class="z-hd an-h">Zmiany (od pierwszego wpisu)</h3><div class="z-card an-zmiany">${diffs}</div>`;
         }
 
-        return AnalyticsUI._kartaPomiarow(last.date) + alertBf + (wskazniki ? `<div class="an-wskazniki">${wskazniki}</div>` : '') + wykresBf + trendsHtml;
+        return AnalyticsUI._kartaPomiarow(last.date) + AnalyticsUI._kartaSkladu(measurements) + alertBf + (wskazniki ? `<div class="an-wskazniki">${wskazniki}</div>` : '') + wykresBf + trendsHtml;
     },
 
     buildRecoveryTab: (trainings) => {
