@@ -1,5 +1,14 @@
 [
   {
+    "version": "v2026.12.28.02",
+    "date": "2026-12-28",
+    "changes": [
+      "🏋️ Strefa trenera: nowy kreator siłowy czyta wywiad i układa cały plan klienta (FBW albo split) z seriami, przerwami i rozgrzewką. Każde ćwiczenie zamienisz jednym dotknięciem.",
+      "🤸 Strefa trenera: katalog mobility staw po stawie z opisem wykonania, a w trakcie treningu z klientem rozgrzewka do odhaczania.",
+      "📂 Strefa trenera: gotowy plan z pliku wczytasz teraz prosto do karty klienta. Otworzy się w edytorze, więc poprawisz go przed zapisem."
+    ]
+  },
+  {
     "version": "v2026.12.28.01",
     "date": "2026-12-28",
     "changes": [

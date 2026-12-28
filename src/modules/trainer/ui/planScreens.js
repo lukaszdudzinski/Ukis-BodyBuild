@@ -8,6 +8,7 @@ import {
     weekValues, weekHasKg, copyWeek, plannedSetsByGroup, planSettings, formatWeekLine,
 } from '../trainerPlan.js';
 import { planStartButton } from './sessionScreen.js';
+import { planImportButton } from './planImportButton.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 
@@ -85,7 +86,10 @@ function renderPlans(root, params, ctx) {
                 h('div', {},
                     h('h2', { class: 'hd' }, 'Plany'),
                     h('p', { class: 'sub' }, `${client.firstName || ''} ${client.lastName || ''}`.trim())),
-                h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('plan-edit', { clientId: client.id }) }, icon('plus'), 'Plan'))),
+                h('button', { type: 'button', class: 'btn', onclick: () => ctx.show('plan-edit', { clientId: client.id }) }, icon('plus'), 'Plan')),
+            h('div', { class: 'tz-row' },
+                h('button', { type: 'button', class: 'ghost', onclick: () => ctx.show('workout-sila', { clientId: client.id }) }, icon('clipboard-list'), 'Ułóż kreatorem'),
+                planImportButton(ctx, client))),
         sections.length ? sections : h('section', { class: 'card' },
             h('p', { class: 'sub tz-empty' }, 'Klient nie ma jeszcze planu. Dodaj pierwszy.'))));
 }
@@ -303,7 +307,9 @@ function renderPlan(root, params, ctx) {
     const header = h('section', { class: 'card tz-stack' },
         h('div', {},
             h('h2', { class: 'hd' }, plan.name),
-            plan.goal ? h('p', { class: 'sub' }, `Cel: ${goalLabel(plan.goal)}`) : null),
+            plan.goal ? h('p', { class: 'sub' }, `Cel: ${goalLabel(plan.goal)}`) : null,
+            // Cel własnymi słowami z kreatora: tylko dla trenera, nie trafia do pliku dla klienta.
+            plan.goalNote ? h('p', { class: 'mut tz-note tz-plan-goalnote' }, plan.goalNote) : null),
         h('p', { class: 'sub tz-iconline' }, icon('calendar'), h('span', {}, headerState(plan, today))),
         h('p', { class: 'mut' }, `${formatDateWords(plan.startDate)} – ${formatDateWords(planEndDate(plan))} · ${STATUS_TEXT[plan.status] || plan.status}`),
         // „Wyślij plan” (plik dla klienta, Task 10); „Rozpocznij” jest przy każdym treningu.

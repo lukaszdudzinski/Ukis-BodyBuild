@@ -1973,3 +1973,40 @@ body.tz-tylko:not(.tz-on) .tz-return {
     font-size: 13px;
     color: var(--tz-sub);
 }
+
+/* ---------- Kreator siłowy i mobility (UBB-100) ---------- */
+.tz .tz-wk-tile:disabled { opacity: 0.55; cursor: default; }
+
+.tz .tz-sila-more > summary,
+.tz .tz-sila-wo > summary,
+.tz .tz-sess-warm summary,
+.tz .tz-mob summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.tz .tz-sila-more > summary { justify-content: flex-start; font-weight: 600; }
+.tz .tz-sila-wo > summary .sub { text-align: right; }
+.tz .tz-sila-wo[open] > summary,
+.tz .tz-sila-more[open] > summary { margin-bottom: 8px; }
+.tz-view:has(.tz-wk-dots) .chip { min-width: 46px; justify-content: center; }
+.tz .tz-row[aria-label="Dni tygodnia"] { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 5px; }
+.tz .tz-row[aria-label="Dni tygodnia"] .chip { min-width: 44px; padding: 0; }
+.tz .tz-sila-dose { display: block; font-weight: 400; font-size: 14px; margin-top: 2px; }
+.tz .tz-sila-item + .tz-sila-item .tz-wk-exrow { border-top: 1px solid rgba(255, 255, 255, 0.1); }
+.tz .tz-sila-link + .tz-sila-item .tz-wk-exrow { border-top-style: dashed; }
+.tz .tz-sila-swap { padding: 4px 0 12px 30px; }
+.tz .tz-sila-warm { padding: 10px 12px; border-radius: 16px; background: var(--tz-inset-bg); border: 1px solid var(--tz-inset-line); }
+
+.tz .tz-mob { display: flex; align-items: flex-start; gap: 12px; }
+.tz .tz-mob > input { flex: none; width: 24px; height: 24px; margin: 10px 0; accent-color: var(--tz-acc); }
+.tz .tz-mob > details { flex: 1; min-width: 0; }
+.tz .tz-mob > details > p { padding-bottom: 10px; }
+.tz .tz-mob summary .mut { text-align: right; flex: none; max-width: 45%; }
+.tz .tz-mob-txt { display: flex; align-items: center; min-height: 44px; }
+.tz .tz-mob-joint { margin: 6px 0 0; font: 600 15px/1.35 'Inter', sans-serif; }
+.tz .tz-mob-joint .mut { font-weight: 400; }

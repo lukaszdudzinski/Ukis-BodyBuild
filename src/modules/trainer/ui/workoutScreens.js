@@ -160,8 +160,11 @@ function renderStart(root, params, ctx) {
         return [
             h('section', { class: 'card tz-stack' },
                 h('h2', { class: 'hd' }, 'Co trenujemy?'),
-                h('div', { class: 'tz-wk-tiles' }, Object.keys(KINDS).map((k) =>
-                    tile(kind === k, KIND_UI[k].icon, KINDS[k].label, KIND_UI[k].sub, () => { kind = k; redraw(); }))),
+                h('div', { class: 'tz-wk-tiles two' },
+                    // Siłowy (UBB-100) ma własną drogę: klient, dwa kroki i plan, bez bloków czasowych.
+                    tile(false, 'clipboard-list', 'Siłowy', 'FBW albo split, plan klienta', () => ctx.show('workout-sila', {})),
+                    Object.keys(KINDS).map((k) =>
+                        tile(kind === k, KIND_UI[k].icon, KINDS[k].label, KIND_UI[k].sub, () => { kind = k; redraw(); }))),
                 h('p', { class: 'tz-wk-hint' }, KIND_HINT[kind])),
             h('section', { class: 'card tz-stack' },
                 h('h2', { class: 'hd' }, 'Wygeneruj trening'),
@@ -176,6 +179,7 @@ function renderStart(root, params, ctx) {
                     S.savedId = null;
                     return startNewDraft(ctx);
                 })),
+            btn('ghost tz-wk-wide', 'Katalog mobility', () => ctx.show('workout-mobility', {}), 'activity'),
             saved.length ? h('section', { class: 'card tz-stack' },
                 h('h2', { class: 'hd' }, 'Zapisane treningi'),
                 h('div', { class: 'tz-wk-saved' }, saved.map((rec) => h('div', { class: 'tz-wk-saved-row' },

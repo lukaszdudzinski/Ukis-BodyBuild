@@ -17,6 +17,7 @@ import { registerSessionScreens } from './sessionScreen.js';
 import { registerZeszytScreens } from './zeszytScreen.js';
 import { registerProgressScreen } from './progressScreen.js';
 import { registerWorkoutScreens } from './workoutScreens.js';
+import { registerStrengthScreens } from './strengthScreens.js';
 import { registerBillingScreen } from './billingScreen.js';
 import { registerPaymentsScreen } from './paymentsScreen.js';
 import { registerPaymentsOverviewScreens } from './paymentsOverviewScreen.js';
@@ -629,6 +630,7 @@ export function init() {
     registerZeszytScreens(register);
     registerProgressScreen(register);
     registerWorkoutScreens(register);
+    registerStrengthScreens(register);
     registerBillingScreen(register);
     registerPaymentsScreen(register);
     registerPaymentsOverviewScreens(register);

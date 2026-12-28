@@ -4,7 +4,7 @@
 // obiektów z pliku (ochrona przed __proto__, constructor, prototype) i nie używa eval ani Function.
 // W pliku nie ma danych klienta: bez clientId, bez id planu, treningów i ćwiczeń, bez muscleGroup.
 
-import { weekValues, DAYS } from './trainerPlan.js';
+import { weekValues, setWeekValues, newPlan, newWorkout, newExercise, parseDate, toIso, DAYS } from './trainerPlan.js';
 import { GOALS } from './trainerModel.js';
 import { lastKey } from './trainerLastResults.js';
 
@@ -377,4 +377,61 @@ export function parsePlanFile(textIn) {
         if (e instanceof Broken) return { ok: false, error: 'USZKODZONY' };
         throw e;
     }
+}
+
+// ---------- Wczytanie pliku do karty klienta (trener, UBB-100) ----------
+
+// Odwrotność combinedWarmup: „Trening A: …\n\nTrening B: …” → tekst każdego treningu. Tekst bez etykiet dostaje każdy trening.
+function splitWarmup(warmup, names) {
+    const all = String(warmup || '');
+    const starts = names.map((n, i) => {
+        const label = `${n}: `;
+        if (all.startsWith(label)) return { i, at: 0, len: label.length };
+        const at = all.indexOf(`\n\n${label}`);
+        return at < 0 ? null : { i, at: at + 2, len: label.length };
+    }).filter(Boolean).sort((a, b) => a.at - b.at);
+    if (!starts.length) return names.map(() => all);
+    const out = names.map(() => '');
+    starts.forEach((s, k) => { out[s.i] = all.slice(s.at + s.len, starts[k + 1] ? starts[k + 1].at : undefined).trim(); });
+    return out;
+}
+
+// Plik z parsePlanFile → nowy plan klienta (bez zapisu). Tydzień taki sam jak poprzedni zostaje pusty (null), jak w edytorze,
+// więc późniejsza zmiana tygodnia przechodzi na następne. Start: data z pliku, jeśli to dzisiejszy albo przyszły poniedziałek.
+export function planFromFile(file, { client, settings = null, today = new Date() } = {}) {
+    const src = file.plan;
+    const plan = newPlan({ client, settings, today });
+    const iso = typeof today === 'string' ? today : toIso(today);
+    plan.name = src.name;
+    plan.goal = src.goal || plan.goal;
+    plan.weeks = src.weeks;
+    if (src.startDate && src.startDate >= iso && parseDate(src.startDate).getDay() === 1) plan.startDate = src.startDate;
+    if (src.intensity) plan.intensity = src.intensity;
+    if (src.advice) plan.advice = src.advice;
+    const warmups = src.warmup === undefined ? null : splitWarmup(src.warmup, src.workouts.map((w) => w.name));
+    plan.workouts = [];
+    src.workouts.forEach((w, wi) => {
+        const workout = newWorkout(plan);
+        workout.name = w.name;
+        workout.days = w.days || [];
+        if (warmups) workout.warmup = warmups[wi].slice(0, 2000);
+        workout.exercises = w.exercises.map((e, ei) => {
+            let ex = newExercise(plan, { name: e.name });
+            let prev = null;
+            e.weeks.forEach((wk, i) => {
+                const { rir, rpe, ...rest } = wk;
+                const values = { ...rest, setList: wk.setList || null, effort: (src.intensity === 'rpe' ? rpe : rir) ?? null };
+                const key = JSON.stringify(values);
+                if (key !== prev) ex = setWeekValues(ex, i, values);
+                prev = key;
+            });
+            ex.tempo = e.tempo || '';
+            ex.restSec = e.restSec ?? null;
+            ex.note = e.note || '';
+            ex.supersetWithNext = e.supersetWithNext && ei < w.exercises.length - 1;
+            return ex;
+        });
+        plan.workouts.push(workout);
+    });
+    return plan;
 }

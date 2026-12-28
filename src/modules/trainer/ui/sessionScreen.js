@@ -15,6 +15,7 @@ import {
 import { lastMapFromSessions, lastKey, formatLast } from '../trainerLastResults.js';
 import { formatCzas, jestCardioSesji } from '../../cardio/cardio.js';
 import { odbierzCzasyKlienta, porzucCzasySesji, sessionWithCardioTime } from '../trainerStoper.js';
+import { parseWarmup } from '../trainerMobility.js';
 import { sessionRoute, isZeszytSession, zeszytButton, saveOrKeep } from './zeszytScreen.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
@@ -46,6 +47,8 @@ function clockText(sec) {
 }
 
 const starting = new Map();
+// Odhaczona rozgrzewka: tylko w pamięci, na czas treningu (id sesji → numery wierszy). Nie trafia do rekordu sesji.
+const warmupDone = new Map();
 
 // Sesja w toku klienta otwiera się zamiast drugiej. Inaczej nowa sesja z treningu planu (tydzień przycięty
 // do mezocyklu, rozstrzygnięcie C4) albo pusta, zapisana od razu, żeby przetrwała zamknięcie aplikacji.
@@ -424,6 +427,7 @@ function renderSession(root, params, ctx) {
                 }, icon('link'), 'Superseria')));
     };
 
+    let warmFor; // trening, którego rozgrzewka jest narysowana (pojawia się też po wczytaniu treningu z planu)
     // Ćwiczenia w superserii są w jednej ramce; supersetWithNext ostatniego ćwiczenia nic nie łączy.
     const paint = () => {
         const focused = root.contains(document.activeElement) ? document.activeElement.dataset.key : undefined;
@@ -444,6 +448,7 @@ function renderSession(root, params, ctx) {
         if (focused) list.querySelector(`[data-key="${focused}"]`)?.focus();
         subtitle.textContent = subText();
         paintLoad();
+        if (session.workoutId !== warmFor) { warmFor = session.workoutId; paintWarmup(); }
     };
 
     // Sesja bez planu (np. pusta): karta wczytania treningu z aktywnego planu klienta; znika po wczytaniu.
@@ -470,6 +475,30 @@ function renderSession(root, params, ctx) {
                 }, w.name)))
                 : h('p', { class: 'mut' }, 'Plan nie ma jeszcze treningów.'));
         if (focused) [...loadBox.querySelectorAll('button')].find((b) => b.textContent === focused)?.focus();
+    };
+
+    // Rozgrzewka z treningu planu do odhaczania (UBB-100). Wiersz z katalogu mobility rozwija opis wykonania.
+    const warmBox = h('section', { class: 'card tz-stack tz-sess-warm' });
+    const paintWarmup = () => {
+        const plan = sessionPlan();
+        const workout = plan ? (plan.workouts || []).find((w) => w.id === session.workoutId) : null;
+        const lines = parseWarmup(workout && workout.warmup);
+        warmBox.hidden = !lines.length;
+        if (!lines.length) { warmBox.replaceChildren(); return; }
+        if (!warmupDone.has(session.id)) warmupDone.set(session.id, new Set());
+        const done = warmupDone.get(session.id);
+        const count = h('span', { class: 'mut' });
+        const showCount = () => { count.textContent = `${done.size} z ${lines.length}`; };
+        showCount();
+        const box = h('details', { open: done.size < lines.length },
+            h('summary', {}, h('span', { class: 'hd tz-set-hd' }, 'Rozgrzewka'), count),
+            lines.map((l, i) => h('div', { class: 'tz-mob' },
+                h('input', { type: 'checkbox', checked: done.has(i), 'aria-label': l.text, onchange: (e) => {
+                    if (e.target.checked) done.add(i); else done.delete(i);
+                    showCount();
+                } }),
+                l.how ? h('details', {}, h('summary', {}, l.text), h('p', { class: 'sub' }, l.how)) : h('span', { class: 'tz-mob-txt' }, l.text))));
+        warmBox.replaceChildren(box);
     };
 
     const addEx = h('button', { type: 'button', class: 'ghost' }, icon('plus'), 'Ćwiczenie');
@@ -591,6 +620,7 @@ function renderSession(root, params, ctx) {
     root.append(h('div', { class: 'tz-stack' },
         head,
         loadBox,
+        warmBox,
         list,
         h('div', { class: 'tz-row' }, addEx),
         h('section', { class: 'card tz-stack' },

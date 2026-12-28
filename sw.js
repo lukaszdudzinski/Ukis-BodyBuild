@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.28.01'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.28.02'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -81,6 +81,8 @@ const CORE_ASSETS = [
     './src/modules/trainer/trainerPlanImport.js',
     './src/modules/trainer/trainerAudio.js',
     './src/modules/trainer/trainerPhotos.js',
+    './src/modules/trainer/trainerMobility.js',
+    './src/modules/trainer/trainerStrength.js',
     './src/modules/trainer/trainerWorkout.js',
     './src/modules/trainer/trainerWorkoutRun.js',
     './src/modules/trainer/trainerWorkoutStore.js',
@@ -107,6 +109,7 @@ const CORE_ASSETS = [
     './src/modules/trainer/ui/sheet.js',
     './src/modules/trainer/ui/issueScreen.js',
     './src/modules/trainer/ui/exercisePicker.js',
+    './src/modules/trainer/ui/planImportButton.js',
     './src/modules/trainer/ui/planScreens.js',
     './src/modules/trainer/ui/planEditScreen.js',
     './src/modules/trainer/ui/planExportScreen.js',
@@ -114,6 +117,7 @@ const CORE_ASSETS = [
     './src/modules/trainer/ui/zeszytScreen.js',
     './src/modules/trainer/ui/chart.js',
     './src/modules/trainer/ui/progressScreen.js',
+    './src/modules/trainer/ui/strengthScreens.js',
     './src/modules/trainer/ui/workoutScreens.js',
     './src/modules/trainer/ui/TrainerUI.js',
     './src/modules/pomoc/PomocUI.js',
@@ -127,6 +131,7 @@ const CORE_ASSETS = [
     './src/modules/pomoc/rozdzialy/pomiary.js',
     './src/modules/pomoc/rozdzialy/profil.js',
     './src/modules/pomoc/rozdzialy/platnosci.js',
+    './src/modules/pomoc/rozdzialy/kreator-silowy.js',
     './styles/trainer.css',
     './styles/zar/tokens.css',
     './styles/zar/fonts.css',
