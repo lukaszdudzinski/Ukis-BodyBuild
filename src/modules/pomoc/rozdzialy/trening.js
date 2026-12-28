@@ -79,7 +79,7 @@ export default {
                 { typ: 'akapit', tekst: 'Przy sesji siłowej każde ćwiczenie to osobna karta z nazwą, przyciskami i seriami. Ćwiczenie cardio ma zamiast serii czas.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij **+ Dodaj ćwiczenie**. Pojawi się nowa karta.' },
-                    { tekst: 'Wpisz nazwę ćwiczenia albo dotknij **Katalog**. Katalog to pełny ekran z listą gotowych ćwiczeń.' },
+                    { tekst: 'Wpisz nazwę ćwiczenia albo dotknij **Katalog**. Katalog to pełny ekran z listą gotowych ćwiczeń. Przy rodzaju **Cardio** i **Zajęcia** otwiera się od razu na ich grupie.' },
                     { tekst: 'W katalogu wybierz partię ciała (np. **Klatka**, **Plecy**, **Barki**) albo wpisz nazwę w polu **Szukaj ćwiczenia…**. Wyniki szukania pokazują też partię ciała.', obraz: { plik: 'trening-06-katalog.webp', opis: 'Katalog ćwiczeń z wpisanym słowem wyciskanie, partiami ciała i listą wyników', podpis: 'Katalog ćwiczeń z wyszukiwaniem' } },
                     { tekst: 'Dotknij ćwiczenia z listy. Jego nazwa wpisze się na kartę.' }
                 ] },

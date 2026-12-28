@@ -144,14 +144,19 @@
     white-space: nowrap;
 }
 
-/* Cel białka: cienki pasek do punktu celu (.z-chart-progress); zjedzone w zakresie — kolor sukcesu. */
+/* Cel makro: cienki pasek do punktu celu (.z-chart-progress); w celu — kolor sukcesu, za dużo — kolor błędu. */
 #diet-dashboard .diet-makro-pasek {
     height: 4px;
     margin-top: 4px;
 }
 
-#diet-dashboard .diet-w-zakresie .z-chart-fill {
+#diet-dashboard .diet-w-zakresie .z-chart-fill,
+#diet-dashboard .diet-makro-pasek[data-stan="w-celu"] .z-chart-fill {
     background: var(--ukis-color-success);
+}
+
+#diet-dashboard .diet-makro-pasek[data-stan="za-duzo"] .z-chart-fill {
+    background: var(--ukis-color-danger);
 }
 
 #diet-dashboard .diet-makro-min {

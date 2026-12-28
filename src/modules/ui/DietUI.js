@@ -96,14 +96,14 @@ export const DietUI = {
     // (#diet-config-btn) stoi w index.html. Okno celu kcal (#diet-tdee-modal) bindEvents przenosi do <body>.
     renderUI: (container) => {
         const tresc = container.querySelector('#diet-content') || container;
-        // Wiersz makro: zjedzone gramy i cel (#diet-…-cel, wypełnia renderMakro). Białko ma pasek do punktu celu,
-        // tłuszcz linijkę „min. X g”.
+        // Wiersz makro: zjedzone gramy i cel (#diet-…-cel, wypełnia renderMakro). Każde makro ma pasek do
+        // punktu celu, tłuszcz też linijkę „min. X g”.
         const makro = (klucz, nazwa, dodatek = '') => `
                     <div class="diet-makro" id="diet-makro-${klucz}">
-                        <div class="diet-makro-opis"><span class="diet-makro-nazwa">${nazwa}</span><span class="diet-makro-wartosc z-mut"><span id="diet-${klucz}-display">0</span><span id="diet-${klucz}-cel"> g</span></span></div>${dodatek}
+                        <div class="diet-makro-opis"><span class="diet-makro-nazwa">${nazwa}</span><span class="diet-makro-wartosc z-mut"><span id="diet-${klucz}-display">0</span><span id="diet-${klucz}-cel"> g</span></span></div>
+                        <div id="diet-${klucz}-pasek" class="z-chart-progress diet-makro-pasek" role="img" hidden><div class="z-chart-fill"></div></div>${dodatek}
                         <div id="diet-${klucz}-zostalo" class="z-mut diet-zostalo" hidden></div>
                     </div>`;
-        const pasekBialka = '<div id="diet-protein-pasek" class="z-chart-progress diet-makro-pasek" role="img" hidden><div class="z-chart-fill"></div></div>';
         const minTluszczu = '<div id="diet-fat-min" class="z-mut diet-makro-min" hidden></div>';
         tresc.innerHTML = `
             <div class="diet">
@@ -117,7 +117,7 @@ export const DietUI = {
                             <div id="diet-kcal-zostalo" class="z-mut diet-zostalo" hidden></div>
                         </div>
                     </div>
-                    <div class="diet-makra">${makro('protein', 'Białko', pasekBialka)}${makro('carbs', 'Węgle')}${makro('fat', 'Tłuszcze', minTluszczu)}
+                    <div class="diet-makra">${makro('protein', 'Białko')}${makro('carbs', 'Węgle')}${makro('fat', 'Tłuszcze', minTluszczu)}
                     </div>
                 </div>
                 <div id="diet-przekroczony" class="diet-przekroczony" hidden>${ikona('alert-triangle', 18)}<span></span></div>
@@ -630,18 +630,27 @@ export const DietUI = {
         });
         ustaw('diet-fat-min', cele ? `min. ${cele.fat.floor} g` : '');
 
-        // Pasek białka do punktu celu; w zakresie (po zaokrągleniu, jak widać na ekranie) — kolor sukcesu.
-        const pasek = document.getElementById('diet-protein-pasek');
+        // Pasek każdego makro do punktu celu. Kolory jak w napisach pod paskami: w celu — sukces, za dużo —
+        // błąd. Białko nie ma „za dużo”, więc powyżej widełek pasek zostaje w kolorze sukcesu.
         const wZakresie = !!cele && zjedzone.protein >= cele.protein.low && zjedzone.protein <= cele.protein.high;
         document.getElementById('diet-makro-protein')?.classList.toggle('diet-w-zakresie', wZakresie);
-        if (pasek) {
-            pasek.hidden = !cele;
-            if (cele) {
-                // Do punktu po ewentualnym obcięciu (nie P_mid): to plan, z którego sumują się kalorie (celowo).
-                pasek.querySelector('.z-chart-fill').style.width = procent(zjedzone.protein, cele.protein.target);
-                pasek.setAttribute('aria-label', `Białko: ${zjedzone.protein} z ${cele.protein.target} g${wZakresie ? ', w zakresie' : ''}`);
-            }
-        }
+        const stany = computeRemaining(cele, zjedzone, null);
+        const opisStanu = { 'w-celu': ', w celu', 'za-duzo': ', za dużo' };
+        // Białko do punktu po ewentualnym obcięciu (nie P_mid): to plan, z którego sumują się kalorie (celowo).
+        [
+            ['protein', 'Białko', cele?.protein.target, wZakresie ? ', w zakresie' : opisStanu[stany.protein?.stan] ?? ''],
+            ['carbs', 'Węgle', cele?.carbs, opisStanu[stany.carbs?.stan] ?? ''],
+            ['fat', 'Tłuszcze', cele?.fat.target, opisStanu[stany.fat?.stan] ?? '']
+        ].forEach(([klucz, nazwa, punkt, opis]) => {
+            const pasek = document.getElementById(`diet-${klucz}-pasek`);
+            if (!pasek) return;
+            const jestCel = Number.isFinite(punkt);
+            pasek.hidden = !jestCel;
+            pasek.dataset.stan = stany[klucz]?.stan ?? '';
+            if (!jestCel) return;
+            pasek.querySelector('.z-chart-fill').style.width = procent(zjedzone[klucz], punkt);
+            pasek.setAttribute('aria-label', `${nazwa}: ${zjedzone[klucz]} z ${punkt} g${opis}`);
+        });
 
         const dlaczego = document.getElementById('diet-makro-dlaczego');
         if (dlaczego) {

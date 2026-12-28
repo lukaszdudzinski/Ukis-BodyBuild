@@ -64,8 +64,9 @@ export default {
                 { typ: 'akapit', tekst: 'Po prawej stronie koła kalorii widzisz trzy wiersze makroskładników. Gdy masz zapisaną wagę w Pomiarach, obok zjedzonych gramów pojawiają się dzienne cele:' },
                 { typ: 'lista', punkty: [
                     '**Białko**: widełki w gramach (np. „125 / 125–155 g”) i pasek postępu. Gdy trafisz w zakres, pasek i liczby zmieniają kolor.',
-                    '**Węgle**: zjedzone gramy i orientacyjny cel („ok. X g”).',
-                    '**Tłuszcze**: zjedzone gramy, orientacyjny cel oraz linijka **min. X g** z bezpiecznym minimum.'
+                    '**Węgle**: zjedzone gramy, orientacyjny cel („ok. X g”) i pasek postępu.',
+                    '**Tłuszcze**: zjedzone gramy, orientacyjny cel, pasek postępu oraz linijka **min. X g** z bezpiecznym minimum.',
+                    'Pasek węgli i tłuszczów jest zielony, gdy trafisz w cel, a czerwony, gdy zjesz za dużo.'
                 ] },
                 zrzut('dieta-04-makro.webp', 'Karta podsumowania dnia z kaloriami, które zostały, brakującymi gramami makroskładników i podpowiedzią Dlaczego tyle', 'Makroskładniki i podpowiedź pod kołem'),
                 { typ: 'akapit', tekst: 'Pod kołem widzisz krótkie zdanie **Dlaczego tyle?**, które tłumaczy podział makro dla wybranego celu (redukcja, utrzymanie lub masa). Jeśli brakuje danych (np. wzrostu, obwodów albo świeżej wagi sprzed ponad 30 dni) lub cel kalorii jest bardzo niski, pod spodem pojawi się krótka uwaga albo podpowiedź.' }

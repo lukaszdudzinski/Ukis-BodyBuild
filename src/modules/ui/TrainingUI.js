@@ -510,7 +510,9 @@ export const TrainingUI = {
         okno.querySelector('.z-katalog-partie').innerHTML = partie
             .map((p) => `<button type="button" class="z-chip" data-partia="${esc(p)}" aria-pressed="false">${esc(p)}</button>`)
             .join('');
-        TrainingUI.selectCategory(partie[0], exerciseId);
+        // Cardio i Zajęcia mają w katalogu własną grupę, więc od niej zaczynamy (UBB-101).
+        const grupa = { cardio: 'Cardio', class: 'Zajęcia zorganizowane', classes: 'Zajęcia zorganizowane' }[TrainingUI.getExerciseById(exerciseId)?.type];
+        TrainingUI.selectCategory(partie.includes(grupa) ? grupa : partie[0], exerciseId);
         okno.hidden = false;
         document.body.classList.add('z-katalog-otwarty');
         okno.scrollTop = 0;

@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.28.01",
+    "date": "2026-12-28",
+    "changes": [
+      "📊 Dieta: paski postępu mają teraz także węgle i tłuszcze. W celu pasek jest zielony, a gdy zjesz za dużo, czerwony.",
+      "🏃 Trening: przy rodzaju Cardio i Zajęcia Katalog otwiera się od razu na pasujących ćwiczeniach."
+    ]
+  },
+  {
     "version": "v2026.12.27.03",
     "date": "2026-12-27",
     "changes": [
