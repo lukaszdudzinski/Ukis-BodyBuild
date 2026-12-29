@@ -1,5 +1,5 @@
 import { readBodyProfile, normalizeDietGoal } from '../diet/kcalGoal.js';
-import { celeDiety, splaszcz } from './edwardDane.js';
+import { celeDiety, splaszcz, opisSerii } from './edwardDane.js';
 import { assertAiConsent } from './aiConsent.js';
 import { assertAiDostepne, wylaczoneZOdpowiedzi } from './aiWylaczone.js';
 import { AI_LIMIT_WYCZERPANY, naglowkiAi, limitTelefonuZOdpowiedzi } from './aiBezplatne.js';
@@ -7,6 +7,7 @@ import { porownajWTle } from './porownanie.js';
 import { aiBodyContext, sortNewestFirst } from '../body/bodyMetrics.js';
 import { zrodloSkladu } from '../body/skladCiala.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
+import { isAssisted } from '../../data/exerciseTraits.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 // Zastrzeżenie pod raportem i w pliku TXT (uwaga właściciela 22.12.2026). Stały tekst aplikacji, nie zależy od AI.
@@ -29,10 +30,11 @@ export function cwiczeniaDoAnalizy(exercises) {
         return splaszcz([pozycja]).map((e) => {
             const serie = Array.isArray(e.sets) ? e.sets.filter(Boolean) : [];
             const minuty = Math.round((Number(e.cardioSeconds) || 0) / 60) || Number(e.duration_minutes) || 0;
+            const odciazenie = isAssisted(e.name); // kilogramy pomagają, więc AI dostaje opis jak Edward
             return {
                 nazwa: canonicalExerciseName(e.name) || 'Ćwiczenie', // dawna nazwa z katalogu jako nowa: jedno ćwiczenie w analizie
                 ...(superseria ? { superseria } : {}),
-                serie: serie.map(s => `${s.reps || 0} × ${s.weight || 0} kg`),
+                serie: serie.map(s => (odciazenie ? opisSerii({ reps: s.reps || 0, weight: Number(s.weight) || 0, odciazenie }) : `${s.reps || 0} × ${s.weight || 0} kg`)),
                 dropsety: serie.filter(s => s.type === 'dropset' || s.isDropset).length,
                 ...(minuty > 0 ? { czas_min: minuty } : {})
             };

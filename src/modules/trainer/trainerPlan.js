@@ -6,6 +6,7 @@ import { continuumForGoal } from './trainerQuestionnaire.js';
 import { goalLabel } from './trainerModel.js';
 import { parseNumber, formatNumber } from './trainerMeasurements.js';
 import { exerciseMuscleGroup } from '../../data/ExerciseCatalog.js';
+import { isCalves } from '../../data/exerciseTraits.js';
 
 // Kolejność tygodnia od poniedziałku; dow jak w Date.getDay().
 export const DAYS = [
@@ -27,6 +28,13 @@ export const MUSCLE_GROUPS = [
     { id: 'biceps', label: 'biceps' },
     { id: 'brzuch', label: 'brzuch' },
 ];
+
+// Grupy w liczniku serii na tydzień: łydki osobno od nóg (UBB-105). W danych ćwiczenia zostaje grupa „nogi”.
+export const COUNT_GROUPS = MUSCLE_GROUPS.flatMap((g) => (g.id === 'nogi' ? [g, { id: 'lydki', label: 'łydki' }] : [g]));
+export const countGroup = (ex) => (ex.muscleGroup === 'nogi' && isCalves(ex.name) ? 'lydki' : ex.muscleGroup);
+
+// Suma serii na grupę z pozycji { grupa: [{ sets }] }.
+export const sumSets = (items) => Object.fromEntries(Object.entries(items).map(([g, list]) => [g, list.reduce((n, it) => n + it.sets, 0)]));
 
 // Grupa z katalogu (wspólna mapa kategorii w ExerciseCatalog.js); ćwiczenia własne, Cardio i Zajęcia poza licznikiem serii.
 export function muscleGroupFor(exerciseName) {
@@ -57,6 +65,7 @@ export function planSettings(settings) {
         intensity: s.intensity === 'rpe' ? 'rpe' : 'rir',
         weeklySetsLimit: Number.isInteger(limit) && limit >= 1 && limit <= 40 ? limit : 10,
         sessionMinutes: SESSION_MINUTES.includes(s.sessionMinutes) ? s.sessionMinutes : 60,
+        workoutView: s.workoutView === 'lista' ? 'lista' : 'zeszyt', // „Widok karty treningu”: tak otwiera się trening z planu
     };
 }
 
@@ -318,19 +327,40 @@ export function copyWeek(plan, fromIdx, change = { type: 'none' }) {
 }
 
 // Serie robocze tygodnia na grupę (decyzja 12): serie × liczba dni treningu, co najmniej 1.
-export function plannedSetsByGroup(plan, weekIdx) {
+// plannedSetItems daje też pozycje, z których składa się liczba: { grupa: [{ workout, name, sets, times }] }.
+export function plannedSetItems(plan, weekIdx) {
     const out = {};
     eachExercise(plan, (ex, workout) => {
         if (!ex.muscleGroup) return;
         const sets = Number(weekValues(ex, weekIdx).sets) || 0;
         const times = Math.max((workout.days || []).length, 1);
-        out[ex.muscleGroup] = (out[ex.muscleGroup] || 0) + sets * times;
+        (out[countGroup(ex)] ??= []).push({ workout: workout.name, name: ex.name, sets: sets * times, times });
     });
     return out;
 }
 
+export const plannedSetsByGroup = (plan, weekIdx) => sumSets(plannedSetItems(plan, weekIdx));
+
 export function daysPerWeek(plan) {
     return (plan.workouts || []).reduce((sum, w) => sum + (w.days || []).length, 0);
+}
+
+// Rozgrzewka z pliku planu („Trening A: …\n\nTrening B: …”, combinedWarmup w trainerPlanFile.js) → tekst każdego treningu.
+// Tekst bez etykiet dostaje każdy trening.
+export function splitWarmup(warmup, names) {
+    const all = String(warmup || '');
+    let from = 0; // po kolei: dwa treningi o tej samej nazwie dostają każdy swój tekst
+    const starts = names.map((n, i) => {
+        const label = `${n}: `;
+        const at = from === 0 && all.startsWith(label) ? 0 : all.indexOf(`\n\n${label}`, from) + 2;
+        if (at === 1) return null;
+        from = at + label.length;
+        return { i, at, len: label.length };
+    }).filter(Boolean).sort((a, b) => a.at - b.at);
+    if (!starts.length) return names.map(() => all);
+    const out = names.map(() => '');
+    starts.forEach((s, k) => { out[s.i] = all.slice(s.at + s.len, starts[k + 1] ? starts[k + 1].at : undefined).trim(); });
+    return out;
 }
 
 // ---------- Pola: polski zapis ----------
@@ -504,6 +534,23 @@ export function plansOverlap(a, b) {
     const endB = planEndDate(b);
     if (!endA || !endB) return false;
     return String(a.startDate) <= endB && String(b.startDate) <= endA;
+}
+
+// Trening, który proponuje karta klienta: { workout, week, date } albo null (plan bez treningów). Kolejno: trening na dziś,
+// najbliższy dzień z treningiem, a bez stałych dni (date: null) następny po ostatnim zakończonym z tego planu.
+export function nextWorkout(plan, iso, sessions = []) {
+    const workouts = plan?.workouts || [];
+    if (!workouts.length) return null;
+    const from = parseDate(String(plan.startDate) > iso ? plan.startDate : iso);
+    for (let i = 0; i < 7 && from; i++) {
+        const date = toIso(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i));
+        const found = workoutForDate(plan, date);
+        if (found) return { ...found, date };
+    }
+    const done = sessions.filter((s) => s.planId === plan.id && s.status === 'zakonczona')
+        .sort((a, b) => String(b.startedAt || b.date).localeCompare(String(a.startedAt || a.date)))[0];
+    const at = done ? workouts.findIndex((w) => w.id === done.workoutId) : -1;
+    return { workout: workouts[(at + 1) % workouts.length], week: weekIndexFor(plan, iso) + 1, date: null };
 }
 
 // Aktywny = status „aktywny” i plan się nie skończył (rozstrzygnięcie C2). Najpierw plan, który trwa dziś,

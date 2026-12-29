@@ -9,9 +9,10 @@ import { plural } from '../trainerModel.js';
 import { addDays, mondayOf, planSettings, toIso } from '../trainerPlan.js';
 import { finishedSessions } from '../trainerSession.js';
 import {
-    bestSet, exerciseNames, workingWeightSeries, e1rmSeries, sessionsPerMonth, weeklySetsByGroup,
+    bestSet, exerciseNames, workingWeightSeries, e1rmSeries, sessionsPerMonth, weeklySetItems,
 } from '../trainerProgress.js';
 import { canonicalExerciseName } from '../../../data/ExerciseCatalog.js';
+import { isAssisted } from '../../../data/exerciseTraits.js';
 
 const fullName = (c) => `${c.firstName || ''} ${c.lastName || ''}`.trim();
 
@@ -80,7 +81,9 @@ function renderProgress(root, params, ctx) {
                 h('p', { class: 'mut' }, 'Brak odhaczonych serii.'));
             return;
         }
-        const mode = MODES.find((m) => m.id === state.mode);
+        // Maszyna z odciążeniem: jeden wykres, bo 1RM nie ma tu sensu, a spadek kilogramów to postęp.
+        const assisted = isAssisted(state.name);
+        const mode = assisted ? { ...MODES[0], label: 'Odciążenie' } : MODES.find((m) => m.id === state.mode);
         const select = h('select', { class: 'in', 'aria-label': 'Ćwiczenie', value: state.name, dataset: { key: 'exercise' },
             onchange: (e) => { state.name = e.target.value; keepFocus(exerciseBox, paintExercise); } },
         names.map((n) => h('option', { value: n }, n)));
@@ -93,7 +96,7 @@ function renderProgress(root, params, ctx) {
         const last = e1rm[e1rm.length - 1];
         exerciseBox.replaceChildren(
             h('label', { class: 'tz-field' }, h('span', { class: 'sub' }, 'Ćwiczenie'), select),
-            h('div', { class: 'tz-row', role: 'group', 'aria-label': 'Wykres' }, chips),
+            assisted ? h('p', { class: 'mut' }, 'Odciążenie na maszynie: im mniej kilogramów, tym lepiej.') : h('div', { class: 'tz-row', role: 'group', 'aria-label': 'Wykres' }, chips),
             lineChart({ label: mode.label, unit: 'kg' }, mode.series(sessions, state.name)),
             last ? h('p', { class: 'tz-stat' }, `Szacowane 1RM: ${formatNumber(last.value)} kg`) : null,
             last ? h('p', { class: 'mut' }, `z sesji ${formatDateWords(last.date)}`) : null);
@@ -118,7 +121,7 @@ function renderProgress(root, params, ctx) {
     const paintWeek = () => {
         const sunday = addDays(state.monday, 6);
         const step = (days) => { state.monday = addDays(state.monday, days); keepFocus(weekBox, paintWeek, { 'week-prev': 'week-next', 'week-next': 'week-prev' }); };
-        const counts = groupCountChips(weeklySetsByGroup(sessions, state.monday), weeklySetsLimit);
+        const counts = groupCountChips(ctx, weeklySetItems(sessions, state.monday), weeklySetsLimit, { planned: false });
         weekBox.replaceChildren(
             h('h3', { class: 'hd tz-set-hd' }, 'Serie robocze w tygodniu'),
             h('div', { class: 'tz-between' },

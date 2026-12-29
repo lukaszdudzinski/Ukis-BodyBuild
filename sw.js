@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.28.02'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.29.03'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -19,6 +19,7 @@ const CORE_ASSETS = [
     './polityka-prywatnosci.html',
     './regulamin.html',
     './img/logo.png',
+    './img/gym_background_bw.jpg',
     './img/landing/logo.webp',
     './img/landing/silownia.webp',
     './img/landing/lukasz.jpg',
@@ -30,7 +31,17 @@ const CORE_ASSETS = [
     './manifest.json',
     './src/main.js',
     './src/version_check.js',
-    './src/utils/ShareUtils.js',
+    './src/utils/dzien.js',
+    './src/modules/udostepnianie/arkusz.js',
+    './src/modules/udostepnianie/dane.js',
+    './src/modules/udostepnianie/obrazy.js',
+    './src/modules/udostepnianie/plotno.js',
+    './src/modules/udostepnianie/rysuj.js',
+    './src/modules/udostepnianie/szablony/index.js',
+    './src/modules/udostepnianie/szablony/kartka.js',
+    './src/modules/udostepnianie/szablony/plakat.js',
+    './src/modules/udostepnianie/szablony/podsumowanie.js',
+    './src/modules/udostepnianie/szablony/polaroid.js',
     './src/data/ExerciseCatalog.js',
     './src/data/movementPatterns.js',
     './src/data/exerciseTraits.js',
@@ -114,6 +125,8 @@ const CORE_ASSETS = [
     './src/modules/trainer/ui/planEditScreen.js',
     './src/modules/trainer/ui/planExportScreen.js',
     './src/modules/trainer/ui/sessionScreen.js',
+    './src/modules/trainer/ui/warmupCard.js',
+    './src/modules/trainer/ui/workoutPick.js',
     './src/modules/trainer/ui/zeszytScreen.js',
     './src/modules/trainer/ui/chart.js',
     './src/modules/trainer/ui/progressScreen.js',
@@ -162,6 +175,7 @@ const CORE_ASSETS = [
     './styles/zar/ekrany/komunikat.css',
     './styles/zar/ekrany/landing.css',
     './styles/zar/ekrany/platnosci.css',
+    './styles/zar/ekrany/udostepnianie.css',
     './libs/fonts/barlow-latin-500-normal.woff2',
     './libs/fonts/barlow-latin-ext-500-normal.woff2',
     './libs/fonts/barlow-latin-600-italic.woff2',
@@ -196,6 +210,8 @@ const CORE_ASSETS = [
     './src/modules/ui/BackupUI.js',
     './src/modules/ui/backupPolicy.js',
     './src/modules/gamification/AchievementsSystem.js',
+    './src/modules/gamification/medale.js',
+    './src/modules/gamification/odznakiModel.js',
     './src/modules/diet/DietAIEngine.js',
     './src/modules/diet/kcalGoal.js',
     './src/modules/diet/macroTargets.js',

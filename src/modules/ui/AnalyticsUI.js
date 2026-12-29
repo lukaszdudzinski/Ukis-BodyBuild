@@ -1,13 +1,15 @@
 // wyglad: zar
 import { DatabaseManager } from '../db/DatabaseManager.js';
-import { ShareUtils } from '../../utils/ShareUtils.js';
+import { daneRekordow } from '../udostepnianie/dane.js';
+import { otworzUdostepnianie } from '../udostepnianie/arkusz.js';
+import { localDateStr } from '../notebook/notebookModel.js';
 import { readBodyProfile } from '../diet/kcalGoal.js';
 import { bodySummary, bfCategory, bfPyramid, bfAgeGroup, whrCategory, whrPyramid, formatWhr, ffmiCategory, ffmiPyramid, changeTone, normalizeCircumferenceCm } from '../body/bodyMetrics.js';
 import { SKLAD_POLA, zrodlaSkladu, seriaSkladu, zmianaSkladu, normaTrzewny, normaWody } from '../body/skladCiala.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
-import { atlasMuscles, bodyweightFactor, estimateOneRm } from '../../data/exerciseTraits.js';
+import { atlasMuscles, bodyweightFactor, estimateOneRm, isAssisted, volumeKg } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
-import { czasSamegoCardio, formatCzas, minutyCardio, rozpiszSuperserie } from '../cardio/cardio.js';
+import { czasSamegoCardio, minutyCardio, rozpiszSuperserie } from '../cardio/cardio.js';
 
 // Okresy filtra tonażu: liczba ostatnich dni wraz z dzisiejszym (null = cała historia).
 const TONAZ_OKRESY = [
@@ -56,6 +58,26 @@ const esc = (s) => String(s ?? '')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+
+// Rekord każdego ćwiczenia: najcięższa seria do 10 powtórzeń i jej szacowany 1RM. Liczą się też serie z superserii.
+function rekordySilowe(trainings) {
+    const rekordy = {};
+    trainings.forEach(t => rozpiszSuperserie(t.exercises).forEach(ex => {
+        if (!ex.name) return;
+        const name = canonicalExerciseName(ex.name); // rekord dawnej nazwy z katalogu liczy się pod nową
+        if (!name || isAssisted(name)) return; // odciążenie to nie rekord siłowy
+        (ex.sets || []).forEach(s => {
+            const weight = Number(s.weight), reps = Number(s.reps);
+            const max1Rm = estimateOneRm(weight, reps); // tylko serie do 10 powtórzeń
+            if (max1Rm === null) return;
+            const dotad = rekordy[name];
+            if (!dotad || weight > dotad.actualWeight || (weight === dotad.actualWeight && reps > dotad.reps)) {
+                rekordy[name] = { name, actualWeight: weight, max1Rm, reps, date: t.date };
+            }
+        });
+    }));
+    return Object.values(rekordy);
+}
 
 export const AnalyticsUI = {
     init: () => {
@@ -164,7 +186,6 @@ export const AnalyticsUI = {
             return '<div class="z-card"><p class="z-sub an-pusto">Za mało danych treningowych do przeprowadzenia analizy.</p></div>';
         }
 
-        let totalVolume = 0;
         let totalWorkouts = trainings.length;
         let thisMonthWorkouts = [];
         let thisMonthVolume = 0;
@@ -181,9 +202,7 @@ export const AnalyticsUI = {
                 
                 if (ex.sets) {
                     ex.sets.forEach(set => {
-                        let weightForVolume = (set.weight !== undefined && set.weight !== null) ? Number(set.weight) : 0;
-                        if (bwFactor > 0) weightForVolume += (measurements.length > 0 ? (measurements[0].weight * bwFactor) : 0);
-                        
+                        const weightForVolume = volumeKg(ex.name, set.weight, measurements.length > 0 ? measurements[0].weight : 0);
                         const setTonnage = weightForVolume * (set.reps ? Number(set.reps) : 0);
                         vol += setTonnage;
                         if (bwFactor > 0) volBody += setTonnage;
@@ -207,7 +226,7 @@ export const AnalyticsUI = {
         
         let totalVolBody = 0, totalVolMachine = 0;
         workoutsWithVolume.forEach(w => {
-            totalVolume += w.volume; totalVolBody += w.volBody; totalVolMachine += w.volMachine;
+            totalVolBody += w.volBody; totalVolMachine += w.volMachine;
             if (w.calories > 0) totalCalories += w.calories;
         });
 
@@ -217,11 +236,6 @@ export const AnalyticsUI = {
         thisMonthWorkouts.forEach(w => thisMonthVolume += w.volume);
         // Tonaż w wybranym okresie (filtr pod kafelkami): dane trzymamy w pamięci, bez ponownego rysowania karty.
         AnalyticsUI.tonazTreningi = workoutsWithVolume.map(w => ({ iso: w.iso, volBody: w.volBody, volMachine: w.volMachine }));
-        // Dane do przycisku „Udostępnij progres” w zakładce Sylwetka.
-        AnalyticsUI.cachedProgress = { monthWorkouts: thisMonthWorkouts.length, monthVolume: Math.round(thisMonthVolume), totalVolume: Math.round(totalVolume),
-            // Miesiąc z samym cardio: łączny czas (null, gdy były też inne ćwiczenia).
-            monthCardioSec: czasSamegoCardio(thisMonthWorkouts.flatMap(w => w.exercises)) };
-
         const maxStrengthVol = Math.max(...workoutsWithVolume.filter(w => w.type === "strength" || w.volume > 0).map(wo => wo.volume), 1);
         const maxCardioCalories = Math.max(...workoutsWithVolume.filter(w => w.type === "cardio" || w.type === "classes" || w.volume === 0).map(wo => wo.calories), 1);
 
@@ -313,25 +327,7 @@ export const AnalyticsUI = {
         `;
 
         // Add 1RM Records
-        const exerciseMaxMap = {};
-        trainings.forEach(t => {
-            (t.exercises || []).forEach(ex => {
-                if (!ex.name) return;
-                const cleanName = canonicalExerciseName(ex.name); // rekord dawnej nazwy z katalogu liczy się pod nową
-                if (!cleanName) return;
-                (ex.sets || []).forEach(s => {
-                    const weight = Number(s.weight), reps = Number(s.reps);
-                    const estimated1Rm = estimateOneRm(weight, reps); // tylko serie do 10 powtórzeń
-                    if (estimated1Rm !== null) {
-                        if (!exerciseMaxMap[cleanName] || weight > exerciseMaxMap[cleanName].actualWeight || (weight === exerciseMaxMap[cleanName].actualWeight && reps > exerciseMaxMap[cleanName].reps)) {
-                            exerciseMaxMap[cleanName] = { name: cleanName, actualWeight: weight, max1Rm: estimated1Rm, reps: reps, date: t.date };
-                        }
-                    }
-                });
-            });
-        });
-
-        const recordsList = Object.values(exerciseMaxMap).sort((a,b) => b.max1Rm - a.max1Rm); // Sort by 1RM instead of just weight for better PR display
+        const recordsList = rekordySilowe(trainings).sort((a,b) => b.max1Rm - a.max1Rm); // Sort by 1RM instead of just weight for better PR display
 
         if (recordsList.length > 0) {
             html += `
@@ -353,10 +349,14 @@ export const AnalyticsUI = {
                 <button type="button" class="z-ghost an-udostepnij" onclick="window.AnalyticsUI.shareRecords()">${ikona('share', 18)} Udostępnij rekordy</button>
             `;
         }
+        // Podsumowanie okresu jest z treningów, więc nie zależy od rekordów ani pomiarów ciała.
+        html += `
+                <button type="button" class="z-ghost an-udostepnij" onclick="window.AnalyticsUI.shareProgress()">${ikona('share', 18)} Udostępnij podsumowanie</button>
+        `;
 
         // Add Progress Chart
         const uniqueExNames = new Set();
-        trainings.forEach(t => (t.exercises || []).forEach(ex => { if(ex.name && ex.name.trim()) uniqueExNames.add(canonicalExerciseName(ex.name)); }));
+        trainings.forEach(t => rozpiszSuperserie(t.exercises).forEach(ex => { if(ex.name && ex.name.trim()) uniqueExNames.add(canonicalExerciseName(ex.name)); }));
         const exListOptions = Array.from(uniqueExNames).sort();
         
         if (exListOptions.length > 0) {
@@ -659,13 +659,11 @@ export const AnalyticsUI = {
         let wykresBf = '';
         const punktyBf = hist.filter(h => h.s.bf !== null && h.s.bf !== undefined).map(h => ({ date: h.date, bf: h.s.bf })).slice(-12);
         if (punktyBf.length >= 2) {
-            const p = AnalyticsUI.cachedProgress;
             wykresBf = `
                 <h3 class="z-hd an-h">BF% w czasie</h3>
                 <div class="z-card an-bf-wykres">
                     ${AnalyticsUI._wykresBf(punktyBf)}
-                </div>
-                ${p ? `<button type="button" class="z-ghost an-udostepnij" onclick="window.AnalyticsUI.shareProgress(${Number(p.monthWorkouts)}, ${Number(p.monthVolume)}, ${Number(p.totalVolume)})">${ikona('share', 18)} Udostępnij progres</button>` : ''}`;
+                </div>`;
         }
 
         let trendsHtml = '';
@@ -709,7 +707,7 @@ export const AnalyticsUI = {
             core: { name: 'Brzuch', tired: false }
         };
 
-        recentTrainings.forEach(t => (t.exercises || []).forEach(ex => {
+        recentTrainings.forEach(t => rozpiszSuperserie(t.exercises).forEach(ex => {
             // Partie z danych katalogu (także pod dawną nazwą); słowa kluczowe tylko dla ćwiczeń własnych.
             atlasMuscles(ex.name).forEach(key => { if (muscles[key]) muscles[key].tired = true; });
         }));
@@ -750,12 +748,11 @@ export const AnalyticsUI = {
         const historyData = [];
         
         trainings.forEach(t => {
-            if (!t.exercises) return;
             let dayMax = 0;
             let dayReps = 0;
             let found = false;
             
-            t.exercises.forEach(ex => {
+            rozpiszSuperserie(t.exercises).forEach(ex => {
                 if (ex.name && canonicalExerciseName(ex.name) === canonicalExerciseName(exerciseName)) {
                     if (ex.sets) {
                         ex.sets.forEach(s => {
@@ -845,123 +842,31 @@ export const AnalyticsUI = {
     
     shareRecords: async () => {
         try {
-            const trainings = await DatabaseManager.getTrainings();
-            const exerciseMaxMap = {};
-
-            trainings.forEach(t => {
-                const exList = t.exercises || [];
-                const tDate = t.date;
-
-                exList.forEach(ex => {
-                    if (!ex.name) return;
-                    const cleanName = canonicalExerciseName(ex.name);
-                    if (!cleanName) return;
-
-                    const sets = ex.sets || [];
-                    sets.forEach(s => {
-                        const weight = Number(s.weight);
-                        const reps = Number(s.reps);
-
-                        const estimated1Rm = estimateOneRm(weight, reps); // tylko serie do 10 powtórzeń
-                        if (estimated1Rm !== null) {
-                            if (!exerciseMaxMap[cleanName] || weight > exerciseMaxMap[cleanName].actualWeight || (weight === exerciseMaxMap[cleanName].actualWeight && reps > exerciseMaxMap[cleanName].reps)) {
-                                exerciseMaxMap[cleanName] = {
-                                    name: cleanName,
-                                    actualWeight: weight,
-                                    max1Rm: estimated1Rm,
-                                    reps: reps,
-                                    date: tDate
-                                };
-                            }
-                        }
-                    });
-                });
-            });
-
-            const topRecords = Object.values(exerciseMaxMap).sort((a, b) => b.actualWeight - a.actualWeight).slice(0, 4);
-
-            if (topRecords.length === 0) {
+            const rekordy = daneRekordow(await DatabaseManager.getTrainings(), localDateStr());
+            if (rekordy.length === 0) {
                 alert("Brak zarejestrowanych serii siłowych do wygenerowania grafiki.");
                 return;
             }
-
-            let avatar = localStorage.getItem("uki-avatar") || localStorage.getItem("uki-bodybuild-avatar") || null;
-            let nickname = localStorage.getItem("uki-nickname") || localStorage.getItem("userNick") || "BodyBuilder";
-
-            const statsList = topRecords.map(r => ({
-                label: r.name,
-                value: `${r.reps} × ${r.actualWeight} kg`,
-                color: AnalyticsUI._kolor('--ukis-color-accent')
-            }));
-
-            const textToShare = `Moje aktualne rekordy siłowe z Uki's BodyBuild! 🔥 Dźwigaj i rośnij: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
-            await ShareUtils.generateAndShareImage("Rekordy Siłowe", statsList, avatar, nickname, textToShare);
+            otworzUdostepnianie({
+                tytul: 'Udostępnij rekord',
+                etykietaOpcji: 'Rekord',
+                opcje: rekordy.map((dane) => ({ etykieta: `${dane.cwiczenie}: ${dane.ciezar} kg × ${dane.powtorzenia}`, dane })),
+            });
         } catch (error) {
-            console.log("Błąd podczas udostępniania rekordów:", error);
-            if (error.name === "AbortError") return;
-            alert("Nie udało się udostępnić grafiki: " + error.message);
+            console.error("Błąd podczas udostępniania rekordów:", error);
+            alert("Nie udało się wczytać rekordów. Spróbuj ponownie.");
         }
     },
 
-    shareProgress: async (monthWorkouts, monthVolume, totalVolume) => {
-        const gender = localStorage.getItem('uki-bodybuild-gender') || 'male';
-        const didText = gender === 'female' ? 'zrobiłam' : 'zrobiłem';
-        const liftedText = gender === 'female' ? 'przerzuciłam' : 'przerzuciłem';
-        const trained = gender === 'female' ? 'ćwiczyłam' : 'ćwiczyłem';
-        const sekCardio = AnalyticsUI.cachedProgress?.monthCardioSec ?? null;
-        let summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów i ${liftedText} ${monthVolume} kg!`;
-        if (sekCardio === 0) summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów!`;
-        else if (sekCardio) summary = `W tym miesiącu ${didText} ${monthWorkouts} treningów i ${trained} cardio przez ${formatCzas(sekCardio)}!`;
-        const textToShare = `${summary} 🔥 Buduję formę z Uki's BodyBuild! 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
+    // Podsumowanie miesiąca, kwartału, półrocza albo roku (okres wybiera się w arkuszu).
+    shareProgress: async () => {
         try {
-            // Fetch avatar and nickname from settings
-            const settingsStr = localStorage.getItem('uki_bodybuild_settings');
-            let avatar = localStorage.getItem('uki-bodybuild-avatar') || null;
-            let nickname = 'BodyBuilder';
-            if (settingsStr) {
-                const settings = JSON.parse(settingsStr);
-                nickname = settings.nickname || 'BodyBuilder';
-            }
-
-            const statsList = [
-                { label: 'Treningi w tym miesiącu', value: String(monthWorkouts) },
-                { label: 'Ciężar przerzucony w miesiącu', value: `${monthVolume} kg`, color: AnalyticsUI._kolor('--ukis-color-accent') },
-                { label: 'Całkowita objętość', value: `${totalVolume} kg` }
-            ];
-
-            await ShareUtils.generateAndShareImage("Raport Progresu", statsList, avatar, nickname, textToShare);
-            
+            const trainings = await DatabaseManager.getTrainings();
+            otworzUdostepnianie({ tytul: 'Udostępnij podsumowanie', trainings, dzis: localDateStr() });
         } catch (error) {
-            console.log('Błąd podczas udostępniania:', error);
-            if (error.name === 'AbortError') {
-                // User cancelled the share dialog, do nothing.
-                return;
-            }
-            // Fallback: Copy to clipboard if writeText fails due to lack of focus or unsupported share API
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(textToShare);
-                    alert("Skopiowano tekst do schowka. Możesz go wkleić do wybranej aplikacji.");
-                } else {
-                    window.prompt("Udostępnianie graficzne niedostępne na tym urządzeniu. Skopiuj swój wynik poniżej (Ctrl+C / Cmd+C):", textToShare);
-                }
-            } catch(e) {
-                console.error("Fallback również zawiódł", e);
-                window.prompt("Skopiuj swój wynik poniżej (Ctrl+C / Cmd+C):", textToShare);
-            }
+            console.error("Błąd podczas udostępniania podsumowania:", error);
+            alert("Nie udało się wczytać treningów. Spróbuj ponownie.");
         }
-    },
-
-    
-    
-    // Kolor tokenu (wartość obliczona) dla rysunku na canvasie (grafika do udostępnienia): kolory z motywu, nie z kodu.
-    _kolor: (token) => {
-        const probka = document.createElement('i');
-        probka.style.color = `var(${token})`;
-        document.body.append(probka);
-        const kolor = getComputedStyle(probka).color;
-        probka.remove();
-        return kolor;
     },
 
     // Okno objaśnienia z komponentów z-dialog (role="dialog", Escape, klik w tło, powrót fokusu).

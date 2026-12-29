@@ -40,6 +40,10 @@
     --ukis-chart-1-end: #a30400;
     --ukis-chart-2: #ff9a3c;
     --ukis-chart-3: #c9c1bf;
+    /* obrazki do udostępnienia (zgłoszenie 99): poświaty jako r,g,b, bo krycie dobiera szablon */
+    --ukis-share-glow-1: 255,30,30;
+    --ukis-share-glow-2: 179,0,0;
+    --ukis-share-poster: #5e0202;
 }
 
 :root {
@@ -85,6 +89,10 @@
     --ukis-pay-warn: #ffd08a;                    /* płatności, plakietka „termin dziś”: ten sam odcień w każdym motywie (kontrast ≥ 4,5 : 1) */
     --ukis-pay-bad: #ffb4a8;                     /* płatności, plakietka „po terminie”: odcień jak .tz-danger */
     --ukis-select-arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%23c9c1bf' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    --ukis-paper: #f6f3ee;                       /* ramka polaroidu na obrazku do udostępnienia */
+    --ukis-paper-ink: #1b1717;                   /* podpis na polaroidzie */
+    --ukis-share-muted: #c9c3c3;                 /* tekst drugorzędny na obrazku do udostępnienia */
+    --ukis-share-card: #060606;                  /* kartka w kratkę na obrazku do udostępnienia */
 }
 
 /* ---------- Grafit i granat ---------- */
@@ -118,6 +126,9 @@
     --ukis-chart-1-end: #1d3f9a;
     --ukis-chart-2: #7dd3fc;
     --ukis-chart-3: #c3cad6;
+    --ukis-share-glow-1: 53,99,217;
+    --ukis-share-glow-2: 80,110,190;
+    --ukis-share-poster: #10224f;
 }
 
 /* ---------- Czerń i pomarańcz ---------- */
@@ -151,6 +162,9 @@
     --ukis-chart-1-end: #a34f00;
     --ukis-chart-2: #fde68a;
     --ukis-chart-3: #cfc7bd;
+    --ukis-share-glow-1: 255,138,31;
+    --ukis-share-glow-2: 150,60,0;
+    --ukis-share-poster: #462000;
 }
 
 /* C6: Analiza — Sylwetka (jaśniejszy czerwony tekst dla zmiany niekorzystnej: --ukis-color-danger ma na karcie motywu granat 4,25 : 1) */

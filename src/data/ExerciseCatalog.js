@@ -5,9 +5,11 @@
 // i rekordy ich używają i nigdy nie są przepisywane. Decyzja właściciela 2026-12-18 (zgłoszenie 54): stare pozycje
 // siłowe spoza materiałów są aliasami najbliższego ćwiczenia z listy; spoza materiałów zostają tylko Brzuch, Cardio,
 // Zajęcia zorganizowane i dwie pozycje mobilności barków.
+// Decyzja właściciela 2026-12-28: dochodzi podciąganie na maszynie z odciążeniem (spoza materiałów).
 // Ćwiczenia własne użytkownika (uki_custom_exercises) są poza katalogiem.
 // bodyweight: część ciężaru ciała doliczana do tonażu (dotychczasowe współczynniki: pompki 0,65, podciąganie 1);
 // bodyweightOnly: ćwiczenie z ciężarem ciała bez rekordu PR w sesji (jak dotąd: podciąganie, pompki; brzuch z kategorii).
+// assisted: wpisany ciężar pomaga (stos odciąża), więc mniej kg = lepiej; bez rekordów, w tonażu odejmuje się od ciężaru ciała.
 
 export const ExerciseEntries = [
     // Klatka
@@ -28,6 +30,7 @@ export const ExerciseEntries = [
     { name: 'Martwy ciąg', category: 'Plecy', alsoIn: ['Nogi i Pośladki'], en: 'Deadlift', wzorzec: 'lower_pull_hinge', aliases: ['Plecy - Martwy ciąg - Klasyczny'] },
     { name: 'Podciąganie', category: 'Plecy', en: 'Pull Up', wzorzec: 'upper_pull', bodyweight: 1, bodyweightOnly: true, aliases: ['Plecy - Podciąganie na drążku - Nachwyt szeroki', 'Plecy - Podciąganie na drążku - Chwyt młotkowy'] },
     { name: 'Podciąganie w podchwycie', category: 'Plecy', en: 'Chin Up', wzorzec: 'upper_pull', bodyweight: 1, bodyweightOnly: true, aliases: ['Plecy - Podciąganie na drążku - Podchwyt'] },
+    { name: 'Podciąganie na maszynie z odciążeniem', category: 'Plecy', en: 'Assisted Pull Up', wzorzec: 'upper_pull', bodyweight: 1, bodyweightOnly: true, assisted: true, aliases: ['Podciąganie na maszynie'] },
     { name: 'Wiosłowanie sztangą', category: 'Plecy', en: 'Bent Over Barbell Row', wzorzec: 'upper_pull', aliases: ['Plecy - Wiosłowanie sztangą - Opad tułowia'] },
     { name: 'Wiosłowanie hantlami w opadzie tułowia', category: 'Plecy', en: 'Bent Over Dumbbell Row', wzorzec: 'upper_pull' },
     { name: 'Wiosłowanie hantlą jednorącz', category: 'Plecy', en: 'One Arm Dumbbell Row', wzorzec: 'upper_pull_one_arm', aliases: ['Plecy - Wiosłowanie hantlem - Jednorącz w podporze'] },

@@ -71,6 +71,7 @@ export default {
         }
     ],
     pytania: [
+        { p: 'Co znaczy „nogi 15 / 10” z wykrzyknikiem w planie?', o: 'Pierwsza liczba to serie na tę grupę mięśni w tygodniu, druga to Twój limit. Wykrzyknik tylko ostrzega, że limit jest przekroczony, i niczego nie blokuje. Dotknij napisu, żeby zobaczyć, z których ćwiczeń są te serie, i zmienić limit. Łydki liczą się osobno od nóg.' },
         { p: 'Skąd kreator bierze liczbę serii i powtórzeń?', o: 'Z celu i poziomu klienta. Początkujący zaczyna od 3 tygodni wprowadzenia, a co kilka tygodni jest lżejszy tydzień.' },
         { p: 'Dlaczego w krótkim treningu brakuje łydek albo rąk?', o: 'Kreator pilnuje wybranego czasu. Gdy trening się nie mieści, najpierw skraca łydki, ręce i brzuch. Nogi, plecy, klatka i barki mają pierwszeństwo. W treningu na pół godziny mają jednak mniej serii, a kreator napisze pod planem, której partii brakuje. Wybierz dłuższy czas albo dodaj ćwiczenie sam.' },
         { p: 'Strefa zablokowała się w trakcie układania. Czy muszę zaczynać od nowa?', o: 'Nie. Odblokuj Strefę i wybierz tego samego klienta w kreatorze. Dotknij **Wróć do propozycji** albo **Zacznij od nowa**. Jeśli zmienisz ustawienia, na przykład cel albo liczbę treningów, przycisk **Wróć do propozycji** zniknie, bo plan był ułożony z innych. Wróci, gdy przywrócisz poprzednie ustawienia. Po całkowitym zamknięciu aplikacji niezapisana propozycja przepada.' },

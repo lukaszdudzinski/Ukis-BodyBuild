@@ -775,14 +775,6 @@ body.tz-tylko:not(.tz-on) .tz-return {
     font: 700 15px/1.2 'Inter', sans-serif;
 }
 
-.tz .tz-goalchip {
-    margin-top: 4px;
-    min-height: 28px;
-    padding: 0 10px;
-    font-size: 13px;
-    cursor: default;
-}
-
 .tz .tz-steps {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
@@ -1185,6 +1177,9 @@ body.tz-tylko:not(.tz-on) .tz-return {
 }
 
 /* Ponad limit: kolor wyróżnienia i ikona, bez blokady (spec 9.5). */
+.tz button.tz-count { min-height: 44px; cursor: pointer; }
+.tz .tz-limit-list { margin: 0; padding-left: 20px; }
+
 .tz .tz-count.tz-over {
     color: var(--tz-hi);
     border-color: var(--tz-hi);
@@ -1830,10 +1825,292 @@ body.tz-tylko:not(.tz-on) .tz-return {
     min-height: 56px;
 }
 
-.tz .tz-zeszyt-btn {
+.tz .tz-dzis {
+    margin: 0;
+    font-size: 16px;
+    color: var(--tz-text);
+    overflow-wrap: anywhere;
+}
+
+.tz .tz-dzis span {
+    color: var(--tz-sub);
+}
+
+/* Nagłówek karty klienta: ołówek zostaje w rogu, długie nazwisko się zawija. */
+.tz .tz-client-id {
+    flex: 1;
+    min-width: 0;
+}
+
+.tz .tz-client-id .sub {
+    margin: 3px 0 0;
+}
+
+.tz .tz-edit-ic {
+    flex: none;
+    width: 48px;
+    height: 48px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+}
+
+/* Wybór treningu (workoutPick.js): przycisk z nazwą i pozycje arkusza „Co dziś robicie?”. */
+.tz .tz-wybor {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
+    gap: 2px 8px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 6px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 22px;
+    background: rgba(0, 0, 0, 0.3);
+    color: var(--tz-text);
+    font: 600 16px/1.25 'Inter', sans-serif;
+    text-align: left;
+    cursor: pointer;
+}
+
+.tz .tz-wybor-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.tz .tz-wybor-nazwa {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.tz .tz-wybor small {
+    font-size: 15px;
+    font-weight: 400;
+    color: var(--tz-sub);
+}
+
+.tz .tz-wybor .tz-ic {
+    width: 18px;
+    height: 18px;
+}
+
+.tz .tz-wybor-poz {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 62px;
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--tz-text);
+    font: 600 17px/1.3 'Inter', sans-serif;
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+}
+
+.tz .tz-wybor-poz small {
+    display: block;
+    margin-top: 2px;
+    font-size: 14.5px;
+    font-weight: 400;
+    color: var(--tz-sub);
+}
+
+.tz .tz-wybor-poz .tz-ic {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    color: var(--tz-hi);
+}
+
+.tz .tz-wybor-poz.tz-on,
+.tz .tz-widok:has(input:checked) {
+    border-color: var(--tz-acc);
+    box-shadow: inset 0 0 0 1px var(--tz-acc);
+    background: var(--tz-inset-bg);
+}
+
+/* Ustawienia: „Widok karty treningu” z miniaturami obu widoków. */
+.tz .tz-widoki {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.tz .tz-widok {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 8px 8px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.04);
+    cursor: pointer;
+}
+
+.tz .tz-widok:focus-within {
+    outline: 2px solid var(--tz-text);
+    outline-offset: 2px;
+}
+
+.tz .tz-widok-nazwa {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    color: var(--tz-text);
+    font: 600 16px/1.25 'Inter', sans-serif;
+}
+
+.tz .tz-widok-nazwa b {
+    min-width: 0;
+    font-weight: inherit;
+    overflow-wrap: anywhere;
+}
+
+.tz .tz-widok-nazwa input {
+    flex: none;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    appearance: none;
+    -webkit-appearance: none;
+    border: 2px solid var(--tz-mut);
+    border-radius: 50%;
+    background: transparent;
+    outline: none;
+}
+
+.tz .tz-widok-nazwa input:checked {
+    border: 6px solid var(--tz-acc);
+    background: var(--tz-on-acc);
+}
+
+.tz .tz-widok > small {
+    font: 400 14px/1.35 'Inter', sans-serif;
+    color: var(--tz-sub);
+}
+
+.tz .tz-mini {
+    height: 190px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 14px;
+    background-color: var(--tz-bg);
+    color: var(--tz-sub);
+    font: 500 9px/1.3 'Inter', sans-serif;
+}
+
+.tz .tz-mini-zeszyt {
+    background-image: linear-gradient(90deg, transparent 21px, var(--tz-acc) 21px, var(--tz-acc) 22px, transparent 22px),
+        linear-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+    background-size: 100% 100%, 12px 12px, 12px 12px;
+}
+
+.tz .tz-mini-cw {
+    padding: 8px 6px 4px;
+}
+
+.tz .tz-mini-zeszyt .tz-mini-cw {
+    padding-left: 28px;
+}
+
+.tz .tz-mini-lista .tz-mini-cw {
+    margin: 6px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.tz .tz-mini-cw > b,
+.tz .tz-mini-cw > small {
+    display: block;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.tz .tz-mini-cw > b {
+    color: var(--tz-text);
+    font-size: 11px;
+}
+
+.tz .tz-mini-seria {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.tz .tz-mini-seria i {
+    flex: none;
+    width: 8px;
+    font-style: normal;
+}
+
+.tz .tz-mini-zeszyt .tz-mini-seria i {
+    width: 10px;
+    margin-left: -18px;
+    margin-right: 4px;
+    color: var(--tz-hi);
+}
+
+.tz .tz-mini-seria span {
+    flex: 1 1 0;
+    max-width: 40px;
+    padding: 2px 3px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 5px;
     text-align: center;
     white-space: nowrap;
+}
+
+.tz .tz-mini-seria .tz-mini-ok {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 18px;
+}
+
+.tz .tz-mini-ok .tz-ic {
+    width: 9px;
+    height: 9px;
+}
+
+@media (max-width: 350px) {
+    .tz .tz-widok-nazwa {
+        gap: 5px;
+        font-size: 12.5px;
+    }
+
+    .tz .tz-widok-nazwa input {
+        width: 16px;
+        height: 16px;
+    }
+
+    .tz .tz-widok-nazwa input:checked {
+        border-width: 5px;
+    }
+
+    .tz .tz-mini {
+        font-size: 8px;
+    }
+
+    .tz .tz-mini-seria {
+        gap: 2px;
+    }
+
+    .tz .tz-mini-seria span {
+        padding: 2px 0;
+    }
 }
 
 .tz .tz-wide {
@@ -2004,6 +2281,9 @@ body.tz-tylko:not(.tz-on) .tz-return {
 
 .tz .tz-mob { display: flex; align-items: flex-start; gap: 12px; }
 .tz .tz-mob > input { flex: none; width: 24px; height: 24px; margin: 10px 0; accent-color: var(--tz-acc); }
+/* Odhaczanie rozgrzewki: pole dotyku 44 px wokół kratki. */
+.tz .tz-mob-box { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: 0 -6px 0 -10px; }
+.tz .tz-mob-box > input { width: 24px; height: 24px; margin: 0; accent-color: var(--tz-acc); }
 .tz .tz-mob > details { flex: 1; min-width: 0; }
 .tz .tz-mob > details > p { padding-bottom: 10px; }
 .tz .tz-mob summary .mut { text-align: right; flex: none; max-width: 45%; }

@@ -105,11 +105,18 @@ export default {
             id: 'rekordy-wykres',
             tytul: 'Rekordy siłowe i wykres ćwiczenia',
             bloki: [
-                { typ: 'akapit', tekst: 'Niżej w zakładce **Siła** znajduje się sekcja **Twoje rekordy siłowe** z czterema najlepszymi wynikami. Obok najlepszej serii widać **Szacunek 1RM** (teoretyczny ciężar na jedno powtórzenie ze wzoru Epleya).' },
+                { typ: 'akapit', tekst: 'Niżej w zakładce **Siła** znajduje się sekcja **Twoje rekordy siłowe** z czterema najlepszymi wynikami. Obok najlepszej serii widać **Szacunek 1RM** (teoretyczny ciężar na jedno powtórzenie ze wzoru Epleya). Liczą się też serie zrobione w superseriach, tak samo jak na wykresie ćwiczenia.' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij **Czym jest 1RM?**, żeby otworzyć objaśnienie wzoru i dowiedzieć się, dlaczego liczy tylko serie do 10 powtórzeń.' },
-                    { tekst: 'Dotknij **Udostępnij rekordy**, żeby utworzyć gotową grafikę z rekordami i wysłać ją dalej.' }
+                    { tekst: 'Dotknij **Udostępnij rekordy**, żeby zrobić obrazek z rekordem. Ćwiczenie wybierzesz z listy **Rekord**; na początku jest najcięższy wynik. Jeśli wynik jest lepszy niż wcześniej w ciągu roku, obrazek pokaże też, o ile kilogramów.' }
                 ] },
+                { typ: 'akapit', tekst: '**Udostępnij podsumowanie okresu:**' },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Pod rekordami dotknij **Udostępnij podsumowanie** i wybierz **Miesiąc**, **Kwartał**, **Półrocze** albo **Rok**.' },
+                    { tekst: 'Strzałkami po bokach nazwy przejdź do wcześniejszego okresu.', obraz: { plik: 'pomiary-17-podsumowanie.webp', opis: 'Arkusz Udostępnij podsumowanie z kalendarzem treningów i zaznaczonym wyborem okresu', podpis: 'Podsumowanie miesiąca' } },
+                    { tekst: 'Dodaj do trzech zdjęć, jeśli chcesz, i dotknij **Udostępnij**.' }
+                ] },
+                { typ: 'akapit', tekst: 'Obrazek pokazuje dni treningowe w kalendarzu, liczbę treningów, podniesione kilogramy i nowe rekordy. Gdy w okresie było samo cardio, zamiast kilogramów jest czas. Pomiarów ciała na nim nie ma. Przycisk widać od pierwszego treningu, także bez pomiarów.' },
                 { typ: 'akapit', tekst: '**Sprawdź postęp wybranego ćwiczenia na wykresie:**' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Przewiń do karty **Śledzenie progresu: wybierz ćwiczenie**.' },
@@ -135,10 +142,10 @@ export default {
                     { tekst: 'Na górze ekranu **Analiza progresu** dotknij zakładki **Sylwetka**.' },
                     { tekst: 'Dotknij ikony informacji w rogu kafelka **BF%**, **FFMI** albo **WHR**, żeby otworzyć okno z opisem i piramidą norm — Twoja warstwa jest oznaczona napisem **Twój wynik**.', obraz: { plik: 'pomiary-06-piramida.webp', opis: 'Okno objaśnienia BF procent z pięciowarstwową piramidą norm i wyróżnionym napisem Twój wynik', podpis: 'Piramida norm BF%' } },
                     { tekst: 'Jeśli chcesz od razu zapisać nowe wymiary, dotknij **Dodaj pomiar** na karcie **Pomiary pod kontrolą**.' },
-                    { tekst: 'Na wykresie **BF% w czasie** dotknij wybranego punktu, żeby odczytać datę i wynik; poniżej możesz dotknąć **Udostępnij progres**, żeby wysłać grafikę z postępem.' }
+                    { tekst: 'Na wykresie **BF% w czasie** dotknij wybranego punktu, żeby odczytać datę i wynik.' }
                 ] },
-                { typ: 'akapit', tekst: 'Wykres **BF% w czasie** oraz przycisk **Udostępnij progres** pojawiają się od dwóch pomiarów z wyliczonym BF%. Karta **Zmiany (od pierwszego wpisu)** ze zmianami wagi i obwodów pojawia się już od dwóch dowolnych pomiarów i nie wymaga BF%. Dla wagi i każdego obwodu osobno liczy się pierwszy i ostatni wpis, który ma tę wartość, więc wpis z samą wagą nie ukrywa zmian obwodów. Kolor zmian zależy od Twojego celu diety (redukcja, masa albo utrzymanie).' },
-                zrzut('pomiary-07-zmiany.webp', 'Wykres BF procent w czasie, przycisk Udostępnij progres i karta Zmiany od pierwszego wpisu', 'Wykres BF% i zmiany od pierwszego wpisu'),
+                { typ: 'akapit', tekst: 'Wykres **BF% w czasie** pojawia się od dwóch pomiarów z wyliczonym BF%. Karta **Zmiany (od pierwszego wpisu)** ze zmianami wagi i obwodów pojawia się już od dwóch dowolnych pomiarów i nie wymaga BF%. Dla wagi i każdego obwodu osobno liczy się pierwszy i ostatni wpis, który ma tę wartość, więc wpis z samą wagą nie ukrywa zmian obwodów. Kolor zmian zależy od Twojego celu diety (redukcja, masa albo utrzymanie).' },
+                zrzut('pomiary-07-zmiany.webp', 'Wykres BF procent w czasie i karta Zmiany od pierwszego wpisu', 'Wykres BF% i zmiany od pierwszego wpisu'),
                 { typ: 'akapit', tekst: 'Gdy masz zapisany skład ciała, pojawia się też karta **Skład ciała**:' },
                 { typ: 'lista', punkty: [
                     'przyciski **Mięśnie**, **Tłuszcz kg**, **Woda %**, **Trzewny** i **BMR** przełączają liczbę i wykres (widać te, dla których masz dane; wykres od dwóch pomiarów);',

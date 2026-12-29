@@ -6,6 +6,7 @@ import { naglowek } from '../wyglad/naglowek.js';
 import { ikona } from '../wyglad/ikony.js';
 import { zaplanujUsuwanie } from '../db/usunWszystkieDane.js';
 import { porzuc } from '../cardio/stoper.js';
+import { NotebookUI } from '../notebook/NotebookUI.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 const esc = (s) => String(s ?? '')
@@ -587,47 +588,31 @@ export const DiagnosticsUI = {
                     });
 
                     document.getElementById('map-save-btn').addEventListener('click', async () => {
-                        const mapDict = {};
+                        const mapa = new Map();
                         Array.from(unknownNames).forEach((unknown, i) => {
                             const sel = document.getElementById(`map-select-${i}`);
-                            if (sel && sel.value) {
-                                mapDict[unknown] = sel.value;
-                            }
+                            if (sel && sel.value) mapa.set(unknown, sel.value);
                         });
 
-                        if (Object.keys(mapDict).length === 0) {
+                        if (mapa.size === 0) {
                             alert("Nie wybrano żadnych zmian.");
                             document.getElementById(modalId).remove();
                             return;
                         }
 
-                        let updatedCount = 0;
-                        for (let t of trainings) {
-                            let changed = false;
-                            if (t.exercises && t.exercises.length > 0) {
-                                t.exercises.forEach(ex => {
-                                    if (ex.name && mapDict[ex.name]) {
-                                        ex.name = mapDict[ex.name];
-                                        changed = true;
-                                    }
-                                    if (ex.type === 'superset' && ex.exercises) {
-                                        ex.exercises.forEach(nx => {
-                                            if (nx.name && mapDict[nx.name]) {
-                                                nx.name = mapDict[nx.name];
-                                                changed = true;
-                                            }
-                                        });
-                                    }
-                                });
-                            }
-                            if (changed) {
-                                await DatabaseManager.updateTraining(t);
-                                updatedCount++;
-                            }
+                        // Nie zapisujemy treningów wczytanych przy otwarciu okna (mogły się zmienić): NotebookUI.zmienNazwy
+                        // czyta świeże, zmienia same nazwy i poprawia też kartkę Zeszytu trzymaną w pamięci.
+                        const saveBtn = document.getElementById('map-save-btn');
+                        saveBtn.disabled = true;
+                        try {
+                            const updatedCount = await NotebookUI.zmienNazwy(mapa);
+                            alert(`Zakończono! Zaktualizowano ${updatedCount} treningów w Twojej historii.`);
+                            document.getElementById(modalId)?.remove();
+                        } catch (err) {
+                            console.error('Asystent mapowania: zapis nieudany', err);
+                            saveBtn.disabled = false;
+                            alert("Nie udało się zmienić wszystkich nazw. Twoje serie są bezpieczne. Spróbuj ponownie.");
                         }
-
-                        alert(`Zakończono! Zaktualizowano ${updatedCount} treningów w Twojej historii.`);
-                        document.getElementById(modalId).remove();
                     });
 
                 } catch (err) {

@@ -4,7 +4,7 @@
 // obiektów z pliku (ochrona przed __proto__, constructor, prototype) i nie używa eval ani Function.
 // W pliku nie ma danych klienta: bez clientId, bez id planu, treningów i ćwiczeń, bez muscleGroup.
 
-import { weekValues, setWeekValues, newPlan, newWorkout, newExercise, parseDate, toIso, DAYS } from './trainerPlan.js';
+import { weekValues, setWeekValues, newPlan, newWorkout, newExercise, parseDate, toIso, splitWarmup, DAYS } from './trainerPlan.js';
 import { GOALS } from './trainerModel.js';
 import { lastKey } from './trainerLastResults.js';
 
@@ -380,21 +380,6 @@ export function parsePlanFile(textIn) {
 }
 
 // ---------- Wczytanie pliku do karty klienta (trener, UBB-100) ----------
-
-// Odwrotność combinedWarmup: „Trening A: …\n\nTrening B: …” → tekst każdego treningu. Tekst bez etykiet dostaje każdy trening.
-function splitWarmup(warmup, names) {
-    const all = String(warmup || '');
-    const starts = names.map((n, i) => {
-        const label = `${n}: `;
-        if (all.startsWith(label)) return { i, at: 0, len: label.length };
-        const at = all.indexOf(`\n\n${label}`);
-        return at < 0 ? null : { i, at: at + 2, len: label.length };
-    }).filter(Boolean).sort((a, b) => a.at - b.at);
-    if (!starts.length) return names.map(() => all);
-    const out = names.map(() => '');
-    starts.forEach((s, k) => { out[s.i] = all.slice(s.at + s.len, starts[k + 1] ? starts[k + 1].at : undefined).trim(); });
-    return out;
-}
 
 // Plik z parsePlanFile → nowy plan klienta (bez zapisu). Tydzień taki sam jak poprzedni zostaje pusty (null), jak w edytorze,
 // więc późniejsza zmiana tygodnia przechodzi na następne. Start: data z pliku, jeśli to dzisiejszy albo przyszły poniedziałek.

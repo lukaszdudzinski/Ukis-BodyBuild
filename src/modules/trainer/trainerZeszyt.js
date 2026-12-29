@@ -10,8 +10,9 @@
 // seria `fromLast` (kafelek „Ostatnio”), ćwiczenie cardio `cardioSec` (całe sekundy, 0 = jeszcze bez czasu; `sets` puste).
 // Luka rundy w superserii = seria nieodhaczona bez wartości na swoim miejscu.
 
-import { jestCardioSesji, sekundyCardio, minutyCardio } from '../cardio/cardio.js';
-import { muscleGroupFor, newPlan, newWorkout, newExercise, setWeekValues, MAX_SETS } from './trainerPlan.js';
+import { jestCardio, jestCardioSesji, sekundyCardio, minutyCardio } from '../cardio/cardio.js';
+import { muscleGroupFor, newPlan, newWorkout, newExercise, setWeekValues, formatWeekLine, MAX_SETS } from './trainerPlan.js';
+import { newSession, plannedSet } from './trainerSession.js';
 
 const MAX_KG = 500;
 const MAX_WORKOUTS = 7;
@@ -30,9 +31,15 @@ function blocks(exercises) {
 
 const doneSets = (ex) => (ex.sets || []).map((s, round) => ({ s, round })).filter(({ s }) => s && s.done === true);
 
-// Sesja → kartka. Tylko serie odhaczone (sesja z planu ma też serie niewykonane); ćwiczenie bez serii pomijamy.
+// Seria kartki z treningiem z planu: niewykonana zostaje pusta (reps: null).
+const sheetSet = (s) => (s && s.done === true ? { weight: s.kg ?? 0, reps: s.reps ?? null } : { weight: s?.kg ?? null, reps: null });
+
+// Sesja z planu prowadzona w Zeszycie: kartka i zapis mają też serie niewykonane (trainerSession.js: done false).
+export const isPlanSheet = (s) => !!s && s.source === 'zeszyt' && !!s.planId;
+
+// Sesja → kartka. Z `puste: true` (isPlanSheet) wszystkie ćwiczenia i serie, także niewykonane. Bez tego tylko serie odhaczone (sesja z planu ma też serie niewykonane); ćwiczenie bez serii pomijamy.
 // Ćwiczenia bez id (sesje z planu) dostają stałe id „<id sesji>:<numer>”.
-export function sessionToExercises(session) {
+export function sessionToExercises(session, { puste = false } = {}) {
     const exs = session.exercises || [];
     const exId = (ex, i) => ex.id ?? `${session.id}:${i}`;
     const out = [];
@@ -44,10 +51,22 @@ export function sessionToExercises(session) {
                 out.push({ id: exId(ex, start), type: 'cardio', name: ex.name, sets: [], cardioSeconds: ex.cardioSec, duration_minutes: minutyCardio(ex.cardioSec) });
                 continue;
             }
+            if (puste) {
+                out.push({ id: exId(ex, start), type: 'strength', name: ex.name, sets: (ex.sets || []).map((s) => ({
+                    ...sheetSet(s), type: s.type || 'normal', ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}),
+                })) });
+                continue;
+            }
             const sets = doneSets(ex).map(({ s }) => ({
                 weight: s.kg ?? 0, reps: s.reps, type: s.type || 'normal', ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}),
             }));
             if (sets.length) out.push({ id: exId(ex, start), type: 'strength', name: ex.name, sets });
+            continue;
+        }
+        if (puste) {
+            out.push({ id: items[0].supersetId ?? `${session.id}:ss${start}`, type: 'superset', name: '', exercises: items.map((ex, k) => ({
+                id: exId(ex, start + k), type: 'strength', name: ex.name, sets: (ex.sets || []).map((s) => ({ ...sheetSet(s), type: s.type || 'normal' })),
+            })) });
             continue;
         }
         const members = items.map((ex, k) => {
@@ -64,16 +83,22 @@ export function sessionToExercises(session) {
 }
 
 const toSessionSet = (s) => ({
-    kg: s.weight ?? null, reps: s.reps, type: s.type || 'normal', done: true, ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}),
+    kg: s.weight ?? null, reps: s.reps ?? null, type: s.type || 'normal', done: s.reps !== null && s.reps !== undefined, ...(Number.isInteger(s.fromLast) ? { fromLast: s.fromLast } : {}),
 });
 
+// Ćwiczenie sesji pod daną nazwą: ono samo albo jego dane z planu sprzed zmiany nazwy; null, gdy to inne ćwiczenie.
+export const exerciseAsPlanned = (ex, name) => (ex?.name === name ? ex : ex?.zPlanu?.name === name ? ex.zPlanu : null);
+
 // Ćwiczenie sesji z kartki. To samo ćwiczenie (to samo id, ta sama nazwa) zachowuje dane spoza kartki: plan ćwiczenia,
-// „Ostatnio” i grupę mięśni (poprawka wcześniejszej sesji z planu nie gubi planu).
-const sessionExercise = (e, extra, old) => {
-    const same = !!old && old.name === e.name;
+// „Ostatnio” i grupę mięśni (poprawka wcześniejszej sesji z planu nie gubi planu). Po zmianie nazwy dane z planu czekają
+// w `zPlanu` { name, muscleGroup, planned, last } na powrót do poprzedniej nazwy.
+const sessionExercise = (e, extra, prev) => {
+    const old = exerciseAsPlanned(prev, e.name);
+    const same = !!old;
+    const zPlanu = same && old !== prev ? null : prev?.zPlanu ?? (!same && prev?.planned ? { name: prev.name, muscleGroup: prev.muscleGroup, planned: prev.planned, last: prev.last ?? null } : null);
     return {
         id: e.id, name: e.name, muscleGroup: same && old.muscleGroup !== undefined ? old.muscleGroup : muscleGroupFor(e.name),
-        supersetWithNext: false, planned: same ? old.planned ?? null : null, last: same ? old.last ?? null : null, ...extra,
+        supersetWithNext: false, planned: same ? old.planned ?? null : null, last: same ? old.last ?? null : null, ...(zPlanu ? { zPlanu } : {}), ...extra,
     };
 };
 
@@ -100,6 +125,38 @@ export function withExercises(session, exercises) {
         }
     }
     return { ...structuredClone(session), exercises: out };
+}
+
+// Trening z planu klienta jako sesja Zeszytu, jeszcze niezapisana: ćwiczenia i puste serie tygodnia `week` (1…). Ciężar z ostatniego
+// treningu jest na kartce tylko podpowiedzią (planOnSheet), więc nie wpisuje się do serii.
+export function planSheetSession({ id, clientId, plan, workout, week, now = new Date(), lastByName = null }) {
+    const session = newSession({ clientId, plan, workout, week, now, lastByName });
+    const exercises = session.exercises.map((ex, i) => ({ ...ex, id: `${id}:${i}`, sets: ex.sets.map((s) => ({ ...s, kg: null })) }));
+    for (const { start, items } of blocks(exercises)) {
+        if (items.length > 1) for (const ex of items) ex.supersetId = `${id}:ss${start}`;
+        else if (jestCardio(items[0].name)) Object.assign(items[0], { sets: [], cardioSec: 0 }); // na kartce czas zamiast serii
+    }
+    return { ...session, id, source: 'zeszyt', exercises };
+}
+
+const hintText = (n) => (n ? String(n).replace('.', ',') : '');
+
+// Plan ćwiczenia na kartce: { tekst, uwaga, hints } albo null. ex: ćwiczenie sesji, sets: serie z kartki (mogły dojść nowe).
+// Ciężar podpowiedzi: z planu, a bez niego z tej samej serii ostatniego treningu.
+export function planOnSheet(ex, sets) {
+    const p = ex?.planned;
+    if (!p) return null;
+    const view = { planned: p, sets };
+    return {
+        tekst: formatWeekLine(p, { ...p, restSec: p.restSec || null }), // w superserii przerwa bywa 0
+        uwaga: String(p.note || '').trim(),
+        hints: (sets || []).map((s, i) => {
+            const drop = s.type === 'dropset';
+            const n = sets.slice(0, i).filter((x) => x.type !== 'dropset').length; // „Ostatnio” ma tylko zwykłe serie
+            const plan = !p.setList && n >= p.sets ? null : plannedSet(view, i); // serie ponad plan bez podpowiedzi z planu
+            return { reps: String(plan?.reps ?? ''), weight: hintText(plan?.kg ?? (drop ? null : ex.last?.sets?.[n]?.kg)) };
+        }),
+    };
 }
 
 // Historia klienta w formacie treningów (podpowiedzi nazw, „Ostatnio”, para do superserii).

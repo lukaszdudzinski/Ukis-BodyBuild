@@ -161,7 +161,7 @@ export default {
                     '**Edytuj**: otwiera szablon w kreatorze;',
                     'ikona strzałki w górę (**Eksportuj szablon**): zapisuje szablon do pliku;',
                     'czerwony kosz (**Usuń szablon**): usuwa szablon po potwierdzeniu. Znikają też jego dni z kalendarza;',
-                    'ikona pobierania w prawym górnym rogu (**Wczytaj plan z pliku (np. od trenera)**): wczytuje plan z pliku, np. od trenera. Zalecenia trenera pojawią się na karcie **Zalecenia od trenera**.'
+                    'ikona pobierania w prawym górnym rogu (**Wczytaj plan z pliku (np. od trenera)**): wczytuje plan z pliku, np. od trenera. Zalecenia trenera pojawią się na karcie **Zalecenia od trenera**, a w trakcie treningu z planu nad ćwiczeniami jest też karta **Rozgrzewka**. Jeśli jej nie widzisz, a trener ją zaplanował, wczytaj plik jeszcze raz i wybierz **Zastąp**.'
                 ] },
                 { typ: 'akapit', tekst: 'Trener może zaplanować inny ciężar w każdej serii, np. 30, 35 i 40 kg, a także dropset. Po wczytaniu planu serie mają te ciężary, a spadki dropsetu są oznaczone literą **D**. Jeśli trener wpisał ciężar serii, aplikacja go nie zmienia. Serie bez ciężaru w planie dostają ciężar z Twojego ostatniego treningu.' },
                 { typ: 'akapit', tekst: 'Zamknij okno strzałką **Wróć**. Dni zaznaczone w oknie od razu widać w kalendarzu.' },
@@ -197,19 +197,40 @@ export default {
                 { typ: 'kroki', kroki: [
                     { tekst: 'Na Menu dotknij kafla **Historia**.' },
                     { tekst: 'Dotknij wiersza treningu, żeby go rozwinąć. Zobaczysz **Czas**, **Serie**, **Objętość** (suma ciężar razy powtórzenia), **kcal** (z zegarka, jeśli je wpisałeś) i listę ćwiczeń z seriami.', obraz: { plik: 'trening-12-historia.webp', opis: 'Rozwinięty trening w Historii ze statystykami Czas, Serie, Objętość i kcal, listą ćwiczeń oraz przyciskami Udostępnij, Eksportuj i Jako szablon', podpis: 'Trening w Historii' } },
-                    { tekst: 'Dotknij **Udostępnij**, żeby zrobić grafikę z podsumowaniem treningu. Telefon pokaże własne okno udostępniania. Gdy go nie ma, grafika zapisze się jako plik trening.png.' }
+                    { tekst: 'Dotknij **Udostępnij**, żeby zrobić obrazek z tym treningiem. Dalsze kroki są w części **Udostępnianie osiągnięć** niżej.' }
                 ] },
                 { typ: 'lista', punkty: [
                     '**Eksportuj**: zapisuje ten jeden trening do pliku. Plik wczytasz na drugim telefonie przyciskiem **Importuj** w nagłówku Historii;',
                     '**Jako szablon**: tworzy z treningu szablon planu (podajesz jego nazwę);',
                     '**Importuj**: wczytuje plik z pojedynczym treningiem (po potwierdzeniu).'
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Udostępniasz tylko to, co sam wybierzesz w oknie telefonu. BodyBuild nic nie wysyła sam.' },
                 { typ: 'akapit', tekst: 'Treningu nie usuwasz w Historii. Zrobisz to w zakładce Trening, na karcie dnia (przycisk **Usuń**).' }
+            ]
+        },
+        {
+            id: 'udostepnianie',
+            tytul: 'Udostępnianie osiągnięć',
+            bloki: [
+                { typ: 'akapit', tekst: 'Z treningu, rekordu, podsumowania okresu albo odznaki zrobisz gotowy obrazek na Instagram lub do wysłania znajomym. Kolory obrazka są takie jak w Twoim motywie.' },
+                { typ: 'lista', punkty: [
+                    '**Trening**: Historia, rozwinięty trening, przycisk **Udostępnij**;',
+                    '**Rekord**: Raport Progresu, zakładka **Siła**, przycisk **Udostępnij rekordy**;',
+                    '**Podsumowanie** miesiąca, kwartału, półrocza albo roku: Raport Progresu, zakładka **Siła**, przycisk **Udostępnij podsumowanie**;',
+                    '**Odznaki**: Profil, wiersz **Odznaki**, przycisk **Pochwal się odznakami**.'
+                ] },
+                { typ: 'kroki', kroki: [
+                    { tekst: 'Dotknij jednego z tych przycisków. Otworzy się arkusz z podglądem obrazka.', obraz: { plik: 'trening-13-udostepnij.webp', opis: 'Arkusz Udostępnij trening z podglądem obrazka, wyborem szablonu i formatu, przyciskiem Dodaj zdjęcie i zaznaczonym przyciskiem Udostępnij', podpis: 'Arkusz udostępniania' } },
+                    { tekst: 'Wybierz wygląd: **Kartka**, **Polaroid** albo **Plakat**. Widać tylko te, które pasują do tego, co udostępniasz.' },
+                    { tekst: 'Wybierz **Post** (obrazek na profil) albo **Relacja** (na cały ekran telefonu).' },
+                    { tekst: 'Jeśli chcesz, dotknij **Dodaj zdjęcie** i wybierz własne. W podsumowaniu zmieszczą się trzy. Bez zdjęcia obrazek ma tło z siłowni.' },
+                    { tekst: 'Dotknij **Udostępnij** i wybierz aplikację w oknie telefonu. Gdy telefon nie ma takiego okna, zobaczysz przycisk **Pobierz obrazek**.' }
+                ] },
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Obrazek powstaje w telefonie. Aplikacja nie zapisuje Twoich zdjęć i nigdzie ich nie wysyła: obrazek trafia tylko tam, gdzie go udostępnisz. Nie ma na nim nicka, wagi ani pomiarów ciała.' }
             ]
         }
     ],
     pytania: [
+        { p: 'Jak wpisywać ciężar przy podciąganiu na maszynie z odciążeniem?', o: 'Wpisz kilogramy ustawione na stosie. Ten ciężar pomaga, więcej kilogramów znaczy łatwiej. Dlatego aplikacja nie liczy tu rekordów, a w tonażu odejmuje odciążenie od Twojej wagi. Postęp to coraz mniejsze odciążenie.' },
         {
             p: 'Zapisałem trening w złym dniu. Jak go przenieść?',
             o: 'Treningu nie da się przestawić na inny dzień. Wybierz właściwy dzień w kalendarzu, dotknij **Skopiuj**, rozwiń trening i dotknij **Skopiuj do tego dnia**. Skopiują się ćwiczenia i serie, ale nie czas ani dane z zegarka. Potem w złym dniu dotknij **Usuń**. Na liście do skopiowania jest 5 ostatnich treningów, bez kartek Zeszytu.'

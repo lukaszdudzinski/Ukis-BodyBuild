@@ -8,6 +8,7 @@ import { normalizeSklad, zrodloSkladu, zmianaSkladu } from '../body/skladCiala.j
 import { readBodyProfile, normalizeDietGoal, computeKcalTarget, loadKcalGoal, isAdvancedExperience } from '../diet/kcalGoal.js';
 import { computeMacroTargets } from '../diet/macroTargets.js';
 import { canonicalExerciseName } from '../../data/ExerciseCatalog.js';
+import { isAssisted } from '../../data/exerciseTraits.js';
 import { formatCzas, opisCzasu, sekundyCardio } from '../cardio/cardio.js';
 import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
@@ -47,18 +48,19 @@ export function splaszcz(exercises) {
 }
 
 // Najlepsza seria sesji: najwyższy szacowany 1RM (Epley), przy ciężarze ciała najwięcej powtórzeń.
-function najlepszaSeria(sets) {
+// Maszyna z odciążeniem: najlepsza jest seria z najmniejszą pomocą.
+function najlepszaSeria(sets, odciazenie = false) {
     let best = null;
     for (const s of Array.isArray(sets) ? sets : []) {
         const reps = Number(s && s.reps);
         const weight = Number(s && s.weight) || 0;
         if (!Number.isFinite(reps) || reps <= 0) continue;
-        const wynik = weight > 0 ? weight * (1 + reps / 30) : 0;
-        if (!best || wynik > best.wynik || (wynik === best.wynik && reps > best.reps)) best = { weight, reps, wynik };
+        const wynik = weight > 0 ? (odciazenie ? -weight : weight * (1 + reps / 30)) : 0;
+        if (!best || wynik > best.wynik || (wynik === best.wynik && reps > best.reps)) best = { weight, reps, wynik, ...(odciazenie ? { odciazenie } : {}) };
     }
     return best;
 }
-const opisSerii = (s) => (s.weight > 0 ? `${s.reps} × ${liczba(s.weight)} kg` : `${s.reps} powt. (ciężar ciała)`);
+export const opisSerii = (s) => (s.odciazenie && s.weight > 0 ? `${s.reps} powt. z odciążeniem ${liczba(s.weight)} kg (mniej = lepiej)` : s.weight > 0 ? `${s.reps} × ${liczba(s.weight)} kg` : `${s.reps} powt. (ciężar ciała)`);
 
 function treningi(trainings, now) {
     const od = dzienPrzed(now, EDWARD_DNI_TRENINGI - 1);
@@ -72,7 +74,7 @@ function treningi(trainings, now) {
     const mapa = new Map();
     for (const t of okres) {
         for (const ex of splaszcz(t.exercises)) {
-            const best = najlepszaSeria(ex.sets);
+            const best = najlepszaSeria(ex.sets, isAssisted(ex.name));
             const czas = !best && opisCzasu(ex) ? formatCzas(sekundyCardio(ex)) : null;
             if (!best && !czas) continue;
             const nazwa = przytnij(canonicalExerciseName(ex.name) || 'Ćwiczenie', MAX_NAZWA);

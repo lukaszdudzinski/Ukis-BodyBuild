@@ -399,7 +399,7 @@ function renderProposal(root, params, ctx) {
                 h('p', { class: 'sub' }, `Cel na partię: ${goalSummary(f.goal, f.level).week}${f.extra ? ', bez treningu dodatkowego' : ''}.`),
                 h('div', { class: 'tz-row' }, counts.map((c) => h('span', { class: `tz-count${c.high ? ' tz-over' : ''}` }, `${c.label} ${c.sets}`, c.priority ? h('span', { class: 'tz-sr' }, ', priorytet') : null))),
                 low.length ? h('p', { class: 'mut' }, `Poniżej zakresu: ${low.map((c) => c.label).join(', ')}. ${hints[0].patch ? `Pomoże ${hints.map((x) => x.text).join(' albo ')}.` : hints[0].text}`) : null,
-                h('p', { class: 'mut' }, 'Licznik w zapisanym planie łączy pośladki, nogi i łydki oraz dolicza trening dodatkowy, więc pokaże więcej.')),
+                h('p', { class: 'mut' }, 'Licznik w zapisanym planie łączy pośladki z nogami (łydki są osobno) i dolicza trening dodatkowy, więc pokaże więcej.')),
             btn('btn tz-wk-wide', 'Zapisz jako plan klienta', save, 'check'),
             h('p', { class: 'mut' }, 'Ciężary, tempo i progresję dopiszesz w planie, przyciskiem „Edytuj”.'),
             btn('ghost tz-wk-wide', 'Zmień ustawienia', () => ctx.show('workout-sila', { clientId: client.id, form: f, step: 2, proposal: p, edited: params.edited }))];

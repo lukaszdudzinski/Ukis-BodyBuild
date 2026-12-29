@@ -51,5 +51,11 @@ export const NotebookUI = {
         await kartka.czekaj();
     },
 
+    // Asystent Mapowania (Serwis): nowe nazwy ćwiczeń w bazie i na kartce w pamięci. Zwraca liczbę zmienionych treningów.
+    zmienNazwy: (mapa) => {
+        const zapis = () => DatabaseManager.renameExercises(mapa);
+        return kartka ? kartka.zmienNazwy(mapa, zapis) : zapis();
+    },
+
     flush: () => (kartka ? kartka.flush() : Promise.resolve()),
 };

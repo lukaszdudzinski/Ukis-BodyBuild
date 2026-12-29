@@ -307,10 +307,10 @@ function renderCard(root, params, ctx) {
     if (!c) { ctx.show('clients', {}, { reset: true }); return; }
     const age = clientAge(c);
     const menu = h('div', { class: 'card tz-menu tz-stack', hidden: true });
-    const menuBtn = h('button', { type: 'button', class: 'ghost', 'aria-expanded': 'false', onclick: () => {
+    const menuBtn = h('button', { type: 'button', class: 'ghost tz-edit-ic', 'aria-label': 'Edytuj', 'aria-expanded': 'false', onclick: () => {
         menu.hidden = !menu.hidden;
         menuBtn.setAttribute('aria-expanded', String(!menu.hidden));
-    } }, icon('pencil'), 'Edytuj');
+    } }, icon('pencil'));
 
     const item = (ic, label, fn, danger) => h('button', { type: 'button', class: `ghost${danger ? ' tz-danger' : ''}`, onclick: fn }, icon(ic), label);
     menu.append(
@@ -351,6 +351,8 @@ function renderCard(root, params, ctx) {
 
     const current = activePlan(ctx.vault.list('plan', c.id), new Date());
     const perWeek = current ? daysPerWeek(current) : 0;
+    const about = [age !== null ? `${age} lat` : null, c.archived ? 'w archiwum' : null, current ? `${perWeek}× w tygodniu` : null].filter(Boolean);
+    const goals = c.goal ? [c.goal, ...clientExtraGoals(ctx, c)] : clientExtraGoals(ctx, c);
     const health = healthSummary(latestInterview(ctx, c.id));
     const contact = [
         c.phone ? h('a', { class: 'ghost', href: `tel:${c.phone.replace(/[^\d+]/g, '')}` }, icon('phone'), 'Zadzwoń') : null,
@@ -359,16 +361,13 @@ function renderCard(root, params, ctx) {
 
     root.append(h('div', { class: 'tz-stack' },
         h('section', { class: 'card tz-stack' },
-            h('div', { class: 'tz-between' },
+            h('div', { class: 'tz-between tz-client-top' },
                 h('div', { class: 'tz-client-head' },
                     h('span', { class: 'tz-avatar tz-avatar-lg', 'aria-hidden': 'true' }, initials(c)),
-                    h('div', {},
+                    h('div', { class: 'tz-client-id' },
                         h('h2', { class: 'hd tz-client-title' }, fullName(c)),
-                        h('p', { class: 'sub' }, [age !== null ? `${age} lat` : null, c.archived ? 'w archiwum' : null].filter(Boolean).join(' · ')),
-                        h('div', { class: 'tz-row' },
-                            c.goal ? h('span', { class: 'chip chipon tz-goalchip' }, `Cel: ${goalLabel(c.goal)}`) : null,
-                            clientExtraGoals(ctx, c).map((id) => h('span', { class: 'chip tz-goalchip' }, `+ ${goalLabel(id)}`)),
-                            current ? h('span', { class: 'chip' }, `${perWeek}× w tygodniu`) : null))),
+                        about.length ? h('p', { class: 'sub' }, about.join(' · ')) : null,
+                        goals.length ? h('p', { class: 'sub' }, `Cel: ${goals.map(goalLabel).join(', ')}`) : null)),
                 menuBtn),
             contact.length ? h('div', { class: 'tz-row' }, contact) : null,
             c.note ? h('p', { class: 'sub tz-note' }, c.note) : null,

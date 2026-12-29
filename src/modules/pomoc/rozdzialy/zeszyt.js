@@ -186,18 +186,27 @@ export default {
             bloki: [
                 { typ: 'akapit', tekst: 'Trener może prowadzić w Zeszycie trening z klientem. To ta sama kartka, z tymi samymi przyciskami (**+ seria**, **+ ćwiczenie**, **+ SS**, karta **Ostatnio**, **Wpisz**), ale trening zapisuje się u klienta, a nie w Twoim dzienniku.' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'W Strefie trenera otwórz kartę klienta i dotknij **Zeszyt**, czyli szybki trening z klientem. Gdy klient nie ma planu, to główny przycisk karty. Gdy ma, stoi pod przyciskiem treningu z planu. Gdy sesja z klientem jest już w toku, obok **Dokończ sesję** też jest **Zeszyt**: otwiera tę samą sesję jako kartkę, bez zakładania drugiej. Jeśli sesja pochodzi z planu i ma serie niewykonane, **Zeszyt** otwiera zwykły ekran sesji, żeby nic z planu nie zginęło.' },
+                    { tekst: 'W Strefie trenera otwórz kartę klienta. Jest na niej jeden przycisk treningu. Gdy klient ma plan, przycisk podaje trening na dziś albo najbliższy, np. **Rozpocznij trening A**. Gdy planu nie ma, dotknij **Otwórz Zeszyt**. Gdy trening już trwa, zobaczysz np. **Dokończ trening A**.' },
                     { tekst: 'Nad kartką widzisz **Zeszyt · imię klienta** i czas treningu. Wpisuj ćwiczenia, serie i czas cardio jak w swoim Zeszycie. Podpowiedzi nazw, karta **Ostatnio** i szary czas cardio biorą wyniki tego klienta.' },
                     { tekst: 'Na koniec dotknij **Zakończ trening**. Zobaczysz czas, liczbę ćwiczeń i serii (a przy cardio też łączny czas cardio) oraz wybór: **Tylko zapisz**, **Zapisz jako nowy plan** (z wyborem, ile tygodni) albo **Dodaj do planu** (gdy klient ma aktywny plan). Potwierdź przyciskiem **Zakończ i zapisz**.' }
                 ] },
+                { typ: 'akapit', tekst: '**Trening z planu w Zeszycie.** Dotknij np. **Rozpocznij trening A** na karcie klienta albo w planie. Kartka ma już ćwiczenia z planu i puste serie. Pod nazwą widzisz plan i swoją uwagę, np. „Plan: 3 × 12–15 · RIR 3 · przerwa 2:00”. Szare liczby w polach pochodzą z planu, a gdy plan nie ma ciężaru, z ostatniego treningu. To tylko podpowiedź i się nie zapisuje: seria z powtórzeniami, ale bez wpisanego ciężaru, ma 0 kg i możesz ją później poprawić.' },
+                { typ: 'akapit', tekst: '**Inny trening albo pusta kartka.** Dotknij nazwy treningu u góry, np. **Trening A tydz. 1 z 8**. W oknie **Co dziś robicie?** wybierz inny trening z planu albo **Pusta kartka**. Jeśli na kartce są już wpisane serie, aplikacja najpierw zapyta, bo po zmianie znikną. Trening z innego tygodnia rozpoczniesz w planie: wybierz tam tydzień i dotknij przycisku przy treningu.' },
+                { typ: 'lista', punkty: [
+                    'Nad kartką jest **Rozgrzewka**. Dotknij jej, żeby ją rozwinąć i odhaczać kolejne pozycje.',
+                    'Samo otwarcie treningu niczego nie zapisuje. Trening klienta powstaje, gdy coś wpiszesz albo zmienisz.',
+                    'Na koniec jest tylko **Zakończ i zapisz**, bo plan już istnieje. Puste serie nie liczą się jako wykonane.',
+                    'Spadek dropsetu ma w marginesie napis **drop** zamiast numeru serii, a w superserii stoi pod swoją serią. Cardio z planu ma pola czasu i stoper.'
+                ] },
+                { typ: 'akapit', tekst: '**Widok karty treningu.** W Strefie trenera, w **Ustawienia**, wybierasz, jak otworzy się trening z planu. **Zeszyt**: wpisujesz powtórzenia i kilogramy na kartce. **Lista szczegółowa**: odhaczasz serie, dodajesz notatkę i ocenę wysiłku. Trening, który już trwa, otwiera się w tym widoku, w którym go zacząłeś.' },
                 { typ: 'akapit', tekst: '**Zapisz jako nowy plan** i **Dodaj do planu** zapisują plan od razu: każde ćwiczenie ma serie z powtórzeniami i ciężarem każdej serii (tryb **Na serię**). Potem otwiera się edytor planu, gdzie możesz go poprawić.' },
                 { typ: 'akapit', tekst: '**Cardio u klienta.** Czas cardio trafia do historii klienta, nie do planu. Gdy na kartce jest samo cardio, można wybrać tylko **Tylko zapisz**. **Zakończ trening** sam zatrzymuje włączony stoper i zapisuje czas. Gdy pole czasu ma złą liczbę, trening się nie kończy, a aplikacja pokazuje, które ćwiczenie poprawić.' },
                 { typ: 'ramka', rodzaj: 'uwaga', tekst: 'Gdy klient ma aktywny plan, **Zapisz jako nowy plan** najpierw pyta, czy nowy plan ma zastąpić aktywny. Poprzedni plan trafia wtedy do Archiwum. Treningi klienta, Postępy i płatności zostają bez zmian.' },
                 { typ: 'lista', punkty: [
                     'Trening klienta jest zaszyfrowany razem z resztą danych Strefy trenera i liczy się w jego Postępach, w liczbie sesji i w płatnościach, tak samo jak sesja z planu.',
                     'Strzałki przy dacie przechodzą po wcześniejszych treningach tego klienta. Wcześniejszy trening możesz poprawić: przy pierwszej zmianie aplikacja zapyta **Poprawić wcześniejszy trening?**, bo dane z treningu są brane do analiz.',
-                    'Gdy dzisiejszy trening klienta jest już zakończony, **Zeszyt** otwiera go jeszcze raz, więc możesz dopisać kolejne serie.',
-                    'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie i czasy zostają. Na karcie klienta dotknij **Dokończ sesję**.',
+                    'Gdy klient nie ma planu, a dzisiejszy trening jest już zakończony, **Otwórz Zeszyt** otwiera go jeszcze raz, więc możesz dopisać kolejne serie.',
+                    'Gdy wyjdziesz w trakcie albo Strefa się zablokuje, wpisane serie i czasy zostają. Na karcie klienta dotknij **Dokończ trening**.',
                     'Gdy telefon nie przyjmie zapisu, u góry Strefy zobaczysz: **Ostatnie zmiany w treningu klienta jeszcze się nie zapisały**. Dotyczy to Zeszytu i zwykłej sesji. Możesz wyjść z treningu, a Strefa może się zablokować: serie i czasy zostają, a aplikacja sama ponawia zapis. Nie zamykaj jej, dopóki komunikat nie zniknie.',
                     'Usunięcie wszystkiego z kartki usuwa rozpoczęty trening klienta. Zakończony trening zostaje (bez ćwiczeń), razem z płatnością.'
                 ] }

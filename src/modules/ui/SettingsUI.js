@@ -6,7 +6,10 @@ import { sprawdzDostep, zapomnijDostep } from '../ai/porownanie.js';
 import { renderPorownanie } from './PorownanieUI.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
-import { ShareUtils } from '../../utils/ShareUtils.js';
+import { medal } from '../gamification/medale.js';
+import { postepOdznak } from '../gamification/odznakiModel.js';
+import { daneOdznak } from '../udostepnianie/dane.js';
+import { otworzUdostepnianie } from '../udostepnianie/arkusz.js';
 import { isTrainerEnabled, setTrainerEnabled, getTrainerLicense } from '../trainer/trainerAccess.js';
 import { applyDefaultAvatar, loadAvatarChoice, saveAvatarChoice, avatarDataUri, resolveGender } from './defaultAvatar.js';
 import { Wyglad, ZDARZENIE as WYGLAD_ZMIENIONY } from '../wyglad/tlo.js';
@@ -190,82 +193,49 @@ export const SettingsUI = {
         showName();
     },
 
-    renderBadges: () => {
+    // Medale odznak: niezdobyte są szare, a „Żelazna Wola” i „Dyscyplina” pokazują postęp z historii treningów.
+    renderBadges: async () => {
         const container = document.getElementById('settings-badges-container');
-        if (!container) return;
-
-        if (!window.AchievementsSystem) return;
-
-        const earnedIds = window.AchievementsSystem.getEarnedAchievements();
-        const allDefs = window.AchievementsSystem.achievementsDef;
-        let html = '';
-
-        // Ikona odznaki to SVG z kodu (AchievementsSystem), nie dane użytkownika.
-        for (const key in allDefs) {
-            const def = allDefs[key];
-            const isEarned = earnedIds.includes(def.id);
-            html += `
-                <div class="profil-odznaka${isEarned ? ' z-on' : ''}" title="${esc(def.description)}">
-                    <span class="profil-odznaka-ik" aria-hidden="true">${def.icon}</span>
-                    <span class="profil-odznaka-tyt">${esc(def.title)}</span>
-                    <span class="z-sr">${isEarned ? 'zdobyta' : 'do zdobycia'}: ${esc(def.description)}</span>
-                </div>
-            `;
+        const ach = window.AchievementsSystem;
+        if (!container || !ach) return;
+        const zdobyte = ach.getEarnedAchievements();
+        const rysuj = (postep = {}) => {
+            container.innerHTML = Object.values(ach.achievementsDef).map((def) => {
+                const ma = zdobyte.includes(def.id);
+                const p = !ma && postep[def.id];
+                return `
+                <div class="profil-odznaka${ma ? ' z-on' : ''}" data-odznaka="${def.id}">
+                    <span class="profil-odznaka-medal">${medal(def.id)}</span>
+                    <strong class="profil-odznaka-tyt">${esc(def.title)}</strong>
+                    <span class="profil-odznaka-opis">${esc(def.description)}</span>
+                    <span class="z-sr">${ma ? 'Zdobyta' : 'Jeszcze niezdobyta'}</span>
+                    ${p ? `<span class="profil-odznaka-pasek" aria-hidden="true"><i data-procent="${Math.round((p.ile / p.cel) * 100)}"></i></span><span class="profil-odznaka-postep">${p.opis}</span>` : ''}
+                </div>`;
+            }).join('');
+            container.querySelectorAll('[data-procent]').forEach((i) => { i.style.width = `${i.dataset.procent}%`; });
+        };
+        rysuj();
+        try {
+            rysuj(postepOdznak(await DatabaseManager.getTrainings(), localDateStr()));
+        } catch (e) {
+            console.warn('Odznaki: brak postępu', e); // medale już widać
         }
-
-        if (Object.keys(allDefs).length === 0) {
-            html = '<div class="z-mut">Brak zdefiniowanych odznak.</div>';
-        }
-
-        container.innerHTML = html;
     },
 
-    shareBadges: async () => {
-        if (!window.AchievementsSystem) return;
-        const earnedIds = window.AchievementsSystem.getEarnedAchievements();
-        const allDefs = window.AchievementsSystem.achievementsDef;
-        
-        let earnedCount = earnedIds.length;
-        if (earnedCount === 0) {
-            alert("Nie zdobyłeś jeszcze żadnej odznaki! Zrób trening i wróć tutaj.");
+    shareBadges: () => {
+        const ach = window.AchievementsSystem;
+        if (!ach) return;
+        const zdobyte = Object.values(ach.achievementsDef).filter((def) => ach.getEarnedAchievements().includes(def.id));
+        if (!zdobyte.length) {
+            alert("Nie masz jeszcze żadnej odznaki! Zrób trening i wróć tutaj.");
             return;
         }
-
-        let badgesText = earnedIds.map(id => {
-            const def = allDefs[id];
-            return def ? `${def.icon} ${def.title}` : '';
-        }).filter(b => b).join(', ');
-
-        const textToShare = `Zdobyłem ${earnedCount} odznak w Uki's BodyBuild! Moja kolekcja: ${badgesText}. Dołącz i bij rekordy: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
-
-        const statsList = [
-            { label: 'Zdobyte odznaki', value: String(earnedCount), color: getComputedStyle(document.documentElement).getPropertyValue('--ukis-color-accent').trim() || undefined },
-            { label: 'Kolekcja', value: badgesText.substring(0, 30) + (badgesText.length > 30 ? '...' : '') }
-        ];
-
-        const avatar = localStorage.getItem('uki-bodybuild-avatar') || null;
-        const nickname = (JSON.parse(localStorage.getItem('uki_bodybuild_settings') || '{}')).nickname || 'BodyBuilder';
-
-        try {
-            if (ShareUtils) {
-                await ShareUtils.generateAndShareImage("Moje Odznaki", statsList, avatar, nickname, textToShare);
-            } else {
-                throw new Error("Brak ShareUtils");
-            }
-        } catch (error) {
-            console.log("Share error:", error);
-            if (error.name === 'AbortError') return;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(textToShare);
-                    alert("Skopiowano tekst do schowka. Możesz go wkleić do wybranej aplikacji.");
-                } else {
-                    window.prompt("Skopiuj swoje osiągnięcia (Ctrl+C / Cmd+C):", textToShare);
-                }
-            } catch(e) {
-                window.prompt("Skopiuj swoje osiągnięcia (Ctrl+C / Cmd+C):", textToShare);
-            }
-        }
+        const pojedyncze = zdobyte.map((def) => ({ etykieta: def.title, dane: daneOdznak([def]) }));
+        otworzUdostepnianie({
+            tytul: 'Udostępnij odznaki',
+            etykietaOpcji: 'Odznaka',
+            opcje: zdobyte.length > 1 ? [{ etykieta: `Wszystkie zdobyte (${zdobyte.length})`, dane: daneOdznak(zdobyte) }, ...pojedyncze] : pojedyncze,
+        });
     },
 
     initDietSettings: () => {

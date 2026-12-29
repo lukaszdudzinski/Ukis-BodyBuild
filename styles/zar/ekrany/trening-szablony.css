@@ -211,3 +211,8 @@ details.z-zalecenia > summary:focus-visible {
 details.z-zalecenia[open] > summary {
     margin-bottom: 0;
 }
+
+/* Zalecenia i rozgrzewka z planu obok siebie w sesji (UBB-104). */
+#session-advice > .z-zalecenia + .z-zalecenia {
+    margin-top: 10px;
+}

@@ -1,5 +1,39 @@
 [
   {
+    "version": "v2026.12.29.03",
+    "date": "2026-12-29",
+    "changes": [
+      "📷 Zdjęcie sylwetki klienta nie zginie, gdy zapiszesz pomiar albo wyjdziesz z ekranu zaraz po jego zrobieniu."
+    ]
+  },
+  {
+    "version": "v2026.12.29.02",
+    "date": "2026-12-29",
+    "changes": [
+      "📸 Pochwal się treningiem, rekordem albo odznaką: nowe obrazki na post i relację, w kolorze Twojego motywu. Dodasz własne zdjęcie, a ono zostaje w telefonie.",
+      "📅 Udostępnij podsumowanie miesiąca, kwartału, półrocza albo roku z kalendarzem treningów. Przycisk jest w Analizie, w zakładce Siła.",
+      "🏅 Nowe medale w Profilu. „Dyscyplina” i „Żelazna Wola” przyznają się teraz poprawnie, także za wcześniejsze treningi, i pokazują, ile jeszcze brakuje.",
+      "🏋️ Karta klienta w Strefie trenera ma jeden przycisk: trening na dziś, najbliższy z planu albo rozpoczęty. Inny trening wybierzesz, dotykając jego nazwy, a w Ustawieniach ustawisz „Widok karty treningu”: Zeszyt albo Lista szczegółowa.",
+      "🏆 Serie z superserii liczą się do rekordów, wykresu postępu, regeneracji i odznak. Asystent zmiany nazw ćwiczeń zmienia same nazwy i nie rusza wpisów w Zeszycie."
+    ]
+  },
+  {
+    "version": "v2026.12.29.01",
+    "date": "2026-12-29",
+    "changes": [
+      "📓 Trening z planu klienta otworzysz teraz w Zeszycie: ćwiczenia, puste serie z podpowiedziami i rozgrzewka czekają na kartce, wpisujesz tylko wyniki.",
+      "🔥 Plan od trenera pokazuje klientowi rozgrzewkę każdego treningu. Plan wczytany wcześniej wczytaj jeszcze raz i wybierz „Zastąp”.",
+      "💡 Dotknij liczby serii na grupę mięśni w planie, a zobaczysz, co znaczy ostrzeżenie i skąd się wzięło. Łydki liczą się osobno od nóg."
+    ]
+  },
+  {
+    "version": "v2026.12.28.03",
+    "date": "2026-12-28",
+    "changes": [
+      "💪 Katalog ćwiczeń: doszło podciąganie na maszynie z odciążeniem. Aplikacja wie, że większy ciężar na stosie ułatwia, więc nie liczy go jako rekordu, a w postępach klienta lepsze jest mniejsze odciążenie."
+    ]
+  },
+  {
     "version": "v2026.12.28.02",
     "date": "2026-12-28",
     "changes": [

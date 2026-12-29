@@ -1,0 +1,183 @@
+/* wyglad: zar */
+/* Arkusz „Udostępnij” (zgłoszenie 99): przewija się środek, a podgląd zaczyna i przycisk kończy ekran. */
+.ud {
+    display: flex;
+    flex-direction: column;
+    max-height: 94vh;
+    max-height: 94dvh;
+    padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+}
+
+.ud > * {
+    flex: none;
+}
+
+.ud-tytul {
+    margin: 0;
+    font-size: 22px;
+    outline: none;
+}
+
+.ud .ud-tresc {
+    flex: 1 1 auto;
+    min-height: 0;
+    /* Miejsce na obwódkę fokusu: przewijany środek przycina to, co wystaje. */
+    margin: 0 -8px;
+    padding: 0 8px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+}
+
+.ud-podglad {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: min(44vh, 420px);
+}
+
+.ud-obraz {
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    border-radius: var(--ukis-radius-sm);
+    object-fit: contain;
+    transition: opacity .15s;
+}
+
+.ud-obraz[hidden] {
+    display: none;
+}
+
+.ud-podglad[aria-busy="true"] .ud-obraz {
+    opacity: .55;
+}
+
+.ud-info {
+    margin: 0;
+    padding: 0 16px;
+    text-align: center;
+}
+
+.ud-info:empty {
+    display: none;
+}
+
+.ud-ustawienia {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px 0 4px;
+}
+
+.ud-ustawienia .z-lab {
+    margin: 0 0 -4px;
+}
+
+.ud-wybor {
+    flex-wrap: wrap;
+    border-radius: var(--ukis-radius-lg);
+}
+
+.ud-wybor .z-tab {
+    flex: 1 1 auto;
+    padding: 0 8px;
+}
+
+.ud-krok {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ud-krok .z-ic[disabled] {
+    opacity: .35;
+}
+
+.ud-okres {
+    text-align: center;
+}
+
+.ud-okres::first-letter {
+    text-transform: uppercase;
+}
+
+.ud-zdjecia {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.ud-dodaj {
+    flex: 1 1 150px;
+}
+
+.ud-mini {
+    position: relative;
+    display: block;
+    width: 64px;
+    height: 56px;
+}
+
+.ud-mini canvas {
+    display: block;
+    width: 56px;
+    height: 56px;
+    border-radius: var(--ukis-radius-sm);
+}
+
+/* Cel dotyku 44 px, a widać mniejsze kółko w rogu miniatury. */
+.ud-mini .ud-mini-usun {
+    position: absolute;
+    top: -14px;
+    right: -8px;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: var(--ukis-text);
+}
+
+.ud-mini-usun svg {
+    box-sizing: content-box;
+    padding: 4px;
+    border: 1px solid var(--ukis-glass-border);
+    border-radius: var(--ukis-radius-full);
+    background: var(--ukis-surface);
+}
+
+.ud-uwaga {
+    margin: 0;
+    color: var(--ukis-text-muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.ud-stopka {
+    padding-top: 10px;
+}
+
+.ud-komunikat {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.ud-komunikat:empty {
+    margin: 0;
+}
+
+.ud-wyslij {
+    width: 100%;
+}
+
+.ud-wyslij[disabled] {
+    opacity: .5;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ud-obraz { transition: none; }
+}

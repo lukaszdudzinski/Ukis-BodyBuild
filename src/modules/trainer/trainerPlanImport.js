@@ -5,7 +5,7 @@
 // Daty to tekst RRRR-MM-DD w czasie lokalnym; liczymy przez parseDate/addDays z trainerPlan.js.
 
 import {
-    DAYS, addDays, mondayOf, parseDate, planEndDate, repsLowerBound, formatWeekLine,
+    DAYS, addDays, mondayOf, parseDate, planEndDate, repsLowerBound, formatWeekLine, splitWarmup,
     weekIndexFor as planWeekIndexFor,
 } from './trainerPlan.js';
 import { lastFromTrainings, newerLast, prefillKg, formatLast } from './trainerLastResults.js';
@@ -120,7 +120,8 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
 
     const templates = [];
     const schedules = [];
-    for (const w of plan.workouts) {
+    const warmups = splitWarmup(plan.warmup, plan.workouts.map((w) => w.name));
+    for (const [wi, w] of plan.workouts.entries()) {
         const id = freshId();
         const exercises = w.exercises.map((ex, i) => {
             const next = w.exercises[i + 1];
@@ -146,7 +147,7 @@ export function toTemplates(file, { startDate, mode, existingIds = [], now = new
                 planInfo: planInfoText(exPlan, 0),
             };
         });
-        templates.push({ id, name: `${plan.name} · ${workoutLabel(w.name)}`, type: 'strength', source: { ...source }, exercises });
+        templates.push({ id, name: `${plan.name} · ${workoutLabel(w.name)}`, type: 'strength', source: { ...source, ...(warmups[wi].trim() ? { warmup: warmups[wi].trim() } : {}) }, exercises });
         const days = (w.days || []).map(dowOf).filter((d) => d !== undefined);
         if (mode === 'kalendarz' && days.length) schedules.push({ templateId: id, daysOfWeek: days, startDate: start, endDate: end });
     }
@@ -217,6 +218,12 @@ export function templateAdvice(template) {
     const src = template?.source;
     if (!src || src.kind !== 'trainer-plan') return '';
     return typeof src.advice === 'string' ? src.advice.trim() : '';
+}
+
+// Rozgrzewka treningu z planu (UBB-104); '' jak wyżej. Plan wczytany przed tą zmianą nie ma pola.
+export function templateWarmup(template) {
+    const src = template?.source;
+    return src?.kind === 'trainer-plan' && typeof src.warmup === 'string' ? src.warmup.trim() : '';
 }
 
 // Jedna pozycja na wczytany plan z zaleceniami (szablony A, B… jednego importu mają ten sam planKey i importedAt),

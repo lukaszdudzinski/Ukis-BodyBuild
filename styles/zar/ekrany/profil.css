@@ -148,44 +148,134 @@
 /* ---------- Odznaki ---------- */
 .profil-odznaki {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 10px 0 12px;
 }
 
 .profil-odznaka {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
-    padding: 10px 6px;
-    border: 1px solid rgba(255,255,255,.12);
-    border-radius: var(--ukis-radius-sm);
-    /* Ciemniejsze niż karta: wyciszony podpis odznaki do zdobycia ma co najmniej 4,5 : 1. */
-    background: rgba(0,0,0,.2);
-    color: var(--ukis-text-muted);
+    min-width: 0;
+    padding: 12px 8px 14px;
+    border: 1px solid rgba(255,255,255,.18);
+    border-radius: var(--ukis-radius-md);
+    /* Ciemniejsze niż karta: wyciszony opis odznaki ma co najmniej 4,5 : 1. */
+    background: linear-gradient(150deg, rgba(255,255,255,.07), rgba(255,255,255,.02)), rgba(0,0,0,.35);
     text-align: center;
 }
 
-.profil-odznaka.z-on {
-    border-color: var(--ukis-accent-line);
-    background: var(--ukis-primary-tint);
-    color: var(--ukis-text);
-}
-
-.profil-odznaka-ik svg {
+.profil-odznaka-medal svg {
     display: block;
-    width: 24px;
-    height: 24px;
+    width: 104px;
+    height: 104px;
+    filter: drop-shadow(0 6px 9px rgba(0,0,0,.6));
 }
 
-.profil-odznaka.z-on .profil-odznaka-ik {
-    color: var(--ukis-color-accent);
+.profil-odznaka:not(.z-on) .profil-odznaka-medal svg {
+    filter: grayscale(1) brightness(.5) contrast(.85);
 }
 
 .profil-odznaka-tyt {
-    font-size: 11px;
-    font-weight: 600;
-    line-height: 1.2;
+    margin-top: 6px;
+    font: italic 700 17px/1.15 var(--ukis-font-display);
+}
+
+.profil-odznaka-opis {
+    margin-top: 3px;
+    color: var(--ukis-text-secondary);
+    font-size: 12px;
+    line-height: 1.35;
+}
+
+.profil-odznaka-pasek {
+    width: 82%;
+    height: 6px;
+    margin: 10px 0 5px;
+    border-radius: var(--ukis-radius-full);
+    background: rgba(255,255,255,.14);
+    overflow: hidden;
+}
+
+.profil-odznaka-pasek i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ukis-color-primary);
+}
+
+.profil-odznaka-postep {
+    font-size: 12px;
+    line-height: 1.3;
+}
+
+/* Powiadomienie o nowej odznace (AchievementsSystem), nad dolnym paskiem i paskiem aktualizacji, jak .z-toast. */
+.odznaka-nowa {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--ukis-banner-space, 0px));
+    z-index: 2100;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    padding: 12px 20px 12px 14px;
+    border: 1px solid var(--ukis-accent-line);
+    border-radius: var(--ukis-radius-lg);
+    background: var(--ukis-sheet-bg);
+    color: var(--ukis-text);
+    box-shadow: 0 12px 32px rgba(0,0,0,.6);
+    box-sizing: border-box;
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: odznaka-wjazd .5s ease-out;
+    transition: opacity .4s;
+}
+
+.odznaka-nowa.odznaka-znika {
+    opacity: 0;
+}
+
+.odznaka-nowa-medal svg {
+    display: block;
+    width: 76px;
+    height: 76px;
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,.6));
+    animation: odznaka-medal .7s .15s cubic-bezier(.2,1.6,.4,1) backwards;
+}
+
+.odznaka-nowa-tekst {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.odznaka-nowa-tekst .z-hd {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+}
+
+.odznaka-nowa-opis {
+    color: var(--ukis-text-secondary);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+@keyframes odznaka-wjazd {
+    from { opacity: 0; transform: translate(-50%, 24px); }
+}
+
+@keyframes odznaka-medal {
+    from { opacity: 0; transform: scale(.4) rotate(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odznaka-nowa,
+    .odznaka-nowa-medal svg { animation: none; }
 }
 
 /* ---------- Przełączniki: etykieta z ukrytym polem role="switch" (stan z :checked) ---------- */

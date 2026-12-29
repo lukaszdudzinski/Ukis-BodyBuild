@@ -1,8 +1,11 @@
 // wyglad: zar
 import { DatabaseManager } from '../db/DatabaseManager.js';
-import { ShareUtils } from '../../utils/ShareUtils.js';
+import { daneTreningu } from '../udostepnianie/dane.js';
+import { otworzUdostepnianie } from '../udostepnianie/arkusz.js';
+import { localDateStr } from '../notebook/notebookModel.js';
+import { liftedKg } from '../../data/exerciseTraits.js';
 import { ikona } from '../wyglad/ikony.js';
-import { brakWyniku, czasSamegoCardio, formatCzas, opisCzasu, rozpiszSuperserie } from '../cardio/cardio.js';
+import { brakWyniku, opisCzasu } from '../cardio/cardio.js';
 
 // Encje HTML dla tekstów z bazy i z obcego pliku (nazwy treningów i ćwiczeń) wstawianych przez innerHTML.
 const esc = (s) => String(s ?? '')
@@ -84,7 +87,7 @@ export const HistoryUI = {
                 const totalSets = plaskie.reduce((sum, ex) => sum + (ex.sets ? ex.sets.length : 0), 0);
                 const totalVolume = plaskie.reduce((sum, ex) => {
                     if (!ex.sets) return sum;
-                    return sum + ex.sets.reduce((sSum, set) => sSum + (set.weight * set.reps), 0);
+                    return sum + ex.sets.reduce((sSum, set) => sSum + (liftedKg(ex.name, set.weight) * set.reps), 0);
                 }, 0);
                 const cardId = `history-card-${monthYear.replace(/\s/g, '-')}-${idx}`;
                 const isTemplate = rec.name && templateNames.includes(rec.name.toLowerCase().trim());
@@ -200,56 +203,14 @@ export const HistoryUI = {
         HistoryUI.loadHistory(); // Odśwież widok by zaktualizować ikony gwiazdek
     },
 
-    shareTraining: async (trainingId) => {
-        // Zamiast robić await na DB (co na iOS może zgubić uprawnienie do navigator.share ze względu na czas oczekiwania), szukamy w pamięci:
+    shareTraining: (trainingId) => {
         const records = window._cachedTrainingsHistory || [];
         const rec = records.find(r => String(r.id) === String(trainingId));
-        
         if (!rec) {
             alert("Błąd: Nie znaleziono treningu w pamięci. Odśwież stronę i spróbuj ponownie.");
             return;
         }
-
-        const totalVolume = rozpiszSuperserie(rec.exercises).reduce((sum, ex) => {
-            if (!ex.sets) return sum;
-            return sum + ex.sets.reduce((sSum, set) => sSum + (set.weight * set.reps), 0);
-        }, 0);
-        const exercisesCount = rec.exercises.length;
-        const dateStr = rec.date;
-
-        const gender = localStorage.getItem('uki-bodybuild-gender') || 'male';
-        const finishedText = gender === 'female' ? 'ukończyłam' : 'ukończyłem';
-        const didText = gender === 'female' ? 'Zrobiłam' : 'Zrobiłem';
-        const liftedText = gender === 'female' ? 'przerzuciłam' : 'przerzuciłem';
-        // Samo cardio: czas zamiast „przerzuconych 0 kg”.
-        const sekCardio = czasSamegoCardio(rec.exercises);
-        const trained = gender === 'female' ? 'Ćwiczyłam' : 'Ćwiczyłem';
-        let summary = `Właśnie ${finishedText} trening (${dateStr})! ${didText} ${exercisesCount} ćwiczeń i ${liftedText} ${totalVolume} kg!`;
-        if (sekCardio === 0) summary = `Właśnie ${finishedText} trening cardio (${dateStr})!`;
-        else if (sekCardio) summary = `Właśnie ${finishedText} trening (${dateStr})! ${trained} cardio przez ${formatCzas(sekCardio)}!`;
-        const textToShare = `${summary} 🔥 Uki's BodyBuild 💪 Dołącz do nas: https://lukaszdudzinski.github.io/Ukis-BodyBuild/`;
-        
-        try {
-            // Fetch avatar and nickname from settings
-            const settingsStr = localStorage.getItem('uki_bodybuild_settings');
-            let avatar = localStorage.getItem('uki-bodybuild-avatar') || null;
-            let nickname = 'BodyBuilder';
-            if (settingsStr) {
-                const settings = JSON.parse(settingsStr);
-                nickname = settings.nickname || 'BodyBuilder';
-            }
-
-            await ShareUtils.generateTrainingReceipt(rec, avatar, nickname);
-            
-        } catch (error) {
-            console.log('Błąd podczas udostępniania:', error);
-            // Fallback: Copy to clipboard using prompt if writeText fails due to lack of focus
-            try {
-                window.prompt("Udostępnianie graficzne niedostępne na tym urządzeniu. Skopiuj swój wynik poniżej (Ctrl+C / Cmd+C):", textToShare);
-            } catch(e) {
-                console.error("Fallback również zawiódł", e);
-            }
-        }
+        otworzUdostepnianie({ tytul: 'Udostępnij trening', opcje: [{ etykieta: '', dane: daneTreningu(rec, localDateStr()) }] });
     },
 
     exportTraining: async (trainingId) => {

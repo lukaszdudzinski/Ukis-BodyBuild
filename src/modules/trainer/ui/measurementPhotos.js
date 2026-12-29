@@ -104,6 +104,10 @@ export function createPhotoKit(ctx, clientId) {
     function picker() {
         // pose -> { blob, width, height, url } (w pamięci) albo { saved: opis szkicu z sejfu }
         const pending = {};
+        // Zdjęcia w trakcie zmniejszania (duże potrzebuje chwili): wyjście, blokada i zapis czekają na nie.
+        const loading = new Set();
+        let dropped = 0; // zdjęcie, które kończy się zmniejszać po „Anuluj” albo wycofaniu zgody, już nie wraca
+        const ready = () => Promise.allSettled([...loading]);
         for (const d of drafts().sort((a, b) => String(a.updatedAt || '').localeCompare(String(b.updatedAt || '')))) {
             pending[d.pose] = { saved: d };
         }
@@ -115,6 +119,7 @@ export function createPhotoKit(ctx, clientId) {
         };
         // Wycofanie zgody: zdjęcia w pamięci znikają (szkice w sejfie kasuje deleteAll).
         const dropPending = () => {
+            dropped += 1;
             for (const entry of Object.values(pending)) forget(entry);
             for (const k of Object.keys(pending)) delete pending[k];
         };
@@ -126,28 +131,35 @@ export function createPhotoKit(ctx, clientId) {
             queueMicrotask(() => fill(img, entry.saved));
             return img;
         };
+        const add = async (pose, file) => {
+            const since = dropped;
+            try {
+                const out = await downscale(file);
+                if (dropped !== since) return;
+                const old = pending[pose.id];
+                pending[pose.id] = { ...out, url: URL.createObjectURL(out.blob) };
+                forget(old);
+                if (old && old.saved) await removeSaved(old.saved);
+            } catch (err) {
+                ctx.toast('Nie udało się wczytać zdjęcia.');
+            }
+            if (box.isConnected) paint();
+        };
         const paint = () => {
             const parts = [h('h2', { class: 'hd tz-notes-hd' }, 'Zdjęcia sylwetki'),
-                consentControl({ onChange: paint, pendingCount: () => Object.values(pending).filter((e) => !e.saved).length, dropPending })];
+                consentControl({ onChange: paint, pendingCount: () => Object.values(pending).filter((e) => !e.saved).length + loading.size, dropPending })];
             if (hasPhotoConsent(ctx.vault.get(clientId))) {
                 parts.push(h('div', { class: 'tz-row' }, POSES.map((pose) => h('label', { class: 'ghost tz-photo-pick' },
                     icon('camera'), pose.label,
                     h('input', {
                         type: 'file', accept: 'image/*', capture: 'environment', class: 'tz-file', 'aria-label': `Zdjęcie: ${pose.label}`,
-                        onchange: async (e) => {
+                        onchange: (e) => {
                             const file = e.target.files && e.target.files[0];
                             e.target.value = '';
                             if (!file) return;
-                            try {
-                                const out = await downscale(file);
-                                const old = pending[pose.id];
-                                pending[pose.id] = { ...out, url: URL.createObjectURL(out.blob) };
-                                forget(old);
-                                if (old && old.saved) await removeSaved(old.saved);
-                            } catch (err) {
-                                ctx.toast('Nie udało się wczytać zdjęcia.');
-                            }
-                            paint();
+                            const job = add(pose, file);
+                            loading.add(job);
+                            job.catch(() => {}).then(() => loading.delete(job));
                         },
                     })))));
                 const chosen = POSES.filter((p) => pending[p.id]);
@@ -175,11 +187,13 @@ export function createPhotoKit(ctx, clientId) {
         // Zdjęcia z pamięci do zaszyfrowanego szkicu (wyjście z ekranu, blokada). Klucz z chwili wywołania,
         // więc zapis kończy się także, gdy blokada przyjdzie w trakcie; adresy podglądu znikają od razu.
         const persistDraft = () => {
-            const fresh = POSES.filter((p) => pending[p.id] && !pending[p.id].saved).map((p) => [p.id, pending[p.id]]);
-            if (!fresh.length) return Promise.resolve();
+            const unsaved = () => POSES.filter((p) => pending[p.id] && !pending[p.id].saved).map((p) => [p.id, pending[p.id]]);
+            if (!loading.size && !unsaved().length) return Promise.resolve();
             const writer = ctx.vault.writer();
-            for (const [pose, entry] of fresh) { forget(entry); pending[pose] = { saving: entry }; }
             const job = (async () => {
+                if (loading.size) await ready();
+                const fresh = unsaved();
+                for (const [pose, entry] of fresh) { forget(entry); pending[pose] = { saving: entry }; }
                 for (const [pose, entry] of fresh) {
                     const blob = await writer.put({ kind: 'blob', clientId, data: await blobToB64(entry.blob) });
                     const meta = await writer.put({
@@ -223,7 +237,7 @@ export function createPhotoKit(ctx, clientId) {
             for (const d of drafts()) await removeSaved(d);
         };
 
-        return { node: box, save, persistDraft, discard, count: () => Object.keys(pending).length };
+        return { node: box, ready, save, persistDraft, discard, count: () => Object.keys(pending).length };
     }
 
     // Historia: miniatury zdjęć pomiaru.

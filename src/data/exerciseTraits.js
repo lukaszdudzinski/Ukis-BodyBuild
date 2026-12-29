@@ -39,6 +39,31 @@ export function bodyweightFactor(name) {
     return 0;
 }
 
+// Ćwiczenie na łydki (katalog: angielska nazwa „Calf …”, własne: „łyd”, „wspięcia na palce”). W katalogu mają grupę „nogi”.
+export function isCalves(name) {
+    const e = findExercise(name);
+    if (e) return /\bcalf\b/i.test(e.en || '');
+    return /łyd|lyd|wspięcia na palc|wspiecia na palc/.test(lower(name));
+}
+
+// Maszyna z odciążeniem (podciąganie): wpisane kilogramy pomagają, więc mniej = lepiej.
+export function isAssisted(name) {
+    const e = findExercise(name);
+    return !!e && e.assisted === true;
+}
+
+// Ciężar serii do tonażu bez ciężaru ciała (Historia, Udostępnij): odciążenie nie jest podniesionym ciężarem.
+export function liftedKg(name, weight) {
+    return isAssisted(name) ? 0 : Number(weight) || 0;
+}
+
+// Ciężar serii do tonażu w Analizie, razem z częścią ciężaru ciała; odciążenie zmniejsza podnoszony ciężar.
+export function volumeKg(name, weight, bodyWeight) {
+    const body = (Number(bodyWeight) || 0) * bodyweightFactor(name);
+    const kg = Number(weight) || 0;
+    return isAssisted(name) ? Math.max(0, body - kg) : body + kg;
+}
+
 // Partie atlasu regeneracji (chest, back, legs, shoulders, arms, core), które ćwiczenie obciąża.
 export function atlasMuscles(name) {
     if (findExercise(name)) {

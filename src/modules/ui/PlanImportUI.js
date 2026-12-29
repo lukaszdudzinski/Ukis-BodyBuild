@@ -7,7 +7,7 @@
 
 import { parsePlanFile, PLAN_FILE_MESSAGES, PLAN_FILE_MAX_CHARS, sanitizeText } from '../trainer/trainerPlanFile.js';
 import { toTemplates, mergeImport, findPlanTemplates, defaultImportStart, planKey } from '../trainer/trainerPlanImport.js';
-import { DAYS, mondayOf, parseDate, toIso } from '../trainer/trainerPlan.js';
+import { DAYS, mondayOf, parseDate, splitWarmup, toIso } from '../trainer/trainerPlan.js';
 import { bezSzablonow } from '../wyglad/harmonogram.js';
 import { goalLabel, plural } from '../trainer/trainerModel.js';
 
@@ -202,11 +202,15 @@ function renderPreview(file, how) {
 
     const goal = goalLabel(plan.goal);
     const allDays = DAYS.filter((d) => plan.workouts.some((w) => (w.days || []).includes(d.id))).map((d) => d.label).join(', ');
-    const workouts = plan.workouts.map((w) => el('div', { className: 'z-import-workout' },
+    const warmups = splitWarmup(plan.warmup, plan.workouts.map((w) => w.name));
+    const workouts = plan.workouts.map((w, i) => el('div', { className: 'z-import-workout' },
         el('div', { className: 'z-import-workout-head' },
             el('strong', { text: w.name, className: 'z-import-workout-name' }),
             w.days?.length ? el('span', { text: dayLabels(w.days), className: 'z-import-days' }) : null),
-        el('ul', { className: 'z-import-ex' }, w.exercises.map((ex) => el('li', { text: ex.name })))));
+        el('ul', { className: 'z-import-ex' }, w.exercises.map((ex) => el('li', { text: ex.name }))),
+        warmups[i].trim() ? el('details', { className: 'z-import-warmup' },
+            el('summary', { text: 'Rozgrzewka' }),
+            el('p', { text: warmups[i].trim(), className: 'z-import-note z-import-advice-text' })) : null));
 
     const radioCal = el('input', { type: 'radio', name: 'plan-import-mode', id: 'plan-import-mode-cal', value: 'kalendarz', checked: !templatesOnly, disabled: templatesOnly });
     const radioTpl = el('input', { type: 'radio', name: 'plan-import-mode', id: 'plan-import-mode-tpl', value: 'szablony', checked: templatesOnly });

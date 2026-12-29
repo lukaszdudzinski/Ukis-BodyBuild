@@ -13,13 +13,16 @@
 //   zapiszCzas?({ strona, cwiczenie, sek }) → czas ze stopera dla ćwiczenia spoza wczytanej kartki (udany:
 //            stoper o nim zapomina; błąd: czas czeka na następną próbę)
 //   poStarcie?(cwiczenie) → stoper tego ćwiczenia właśnie włączono na kartce
+//   puste?(klucz) → true: kartka z planem, zapis ma też puste serie i ćwiczenia bez wpisów (zapisz dostaje je z reps: null);
+//            wczytaj może wtedy dać { id: null, exercises }: kartkę z planu, której jeszcze nie zapisano
+//   plan?(klucz, ćwiczenie) → { tekst, uwaga, hints: [{ reps, weight }] } | null: wiersz planu pod nazwą i szare podpowiedzi serii
 //   kopia?: true → kopia niezapisanych kartek w sessionStorage na czas przeładowania (tylko „mój dziennik”)
 import { NotebookComponent, NotebookIcons } from '../../components/NotebookComponent.js';
 import { ExerciseCatalog } from '../../data/ExerciseCatalog.js';
 import {
     emptyPage, sameName, fillFromLast, toggleFromLast, isLastOn, addExercise, addSet, updateSet, removeSet, renameExercise, removeExercise,
     isSuperset, isCardio, setCardio, locate, addSuperset, addRound, addMember, removeMember, removeRound, joinWithNext,
-    parseReps, parseWeight, toExercisesJson, fromExercisesJson, localDateStr, shiftDate, formatDayLabel,
+    parseReps, parseWeight, toExercisesJson, fromExercisesJson, zmienNazwyCwiczen, localDateStr, shiftDate, formatDayLabel,
 } from './notebookModel.js';
 import { buildSuggestionSource, suggest, lastPartner, lastResult, lastCardio, formatLastDay, formatChip, formatWeight } from './exerciseSuggest.js';
 import * as stoper from '../cardio/stoper.js';
@@ -142,6 +145,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
 
     const q = (sel) => korzen.querySelector(sel);
     // Klucz strony to data albo „data~coś” (kilka stron jednego dnia); dzień to zawsze pierwsze 10 znaków.
+    const trybKartki = (key) => ({ puste: !!zrodlo.puste?.(key) }); // trening z planu: puste serie też są w zapisie
+    const doZapisu = (key, page) => toExercisesJson(page, trybKartki(key));
     const dayOf = (key) => String(key || '').slice(0, 10);
     // Strona, na której pierwsza zmiana wymaga zgody (np. wcześniejszy trening klienta), dopóki jej nie udzielono.
     const unlocked = new Set();
@@ -198,6 +203,20 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             // Szare podpowiedzi w pustych polach serii nr i: wartości i-tej serii z ostatniego treningu (nie zapisują się).
             const hints = last.sets.map((s) => ({ reps: s.reps === null || s.reps === undefined ? '' : String(s.reps), weight: formatWeight(s.weight) }));
             out[e.id] = { last, dayLabel, short, chips, allOn, hints, open: state.lastOpen.has(e.id) };
+        }
+        return out;
+    }
+
+    // Plan pod nazwą ćwiczenia i szare podpowiedzi z planu (kartka z treningiem z planu klienta).
+    function planInfo() {
+        const out = {};
+        const plan = state.page && state.loadedDate ? zrodlo.plan?.(state.loadedDate) : null; // raz na rysowanie
+        if (!plan) return out;
+        for (const e of state.page.exercises) {
+            for (const m of isSuperset(e) ? e.exercises : [e]) {
+                const info = plan(m);
+                if (info) out[m.id] = info;
+            }
         }
         return out;
     }
@@ -270,7 +289,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         clearTimeout(state.confirmMemberTimer);
         state.confirmMemberId = null;
         state.confirmSet = null; // po każdej zmianie listy indeksy serii mogą się przesunąć
-        q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: dayOf(state.loadedDate) === localDateStr(), hints: pairHints(), lasts: lastResults(), cardioView });
+        q('.nb-list').innerHTML = NotebookComponent.renderSheet({ ...state, isToday: dayOf(state.loadedDate) === localDateStr(), hints: pairHints(), lasts: lastResults(), plans: planInfo(), cardioView });
         showAddSet();
         setBusy(!state.page);
         if (state.editing) {
@@ -435,7 +454,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
 
     async function runSave(job) {
         try {
-            const exercises = toExercisesJson(job.page);
+            const exercises = doZapisu(job.date, job.page);
             // Dzień jeszcze niewczytany (np. kopia po przeładowaniu): id bierzemy ze źródła, żeby nie zrobić drugiej kartki.
             if (!state.ids.has(job.date)) {
                 const t = await zrodlo.wczytaj(job.date);
@@ -495,7 +514,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             console.warn('Zeszyt: nie udało się wgrać kopii kartki', e);
             // Niewgrane dni trafiają do zwykłej kolejki: są widoczne na kartce, ponawiane i znów kopiowane przy pagehide.
             for (const [date, exercises] of entries.slice(done)) {
-                const page = fromExercisesJson(exercises);
+                const page = fromExercisesJson(exercises, trybKartki(date));
                 state.unconfirmed.set(date, page);
                 state.pending.set(date, page);
                 state.failed.add(date);
@@ -671,10 +690,10 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             const unsaved = state.unconfirmed.get(date); // zapis tej kartki się nie udał: ekran pokazuje dane z pamięci, nie starsze ze źródła
             if (unsaved) {
                 page = unsaved;
-            } else if (memPage && JSON.stringify(toExercisesJson(memPage)) === JSON.stringify(saved)) {
+            } else if (memPage && JSON.stringify(doZapisu(date, memPage)) === JSON.stringify(saved)) {
                 page = memPage;
             } else {
-                page = training ? fromExercisesJson(saved) : emptyPage();
+                page = training ? fromExercisesJson(saved, trybKartki(date)) : emptyPage();
                 ensureIds(page);
             }
         } catch (e) {
@@ -692,7 +711,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             flush();
         }
         renderList();
-        setStatus(state.failed.size ? 'error' : state.unconfirmed.size || training ? saveStatus() : '');
+        setStatus(state.failed.size ? 'error' : state.unconfirmed.size || (training && training.id !== null) ? saveStatus() : '');
     }
 
     async function refreshSource() {
@@ -707,10 +726,63 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     // Kartka, potem historia: load() najpierw zapisuje zmiany poprzedniego dnia, więc świeża historia je zawiera
     // („Ostatnio …” nie pokaże starszego treningu). Po historii lista rysuje się ponownie, chyba że ktoś właśnie pisze.
     function loadWithHistory(date) {
-        return load(date).then(refreshSource).then(() => {
-            const active = document.activeElement;
-            if (state.page && !state.editing && !(active && korzen.contains(active) && active.tagName === 'INPUT')) renderList();
+        return load(date).then(refreshSource).then(renderIfIdle);
+    }
+
+    const isTyping = () => {
+        const active = document.activeElement;
+        return !!state.editing || !!(active && korzen.contains(active) && active.tagName === 'INPUT');
+    };
+    function renderIfIdle() {
+        if (state.page && !isTyping()) renderList();
+    }
+
+    // ---------- zmiana nazw ćwiczeń z zewnątrz (Asystent Mapowania w Serwisie) ----------
+
+    // mapa: Map stara nazwa → nowa; zapis(): zmienia nazwy w źródle. Zapis idzie przez kolejkę kartki, więc nie miesza się
+    // z jej zapisami, a kartki w pamięci (także ze szkicami i niezapisane) mają nowe nazwy, zanim zapiszą się znowu.
+    async function zmienNazwy(mapa, zapis) {
+        await state.restorePromise;
+        let loading;
+        do {
+            loading = state.loadPromise;
+            await loading;
+            await flush();
+        } while (loading !== state.loadPromise);
+
+        const rename = (page) => {
+            const exercises = zmienNazwyCwiczen(page.exercises, mapa);
+            const extra = page.extra && zmienNazwyCwiczen(page.extra, mapa);
+            return exercises === page.exercises && extra === page.extra ? page : { ...page, exercises, ...(extra ? { extra } : {}) };
+        };
+        // Najpierw niezapisane kartki: ta wczytana może być jedną z nich i ma zostać tym samym obiektem.
+        const unsaved = [...state.unconfirmed].map(([date, page]) => ({ date, page, next: rename(page) })).filter((u) => u.next !== u.page);
+        const before = state.page;
+        if (before) state.page = (unsaved.find((u) => u.page === before) || {}).next || rename(before);
+        for (const { date, next } of unsaved) queueSave(date, next);
+        if (state.page !== before) showNewNames(mapa);
+        flush();
+        const saved = state.queue.then(zapis);
+        state.queue = saved.then(() => {}, () => {});
+        const count = await saved;
+        await refreshSource(); // „Ostatnio” i podpowiedzi pod nowymi nazwami
+        renderIfIdle();
+        return count;
+    }
+
+    // Nowe nazwy na ekranie. Gdy ktoś właśnie pisze, zmieniamy same napisy: kursor i wpisywany tekst zostają.
+    function showNewNames(mapa) {
+        if (!isTyping()) { renderList(); return; }
+        korzen.querySelectorAll('[data-testid="nb-exercise"]').forEach((b) => {
+            const loc = locate(state.page, exIdFrom(b.dataset.exerciseId));
+            if (loc && loc.ex.name) b.textContent = loc.ex.name;
         });
+        // Otwarte pole z niezmienioną starą nazwą ćwiczenia: zatwierdzenie nie może jej przywrócić.
+        const input = q('[data-testid="nb-name-input"]');
+        if (input && state.editing && state.editing.id !== null && mapa.has(input.value)) {
+            state.editing.value = mapa.get(input.value);
+            input.value = state.editing.value;
+        }
     }
 
     function changeDay(date) {
@@ -742,6 +814,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         state.editing = null;
         state.confirmDeleteId = null;
         const name = String(raw ?? '').trim();
+        const dawna = ed.id === null ? null : (locate(state.page, ed.id) || {}).ex;
         let focus = null;
         if (name && ed.id === null) {
             const id = newId();
@@ -774,7 +847,8 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             else if (isCardio(old) && !isCardio(ex)) focus = { exerciseId: ex.id, setIndex: 0, field: 'reps' };
         }
         renderList(focus);
-        if (name) scheduleSave();
+        // Nazwa bez zmiany niczego nie zapisuje: samo dotknięcie nie zakłada treningu klienta.
+        if (name && !(dawna && dawna.name.trim() === name)) scheduleSave();
     }
 
     function onNumberInput(input) {
@@ -860,7 +934,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
     function onAddMember(ssId) {
         if (!state.page) return;
         const id = newId();
-        const r = addMember(state.page, ssId, id);
+        const r = addMember(state.page, ssId, id, trybKartki(state.loadedDate));
         if (!r.memberId) return;
         state.page = r.page;
         state.confirmDeleteId = null;
@@ -1018,7 +1092,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             // Ostatnio używane ćwiczenie w superserii: „+ SS” dokłada do tego bloku kolejne ćwiczenie (C, D…).
             const parent = blockOfLast();
             if (parent) { onAddMember(parent.id); return; }
-            const r = addSuperset(state.page, newId(), [newId(), newId()]);
+            const r = addSuperset(state.page, newId(), [newId(), newId()], trybKartki(state.loadedDate));
             state.page = r.page;
             state.confirmDeleteId = null;
             // Od razu wybór ćwiczenia: B, gdy ostatnie ćwiczenie stało się A; w nowym pustym bloku — A.
@@ -1031,7 +1105,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
             const last = ex && lastResult(ex.name, state.trainings, dayOf(state.loadedDate));
             const r = !last ? { changed: false }
                 : id === 'nb-fill-all' ? fillFromLast(state.page, exId, last)
-                    : toggleFromLast(state.page, exId, last, Number(t.dataset.lastIndex));
+                    : toggleFromLast(state.page, exId, last, Number(t.dataset.lastIndex), trybKartki(state.loadedDate));
             if (!r.changed) return renderList();
             state.page = r.page;
             state.lastExerciseId = exId;
@@ -1052,7 +1126,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         } else if (id === 'nb-menu-join') {
             const exId = exIdFrom(t.dataset.exerciseId);
             state.menu = null;
-            const r = joinWithNext(state.page, exId, newId());
+            const r = joinWithNext(state.page, exId, newId(), trybKartki(state.loadedDate));
             state.page = r.page;
             renderList();
             if (r.supersetId) scheduleSave();
@@ -1112,6 +1186,7 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
 
     korzen.innerHTML = NotebookComponent.render({ nazwa: zrodlo.nazwa || null, idp: opcje.idp || 'nb' });
     if (opcje.dodatekNaglowka) q('.nb-title-extra')?.append(opcje.dodatekNaglowka);
+    if (opcje.nadKartka) q('.nb-head').after(opcje.nadKartka);
     scrimEl = korzen.querySelector('[data-testid="nb-settings-scrim"]');
     document.body.appendChild(scrimEl);
     scrimEl.addEventListener('click', onClick);
@@ -1240,13 +1315,14 @@ export function utworzKartke(korzen, zrodlo, opcje = {}) {
         },
         czekaj: () => state.loadPromise,
         flush: () => flush(),
+        zmienNazwy: (mapa, zapis) => zmienNazwy(mapa, zapis),
         // Zapis wszystkiego, co czeka, z błędem, gdy któraś kartka nadal nie jest zapisana (np. baza odmówiła):
         // ekran, który zaraz zniknie albo zamyka trening, nie może tego przemilczeć (flush() błędów nie zgłasza).
         zapiszWszystko: () => flush().then(() => {
             if (state.failed.size) throw new Error('ZESZYT_NIEZAPISANY');
         }),
         // Kartki, których źródło jeszcze nie potwierdziło: [{ date, exercises }].
-        niezapisane: () => [...state.unconfirmed].map(([date, page]) => ({ date, exercises: toExercisesJson(page) })),
+        niezapisane: () => [...state.unconfirmed].map(([date, page]) => ({ date, exercises: doZapisu(date, page) })),
         dzien: () => state.loadedDate,
         // Komunikat o niepoprawionym polu czasu (dostaje fokus) albo null. Ekran, który zamyka trening, pyta o to najpierw:
         // na kartce jest ostatni poprawny czas, a nie ten z pola.

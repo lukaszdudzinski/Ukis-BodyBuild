@@ -55,7 +55,7 @@ export default {
                     { tekst: 'Dotknij wiersza **Staż treningowy**.' },
                     { tekst: 'Wybierz z listy **0-6 miesięcy (Początkujący)**, **1-3 lata (Średniozaawansowany)** albo **3+ lat (Zaawansowany)**. Ten wybór trafia też do Analiz AI, żeby Trener Edward mógł dobrać objętość i ćwiczenia.' }
                 ] },
-                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Nick i zdjęcie awatara zapisują się w pamięci telefonu oraz w tworzonej przez Ciebie kopii zapasowej. Jeśli użyjesz przycisków **Pochwal się odznakami**, **Udostępnij rekordy** albo **Udostępnij progres**, nick i awatar trafiają na wygenerowaną grafikę i tam, gdzie ją wyślesz. **Staż treningowy** jest wysyłany przy generowaniu Analiz AI.' }
+                { typ: 'ramka', rodzaj: 'prywatnosc', tekst: 'Nick i zdjęcie awatara zapisują się w pamięci telefonu oraz w tworzonej przez Ciebie kopii zapasowej. **Staż treningowy** jest wysyłany przy generowaniu Analiz AI.' }
             ]
         },
         {
@@ -64,8 +64,15 @@ export default {
             bloki: [
                 { typ: 'akapit', tekst: '**Obejrzyj i udostępnij odznaki:**' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij wiersza **Odznaki**, żeby rozwinąć listę wszystkich odznak (zdobyte są wyróżnione).' },
-                    { tekst: 'Dotknij **Pochwal się odznakami**, żeby utworzyć grafikę do udostępnienia.', obraz: { plik: 'profil-03-odznaki.webp', opis: 'Rozwinięta sekcja Odznaki w Profilu z listą zdobytych i zablokowanych odznak oraz zaznaczonym przyciskiem Pochwal się odznakami', podpis: 'Odznaki w Profilu' } }
+                    { tekst: 'Dotknij wiersza **Odznaki**, żeby zobaczyć wszystkie medale. Zdobyte są kolorowe, pozostałe szare. Pod **Żelazną Wolą** i **Dyscypliną** widać, ile już masz, np. „3 z 5 treningów”.' },
+                    { tekst: 'Dotknij **Pochwal się odznakami**, żeby zrobić obrazek ze wszystkimi zdobytymi odznakami albo z jedną wybraną.', obraz: { plik: 'profil-03-odznaki.webp', opis: 'Rozwinięta sekcja Odznaki w Profilu z medalami zdobytymi (kolorowe) i do zdobycia (szare) oraz zaznaczonym przyciskiem Pochwal się odznakami', podpis: 'Odznaki w Profilu' } }
+                ] },
+                { typ: 'akapit', tekst: 'Odznaki przyznają się po zakończeniu treningu w zakładce **Trening**:' },
+                { typ: 'lista', punkty: [
+                    '**Klub 100**: co najmniej 100 kg w jednej serii dowolnego ćwiczenia;',
+                    '**Król Objętości**: ponad 10 000 kg na jednym treningu;',
+                    '**Dyscyplina**: treningi przez 3 dni pod rząd;',
+                    '**Żelazna Wola**: 5 treningów w jednym tygodniu, od poniedziałku do niedzieli.'
                 ] },
                 { typ: 'akapit', tekst: '**Ustaw odstęp pomiarów:**' },
                 { typ: 'kroki', kroki: [
@@ -147,8 +154,9 @@ export default {
         { p: 'Nie widzę przycisku „Zapisz” w Profilu ani w Wyglądzie. Czy zmiany się zapisały?', o: 'Tak — rozwijane pola w Profilu, przełączniki oraz ustawienia w Wyglądzie zapisują się od razu. Wyjątkiem jest okno **Cel kaloryczny**, które zapisuje zmiany dopiero po dotknięciu **Zapisz ustawienia**.' },
         { p: 'Dlaczego nie mogę zmniejszyć przyciemnienia tapety do zera?', o: 'Aplikacja automatycznie pilnuje minimalnego przyciemnienia dla wybranego zdjęcia, żeby przy jasnym tle napisy nie przestały być czytelne.' },
         { p: 'Czy w aplikacji jest jasny motyw?', o: 'Nie. Aplikacja używa ciemnych motywów; do wyboru są **Czerwony żar**, **Grafit i granat** oraz **Czerń i pomarańcz**.' },
-        { p: 'Czy zdjęcie awatara albo tapety jest wysyłane do internetu?', o: 'Same pliki zostają w pamięci telefonu (oraz w pliku kopii zapasowej, gdy ją eksportujesz). Zdjęcie awatara razem z nickiem pojawia się tylko na grafikach do udostępnienia (**Pochwal się odznakami**, **Udostępnij rekordy**, **Udostępnij progres**), jeśli sam je komuś wyślesz.' },
+        { p: 'Czy zdjęcie awatara albo tapety jest wysyłane do internetu?', o: 'Same pliki zostają w pamięci telefonu (oraz w pliku kopii zapasowej, gdy ją eksportujesz). Nie ma ich też na obrazkach, które udostępniasz z aplikacji.' },
         { p: 'Gdzie znajdę kopię zapasową swoich danych?', o: 'Kopia zapasowa znajduje się w zakładce **Serwis** (ikona klucza na dolnym pasku), nie w Profilu. Kopia obejmuje wszystkie dane, także zdjęcia.' },
+        { p: 'Jak zmienić stare nazwy ćwiczeń na nazwy z Katalogu?', o: 'W zakładce **Serwis** dotknij najpierw **Utwórz kopię**, a potem **Wykonaj Mapowanie Ćwiczeń**. Przy każdej nazwie wybierz odpowiednik z listy i dotknij **Zapisz zmiany do bazy**. Zmieniają się tylko nazwy: serie, ciężary i wpisy w Zeszycie zostają.' },
         { p: 'Jak usunąć wszystkie swoje dane z telefonu?', o: 'W zakładce **Serwis** przewiń na sam dół i dotknij **Usuń wszystkie moje dane**. Aplikacja dwa razy zapyta o potwierdzenie, a w drugim oknie trzeba wpisać słowo USUŃ. Znikną treningi, pomiary, dieta, zdjęcia, Zeszyt, Strefa trenera z klientami i ustawienia. Tego nie da się cofnąć, więc jeśli chcesz coś zachować, najpierw zrób kopię zapasową.' }
     ]
 };

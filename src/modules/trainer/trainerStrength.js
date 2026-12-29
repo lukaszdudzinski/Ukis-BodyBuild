@@ -5,6 +5,7 @@
 import { DAYS, newPlan, newWorkout, newExercise, setWeekValues, planSettings, SESSION_MINUTES } from './trainerPlan.js';
 import { goalLabel } from './trainerModel.js';
 import { ExerciseEntries } from '../../data/ExerciseCatalog.js';
+import { isAssisted } from '../../data/exerciseTraits.js';
 import { pickMobility, warmupText } from './trainerMobility.js';
 
 export const LEVELS = { 1: 'Początkujący', 2: 'Średni', 3: 'Zaawansowany' };
@@ -53,7 +54,7 @@ const G = true;
 const POOLS = {
     biodro: { auto: [['Wznosy bioder ze sztangą w oparciu o ławkę', 1, G], ['Rumuński martwy ciąg', 1], ['Martwy ciąg', 2, G], ['Martwy ciąg sumo', 2, G]], alt: ['Martwy ciąg na jednej nodze', 'Wznosy bioder w oparciu o ławkę jednonóż', 'Mostki biodrowe'] },
     kolano: { auto: [['Przysiad z hantlą', 1], ['Suwnica', 1, G], ['Przysiad ze sztangą z tyłu', 2, G], ['Przysiad ze sztangą z przodu', 2, G], ['Przysiad bułgarski', 2]], alt: ['Suwnica Smitha', 'Zakroki', 'Wejście na box/step', 'Wykroki'] },
-    przyciaganie: { auto: [['Przyciąganie linki wyciągu górnego do klatki piersiowej', 1, G], ['Wiosłowanie hantlami na ławce skośnej', 1], ['Przyciąganie linki wyciągu do brzucha, siedząc', 1, G], ['Wiosłowanie hantlą jednorącz', 1], ['Wiosłowanie sztangą', 2, G], ['Podciąganie', 3, G], ['Podciąganie w podchwycie', 3, G]], alt: ['Wiosłowanie hantlami w opadzie tułowia', 'Podciąganie w podchwycie', 'Podciąganie'] },
+    przyciaganie: { auto: [['Przyciąganie linki wyciągu górnego do klatki piersiowej', 1, G], ['Wiosłowanie hantlami na ławce skośnej', 1], ['Przyciąganie linki wyciągu do brzucha, siedząc', 1, G], ['Wiosłowanie hantlą jednorącz', 1], ['Wiosłowanie sztangą', 2, G], ['Podciąganie', 3, G], ['Podciąganie w podchwycie', 3, G]], alt: ['Podciąganie na maszynie z odciążeniem', 'Wiosłowanie hantlami w opadzie tułowia', 'Podciąganie w podchwycie', 'Podciąganie'] },
     pchanie: { auto: [['Wyciskanie hantli na ławce płaskiej', 1], ['Wyciskanie hantli na ławce skośnej', 1], ['Wyciskanie sztangi na ławce płaskiej', 2, G], ['Wyciskanie sztangi na ławce skośnej', 2, G]], alt: ['Pompki', 'Pompki na poręczach'] },
     barki: { auto: [['Wyciskanie siłowe hantlami nad głowę, siedząc', 1], ['Wyciskanie siłowe hantlami nad głowę', 1], ['Wyciskanie siłowe nad głowę', 2, G]], alt: ['Wznosy hantli bokiem', 'Przyciąganie linki wyciągu do czoła na sznurku z rotacją zewnętrzną'] },
     kolano_jednonoz: { auto: [['Wykroki', 1], ['Zakroki', 1], ['Wejście na box/step', 1], ['Przysiad bułgarski', 2]], alt: ['Wykroki chodzone', 'Prostowanie nóg na maszynie'] },
@@ -68,7 +69,7 @@ const POOLS = {
     brzuch: { auto: [['Brzuch - Wznosy nóg - W leżeniu na płasko', 1], ['Brzuch - Allahy - Spięcia na wyciągu górnym', 1, G], ['Brzuch - Kółko (Ab Roller) - Z kolan', 2], ['Brzuch - Scyzoryki', 2], ['Brzuch - Wznosy nóg - W zwisie na drążku', 3, G]], alt: ['Brzuch - Plank (Deska) - Masa ciała', 'Brzuch - Ławka skośna'] },
 };
 const GYM_ONLY = new Set(Object.values(POOLS).flatMap((p) => p.auto.filter((x) => x[2]).map((x) => x[0])).concat([
-    'Suwnica Smitha', 'Podciąganie', 'Podciąganie w podchwycie', 'Pompki na poręczach', 'Prostowanie nóg na maszynie', 'Przywodzenie nóg na maszynie',
+    'Suwnica Smitha', 'Podciąganie na maszynie z odciążeniem', 'Podciąganie', 'Podciąganie w podchwycie', 'Pompki na poręczach', 'Prostowanie nóg na maszynie', 'Przywodzenie nóg na maszynie',
     'Odwodzenie ramienia na lince wyciągu dolnego, stojąc', 'Wyciskanie, leżąc na ławce płaskiej w wąskim chwycie',
 ]));
 const ONE_SIDE = new Set(['Martwy ciąg na jednej nodze', 'Wznosy bioder w oparciu o ławkę jednonóż', 'Przysiad bułgarski', 'Zakroki', 'Wejście na box/step', 'Wykroki', 'Wykroki chodzone', 'Wykopy na lince wyciągu', 'Wiosłowanie hantlą jednorącz', 'Odwodzenie ramienia na lince wyciągu dolnego, stojąc']);
@@ -449,6 +450,7 @@ export function itemNote(it, first) {
         first && it.role !== 'iso' ? 'Serie wstępne są w rozgrzewce.' : it.role === 'main' ? 'Przed tym 2 lekkie serie wstępne.' : '',
         ONE_SIDE.has(it.name) ? 'Powtórzenia na stronę.' : '',
         TIMED.has(it.name) ? '20–30 s na serię.' : '',
+        isAssisted(it.name) ? 'Większy ciężar na stosie ułatwia: postęp to mniej odciążenia.' : '',
     ].filter(Boolean).join(' ');
 }
 

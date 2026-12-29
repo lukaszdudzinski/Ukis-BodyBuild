@@ -163,6 +163,49 @@ function autolockCard(ctx) {
         hint);
 }
 
+// Miniatury widoków treningu: ozdoba w kolorach motywu, dane wymyślone (UBB-103).
+function viewThumb(id) {
+    const sheet = id === 'zeszyt';
+    const exercise = (name, plan, sets) => h('div', { class: 'tz-mini-cw' },
+        h('b', {}, name), h('small', {}, plan),
+        sets.map(([reps, kg], i) => h('div', { class: 'tz-mini-seria' },
+            h('i', {}, String(i + 1)), h('span', {}, reps), sheet ? '×' : null, h('span', {}, kg), sheet ? 'kg' : h('span', { class: 'tz-mini-ok' }, icon('check')))));
+    return h('div', { class: `tz-mini tz-mini-${id}`, 'aria-hidden': 'true' },
+        exercise('Martwy ciąg', 'Plan: 3 × 8–12', [['8–12', '40'], ['8–12', '42,5'], ['8–12', '45']]),
+        exercise('Przysiad ze sztangą', 'Plan: 2 × 8–12', [['8–12', '36'], ['8–12', '38,5']]));
+}
+
+// Karta „Widok karty treningu”: w czym otwiera się trening z planu (trainerPlan.js: planSettings().workoutView).
+function viewCard(ctx) {
+    const name = nextName('widok');
+    let saved = planSettings(currentSettings(ctx)).workoutView;
+    let queue = Promise.resolve();
+    const option = (id, label, sub) => {
+        const input = h('input', { type: 'radio', name, value: id, checked: id === saved });
+        input.addEventListener('change', () => {
+            queue = queue.then(async () => {
+                try {
+                    await updateSettings(ctx, (s) => { s.workoutView = id; });
+                    saved = id;
+                } catch (e) {
+                    console.error('[Strefa trenera] widok karty treningu:', e && e.message);
+                    ctx.toast(SAVE_FAILED);
+                    inputs.forEach((i) => { i.checked = i.value === saved; });
+                }
+            });
+        });
+        return h('label', { class: 'tz-widok' }, viewThumb(id), h('span', { class: 'tz-widok-nazwa' }, input, h('b', {}, label)), h('small', {}, sub));
+    };
+    const options = [
+        option('zeszyt', 'Zeszyt', 'Wpisujesz powtórzenia i kilogramy na kartce'),
+        option('lista', 'Lista szczegółowa', 'Odhaczasz serie, dodajesz notatkę i ocenę wysiłku'),
+    ];
+    const inputs = options.map((o) => o.querySelector('input'));
+    return card('widok-treningu', 'Widok karty treningu',
+        h('p', { class: 'sub' }, 'Tak otworzy się trening z planu.'),
+        h('div', { class: 'tz-widoki', role: 'radiogroup', 'aria-label': 'Widok karty treningu' }, options));
+}
+
 // Karta „Plan i sesja”: intensywność nowych planów, limit serii na grupę i domyślny czas sesji.
 // Każda zmiana zapisuje się od razu; nieudany zapis cofa wybór i pokazuje komunikat.
 function planCard(ctx) {
@@ -422,6 +465,7 @@ async function renderSettings(root, params, ctx) {
     }
     root.append(...[
         h('section', { class: 'card' }, h('h2', { class: 'hd' }, 'Ustawienia')),
+        viewCard(ctx),
         passwordCard(ctx),
         recoveryCard(ctx),
         autolockCard(ctx),

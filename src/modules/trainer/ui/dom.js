@@ -43,6 +43,7 @@ export function h(tag, attrs = {}, ...children) {
 // Ikony w stylu Lucide (ISC), te same wymiary i kreska co w reszcie aplikacji.
 export const ICONS = {
     lock: [['rect', { width: 18, height: 11, x: 3, y: 11, rx: 2, ry: 2 }], ['path', { d: 'M7 11V7a5 5 0 0 1 10 0v4' }]],
+    'chevron-down': [['path', { d: 'm6 9 6 6 6-6' }]],
     'chevron-left': [['path', { d: 'm15 18-6-6 6-6' }]],
     'chevron-right': [['path', { d: 'm9 18 6-6-6-6' }]],
     plus: [['path', { d: 'M5 12h14' }], ['path', { d: 'M12 5v14' }]],

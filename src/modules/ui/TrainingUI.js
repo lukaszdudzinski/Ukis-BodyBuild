@@ -3,10 +3,10 @@ import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
 import { TrainingComponent } from '../../components/TrainingComponent.js';
 import { ExerciseCatalog, ExerciseCategories, isCatalogExercise, canonicalExerciseName, exerciseSearchTexts } from '../../data/ExerciseCatalog.js';
-import { recordCheck, estimateOneRm } from '../../data/exerciseTraits.js';
+import { recordCheck, estimateOneRm, isAssisted } from '../../data/exerciseTraits.js';
 import { PlanImportUI } from './PlanImportUI.js';
 import { addDays, parseDate, toIso } from '../trainer/trainerPlan.js';
-import { weekIndexFor, applyPlanWeek, adviceGroups, templateAdvice } from '../trainer/trainerPlanImport.js';
+import { weekIndexFor, applyPlanWeek, adviceGroups, templateAdvice, templateWarmup } from '../trainer/trainerPlanImport.js';
 import { ikona } from '../wyglad/ikony.js';
 import { BEZ_CZASU, bladCzasu, brakWyniku, czasZPol, formatCzas, jestCardio, minutyCardio, opisCzasu, polaCzasu, sekundyCardio, zlePolaCzasu } from '../cardio/cardio.js';
 import * as stoper from '../cardio/stoper.js';
@@ -30,12 +30,12 @@ const jsArg = (v) => esc(JSON.stringify(v ?? null));
 // Karta „Zalecenia od trenera” (decyzja właściciela 2026-12-03: zalecenia z planu widoczne zawsze, nie tylko
 // w podglądzie importu). Tekst pochodzi z obcego pliku, więc trafia do DOM wyłącznie przez textContent;
 // łamanie wierszy zostaje dzięki white-space w trening-szablony.css. Zwijana (details) w sesji treningu.
-function kartaZalecen({ advice, podpis = '', zwijana = false }) {
+function kartaZalecen({ advice, podpis = '', zwijana = false, naglowek = 'Zalecenia od trenera' }) {
     const karta = document.createElement(zwijana ? 'details' : 'section');
     karta.className = 'z-card z-zalecenia';
     const tytul = document.createElement(zwijana ? 'summary' : 'h3');
     tytul.className = 'z-zalecenia-tytul';
-    tytul.textContent = 'Zalecenia od trenera';
+    tytul.textContent = naglowek;
     // Ikona to stały znacznik z ikony.js (bez danych z pliku).
     if (zwijana) tytul.insertAdjacentHTML('beforeend', ikona('chevron-down', 18));
     karta.append(tytul);
@@ -1564,7 +1564,7 @@ export const TrainingUI = {
     // Najlepszy szacowany 1RM ćwiczenia (wzór Epleya, serie do 10 powtórzeń): historia + bieżąca sesja.
     rekord1RM: (ex) => {
         const nazwa = (ex && ex.name ? ex.name : '').toLowerCase().trim();
-        if (!nazwa) return 0;
+        if (!nazwa || isAssisted(nazwa)) return 0;
         let max = 0;
         const zSerii = (sets) => (Array.isArray(sets) ? sets : []).forEach((s) => {
             const v = estimateOneRm(s.weight, s.reps); // tylko serie do 10 powtórzeń
@@ -2274,7 +2274,8 @@ export const TrainingUI = {
         TrainingUI.dopasujNazwy();
     },
 
-    // Sesja z szablonu planu od trenera: zwijana karta „Zalecenia od trenera” nad ćwiczeniami (#session-advice).
+    // Sesja z szablonu planu od trenera: zwijane karty „Zalecenia od trenera” i „Rozgrzewka” (UBB-104)
+    // nad ćwiczeniami (#session-advice).
     // Rysujemy ją tylko przy zmianie szablonu sesji, więc otwarta karta nie zwija się przy każdej zmianie serii.
     pokazZaleceniaSesji: () => {
         const miejsce = document.getElementById('session-advice');
@@ -2285,8 +2286,11 @@ export const TrainingUI = {
         miejsce.dataset.szablon = klucz;
         const template = klucz ? TrainingUI.getTemplates().find((t) => t && String(t.id) === klucz) : null;
         const advice = templateAdvice(template);
-        miejsce.replaceChildren(...(advice ? [kartaZalecen({ advice, zwijana: true })] : []));
-        miejsce.hidden = !advice;
+        const warmup = templateWarmup(template);
+        miejsce.replaceChildren(
+            ...(advice ? [kartaZalecen({ advice, zwijana: true })] : []),
+            ...(warmup ? [kartaZalecen({ advice: warmup, zwijana: true, naglowek: 'Rozgrzewka' })] : []));
+        miejsce.hidden = !advice && !warmup;
     },
 
     // Wysokość pola nazwy ćwiczenia według treści. field-sizing: content (CSS) nie działa w Safari na iOS,

@@ -4,7 +4,7 @@ import { isTestMode } from '../trainer/trainerAccess.js';
 import { KCAL_GOAL_KEY, BIRTH_YEAR_KEY, importKcalGoal, reportKcalIncident, saveBirthYear } from '../diet/kcalGoal.js';
 import { MediaManager } from './MediaManager.js';
 import { collectLocal, restoreLocal } from './backupScope.js';
-import { localDateStr } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
+import { localDateStr, zmienNazwyCwiczen } from '../notebook/notebookModel.js'; // „dziś” = data lokalna telefonu, nie UTC
 
 let worker = null;
 let isReady = false;
@@ -372,6 +372,33 @@ export const DatabaseManager = {
             bind: [JSON.stringify(exercises), id]
         });
         return id;
+    },
+
+    // Asystent Mapowania: zmienia tylko nazwy ćwiczeń (mapa: Map stara → nowa) w świeżo odczytanych treningach i zwraca
+    // liczbę zmienionych. Zapis przechodzi tylko, gdy ćwiczenia są nadal takie, jakie odczytano. Jeśli ktoś w tej
+    // chwili dopisał serię, trening jest czytany jeszcze raz, więc nic nie ginie.
+    renameExercises: async (mapa) => {
+        await DatabaseManager.init();
+        const zmienione = new Set();
+        for (let proba = 0; proba < 5; proba++) {
+            const { result } = await sendMessage('exec', { sql: `SELECT id, exercises_json FROM trainings`, rowMode: 'object' });
+            let ponow = false;
+            for (const { id, exercises_json: zapis } of result) {
+                if (zmienione.has(id)) continue;
+                const cwiczenia = JSON.parse(zapis);
+                if (!Array.isArray(cwiczenia)) continue;
+                const nowe = zmienNazwyCwiczen(cwiczenia, mapa);
+                if (nowe === cwiczenia) continue;
+                const zapisane = await sendMessage('exec', {
+                    sql: `UPDATE trainings SET exercises_json = ? WHERE id = ? AND exercises_json = ? RETURNING id`,
+                    bind: [JSON.stringify(nowe), id, zapis]
+                });
+                if (zapisane.result.length) zmienione.add(id);
+                else ponow = true;
+            }
+            if (!ponow) return zmienione.size;
+        }
+        throw new Error('NAZWY_NIEZMIENIONE');
     },
 
     deleteTraining: async (id) => {

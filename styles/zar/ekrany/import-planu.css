@@ -212,3 +212,13 @@
     font-size: 14px;
     color: var(--ukis-text);
 }
+
+/* Rozgrzewka treningu w podglądzie planu (UBB-104). */
+.z-import-warmup > summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--ukis-touch);
+    font-size: 14px;
+    color: var(--ukis-text);
+    cursor: pointer;
+}

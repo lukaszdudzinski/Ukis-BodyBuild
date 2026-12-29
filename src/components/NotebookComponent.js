@@ -3,6 +3,7 @@
 // Wygląd kartki: styles/zar/ekrany/zeszyt.css (tokeny motywu); tu tylko znaczniki i klasy.
 import { ikona } from '../modules/wyglad/ikony.js';
 import { BEZ_CZASU, formatCzas, polaCzasu, zlePolaCzasu } from '../modules/cardio/cardio.js';
+import { isDropRow } from '../modules/notebook/notebookModel.js';
 
 export const escapeHtml = (text) => String(text ?? '')
     .replace(/&/g, '&amp;')
@@ -65,9 +66,20 @@ const lastCard = (id, last) => {
     </div></div></div>`;
 };
 
+// Plan ćwiczenia pod nazwą (trening z planu klienta w Zeszycie).
+const planRow = (plan, ss = false) => `
+    <div class="nb-row nb-plan${ss ? ' nb-plan-ss' : ''}"><span class="nb-margin"></span><div class="nb-body"><div class="nb-plan-txt" data-testid="nb-plan"><span>Plan: ${escapeHtml(plan.tekst)}</span>${plan.uwaga ? `<span class="nb-plan-uwaga">${escapeHtml(plan.uwaga)}</span>` : ''}</div></div></div>`;
+
+// Podpowiedź serii: wartości z planu przed wartościami z ostatniego treningu.
+const mergeHint = (plan, last) => (plan || last ? { reps: plan?.reps || last?.reps || '', weight: plan?.weight || last?.weight || '' } : null);
+
+// Numer serii w marginesie; spadek (dropset) nie ma numeru, jak na ekranie sesji.
+const setNo = (ex, i) => (ex.sets[i]?.type === 'dropset' ? 'drop' : ex.sets.slice(0, i + 1).filter((s) => s.type !== 'dropset').length);
+
+// ss.no: numer rundy albo „drop” (wiersz samych spadków).
 const setRow = (ex, set, i, armed, ss = null, hint = null) => `
     <div class="nb-row nb-set${ss ? ' nb-round-row' : ''}" data-testid="nb-set" data-exercise-id="${escapeHtml(ex.id)}" data-set-index="${i}">
-        ${ss && !ss.first ? '<span class="nb-margin"></span>' : `<span class="nb-margin" data-testid="nb-set-no">${i + 1}</span>`}
+        ${ss && !ss.first ? '<span class="nb-margin"></span>' : `<span class="nb-margin${(ss ? ss.no : setNo(ex, i)) === 'drop' ? ' nb-margin-drop' : ''}" data-testid="nb-set-no">${ss ? ss.no : setNo(ex, i)}</span>`}
         <div class="nb-body">
             ${ss ? badge(ss.letter) : ''}
             <input class="nb-num z-in" data-testid="nb-reps" data-field="reps" type="text" inputmode="numeric" autocomplete="off" aria-label="Powtórzenia" value="${escapeHtml(set.reps ?? '')}"${hint && hint.reps ? ` placeholder="${escapeHtml(hint.reps)}"` : ''}>
@@ -186,7 +198,7 @@ export const NotebookComponent = {
     // confirmSet: { exerciseId, setIndex } uzbrojonego kosza serii; isToday: czy kartka jest dzisiejsza.
     // lasts: { [exerciseId]: { dayLabel, chips: [{ text, label, on }], allOn, collapsed } } — karta „Ostatnio” pod zwykłym ćwiczeniem.
     // cardioView(ex): dane wiersza cardio (opcje cardioRow).
-    renderSheet: ({ page, editing, confirmDeleteId, confirmMemberId, confirmSet, isToday, menu, hints, lasts, cardioView }) => {
+    renderSheet: ({ page, editing, confirmDeleteId, confirmMemberId, confirmSet, isToday, menu, hints, lasts, plans, cardioView }) => {
         if (!page) return '';
         const parts = [];
         const armedAt = (id, i) => !!confirmSet && confirmSet.exerciseId === id && confirmSet.setIndex === i;
@@ -204,6 +216,7 @@ export const NotebookComponent = {
         <button type="button" class="nb-ex-name${m.name ? '' : ' nb-ex-empty'}" data-testid="nb-exercise" data-exercise-id="${escapeHtml(m.id)}">${m.name ? escapeHtml(m.name) : `Wybierz ćwiczenie ${LETTERS[k] || ''}…`}</button>${memberBin(m.id, confirmMemberId === m.id)}
     </div></div>`);
                     }
+                    if (plans && plans[m.id]) parts.push(planRow(plans[m.id], true));
                 });
                 if (hint) {
                     parts.push(`<div class="nb-row nb-pair"><span class="nb-margin"></span><div class="nb-body">
@@ -211,11 +224,15 @@ export const NotebookComponent = {
     </div></div>`);
                 }
                 // Runda (wiersze A, B…) w jednym bloku: podświetlenie pola z fokusem obejmuje całą rundę (zeszyt.css).
+                let runda = 0;
                 for (let r = 0; r < rounds; r++) {
+                    const no = isDropRow(ex, r) ? 'drop' : ++runda;
+                    const widoczne = ex.exercises.filter((m) => !m.sets[r]?.brak);
                     parts.push(`<div class="nb-round" data-testid="nb-round">`);
                     ex.exercises.forEach((m, k) => {
                         const set = m.sets[r] || { reps: null, weight: null };
-                        parts.push(setRow(m, set, r, armedAt(m.id, r), { letter: k, first: k === 0, last: k === ex.exercises.length - 1 }));
+                        if (set.brak) return; // to ćwiczenie nie ma spadku w tej rundzie
+                        parts.push(setRow(m, set, r, armedAt(m.id, r), { letter: k, first: m === widoczne[0], last: m === widoczne[widoczne.length - 1], no }, plans && plans[m.id] ? mergeHint(plans[m.id].hints[r]) : null));
                     });
                     parts.push('</div>');
                 }
@@ -236,13 +253,15 @@ export const NotebookComponent = {
     </div></div></div>`);
                 }
             }
+            const plan = plans && plans[ex.id];
+            if (plan) parts.push(planRow(plan));
             if (ex.type === 'cardio') {
                 parts.push(cardioRow(ex, cardioView(ex)));
                 continue;
             }
             const last = lasts && lasts[ex.id];
             if (last && !(editing && editing.id === ex.id)) parts.push(lastCard(ex.id, last));
-            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i), null, last && last.hints[i])));
+            ex.sets.forEach((set, i) => parts.push(setRow(ex, set, i, armedAt(ex.id, i), null, mergeHint(plan && plan.hints[i], last && last.hints[i]))));
         }
         if (editing && editing.id === null) parts.push(nameEditor(editing.value, null, false));
         if (!page.exercises.length && !editing) {

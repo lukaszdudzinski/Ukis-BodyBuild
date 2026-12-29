@@ -1,5 +1,6 @@
 // Zeszyt klienta (zgłoszenia 17 + 4): ta sama kartka co Zeszyt w dolnym menu (notebook/kartka.js), ale zapis idzie
 // do sesji klienta w sejfie (kind 'session', source 'zeszyt'). Trasy: zeszyt { clientId, sessionId? } i
+// Trasa zeszyt z { planId, workoutId, week }: kartka z treningiem z planu (UBB-103), zapisywana od pierwszej zmiany.
 // zeszyt-koniec { clientId, sessionId } („Zakończ trening”: tylko zapisz, nowy plan albo trening w aktywnym planie).
 // Każda sesja klienta to jedna strona (strzałki); wcześniejsze treningi da się poprawić po pytaniu (decyzja właściciela 12.12).
 // Dane klienta nie trafiają do localStorage ani sessionStorage. Dane klienta do DOM tylko przez h() (kartka escapuje sama).
@@ -7,14 +8,17 @@ import { h, icon } from './dom.js';
 import { utworzKartke } from '../../notebook/kartka.js';
 import { formatCzas, jestCardioSesji } from '../../cardio/cardio.js';
 import { newSession, finishSession, inProgressSession } from '../trainerSession.js';
-import { sessionToExercises, withExercises, sessionsToTrainings, sessionSummary, planableExercises, planFromSession, addWorkoutToPlan, canAddWorkout } from '../trainerZeszyt.js';
-import { zapamietajKlienta, zapiszCzasKlienta } from '../trainerStoper.js';
-import { activePlan, newWorkout, toIso } from '../trainerPlan.js';
+import { sessionToExercises, withExercises, planSheetSession, planOnSheet, exerciseAsPlanned, isPlanSheet, sessionsToTrainings, sessionSummary, planableExercises, planFromSession, addWorkoutToPlan, canAddWorkout } from '../trainerZeszyt.js';
+import { porzucCzasySesji, zapamietajKlienta, zapiszCzasKlienta } from '../trainerStoper.js';
+import { activePlan, newWorkout, toIso, weekIndexFor } from '../trainerPlan.js';
+import { lastMapFromSessions } from '../trainerLastResults.js';
+import { paintWarmup } from './warmupCard.js';
 import { formatDayLabel } from '../../notebook/notebookModel.js';
 import { plural } from '../trainerModel.js';
 import { syncClient } from '../trainerPaymentsStore.js';
 import { putPlanDraft, planDraftFor } from './planEditScreen.js';
 import { activatePlan, plansReplacedBy } from './planScreens.js';
+import { workoutPickButton, pickWorkout, confirmReplace, openPicked } from './workoutPick.js';
 
 const SAVE_FAILED = 'Nie udało się zapisać. Spróbuj jeszcze raz.';
 // Przerwa między tyknięciami zegara dłuższa niż to oznacza uśpioną kartę: tego czasu nie liczymy (jak w sesji, decyzja 9).
@@ -56,41 +60,6 @@ function clockText(sec) {
     return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-// Sesja w toku, którą kartka Zeszytu odda bez straty: każde ćwiczenie ma serie, wszystkie odhaczone, albo jest cardio bez serii,
-// i nie ma planu ćwiczenia (kartka nie zna serii niewykonanych ani planu, więc zapis kartki by je zgubił).
-const losslessAsSheet = (s) => (s.exercises || []).every((ex) => !ex.planned
-    && ((ex.sets || []).length ? !jestCardioSesji(ex) && ex.sets.every((x) => x && x.done === true) : jestCardioSesji(ex)));
-
-// „Zeszyt” przy sesji w toku: otwiera TĘ sesję jako kartkę (bez drugiej sesji). Sesja z Zeszytu: wprost. Inna sesja,
-// jeśli kartka niczego nie zgubi: dostaje źródło „zeszyt”. W przeciwnym razie (plan, serie niewykonane) zwykły ekran sesji.
-// Sesję bierzemy z sejfu teraz: przycisk ma ją z chwili rysowania karty, a czas ze stopera mógł przyjść później.
-export async function openSessionAsZeszyt(ctx, sessionId) {
-    const session = ctx.vault.get(sessionId);
-    if (isZeszytSession(session) || !losslessAsSheet(session)) {
-        await ctx.show(...sessionRoute(session));
-        return;
-    }
-    try {
-        await ctx.vault.put({ ...session, source: 'zeszyt' });
-    } catch (e) {
-        console.error('[Strefa trenera] Zeszyt przy sesji:', e && e.message);
-        ctx.toast(SAVE_FAILED);
-        return;
-    }
-    await ctx.show(...sessionRoute({ ...session, source: 'zeszyt' }));
-}
-
-// Przycisk wejścia z karty klienta (i z wyboru treningu): ta sama ikona i nazwa co Zeszyt w dolnym menu.
-// open: sesja w toku klienta (wtedy otwiera ją, a nie nową).
-export function zeszytButton(ctx, clientId, main = false, open = null) {
-    return h('button', {
-        type: 'button', class: `${main ? 'btn' : 'ghost'} tz-card-btn tz-zeszyt-btn`,
-        onclick: () => (open ? openSessionAsZeszyt(ctx, open.id) : ctx.show('zeszyt', { clientId })),
-    },
-        icon('notebook'),
-        'Zeszyt');
-}
-
 // ---------- Kartka (trasa zeszyt) ----------
 
 const byStart = (a, b) => String(a.date).localeCompare(String(b.date)) || String(a.startedAt || '').localeCompare(String(b.startedAt || ''));
@@ -107,6 +76,9 @@ function renderZeszyt(root, params, ctx) {
     if (!client) { ctx.show('clients', {}, { reset: true }); return; }
     const today = toIso(new Date());
     const all = () => ctx.vault.list('session', client.id);
+    // Trening z planu: tylko przy wejściu, gdy plan i trening jeszcze są.
+    const plan = !params.sessionId && params.planId ? ctx.vault.get(params.planId) : null;
+    const workout = plan && plan.kind === 'plan' && plan.clientId === client.id ? (plan.workouts || []).find((w) => w.id === params.workoutId) || null : null;
     let current = params.sessionId ? ctx.vault.get(params.sessionId) : null;
     if (params.sessionId && !openable(current, client.id, today)) {
         ctx.show('client', { id: client.id });
@@ -121,14 +93,19 @@ function renderZeszyt(root, params, ctx) {
             return;
         }
         // Dzisiejszy trening już zakończony: Zeszyt otwiera go do dalszego wpisywania, a nie nową pustą kartkę.
-        current = all().filter((s) => s.status === 'zakonczona' && s.date === today).sort(byStart).pop() || null;
+        // Trening z planu i „Pusta kartka” z arkusza wyboru mają zawsze własną kartkę.
+        current = workout || params.pusta ? null : all().filter((s) => s.status === 'zakonczona' && s.date === today).sort(byStart).pop() || null;
         if (current) params.sessionId = current.id;
     }
     let currentId = current ? current.id : null;
+    // Klucz bieżącej strony przy kilku treningach jednego dnia: ten sam przed pierwszym zapisem i po nim, bo kartka pamięta go do końca.
+    const currentPageId = currentId || crypto.randomUUID();
     const currentDate = current ? current.date : today;
     // Sesja bieżącej strony przed pierwszym udanym zapisem: jedno id na wszystkie próby, żeby ponowienie nie zrobiło drugiej.
     let fresh = null;
-    const freshSession = () => (fresh ??= { ...newSession({ clientId: client.id, now: new Date() }), id: crypto.randomUUID(), date: currentDate, source: 'zeszyt' });
+    const freshSession = () => (fresh ??= workout
+        ? { ...planSheetSession({ id: crypto.randomUUID(), clientId: client.id, plan, workout, week: Number(params.week) || 1, lastByName: lastMapFromSessions(all()) }), date: currentDate }
+        : { ...newSession({ clientId: client.id, now: new Date() }), id: crypto.randomUUID(), date: currentDate, source: 'zeszyt' });
     let handedOver = false; // kartkę przejął sejf (leaveSheet): spóźnione zapisy tego ekranu nie mogą nadpisać nowszych
 
     // --- Strony: każda sesja klienta osobno, po kolei; klucz to data, a gdy jednego dnia jest kilka sesji, „data~id”.
@@ -143,10 +120,12 @@ function renderZeszyt(root, params, ctx) {
             const n = (seen.get(s.date) || 0) + 1;
             seen.set(s.date, n);
             const many = perDay.get(s.date) > 1;
-            return { key: many ? `${s.date}~${s.id || 'nowy'}` : s.date, id: s.id, date: s.date, n, many };
+            return { key: many ? `${s.date}~${s.id === currentId ? currentPageId : s.id}` : s.date, id: s.id, date: s.date, n, many };
         });
     };
     const pageOf = (key) => pages().find((p) => p.key === key) || null;
+    // Rekord strony; bieżąca strona z treningiem z planu ma go, zanim się zapisze.
+    const recordOf = (page) => (page && page.id ? ctx.vault.get(page.id) : page && workout ? freshSession() : null);
     const currentKey = () => (pages().find((p) => p.id === currentId) || { key: currentDate }).key;
 
     // --- Czas: liczy się tylko, gdy kartkę widać (jak w ekranie sesji); dotyczy tylko bieżącej sesji. ---
@@ -187,8 +166,16 @@ function renderZeszyt(root, params, ctx) {
         nazwa: shortName(client),
         wczytaj: async (key) => {
             const page = pageOf(key);
-            const rec = page && page.id ? ctx.vault.get(page.id) : null;
-            return rec ? { id: rec.id, exercises: sessionToExercises(rec), niezapisane: ctx.vault.hasUnsaved(rec.id) } : null;
+            const rec = recordOf(page);
+            return rec ? { id: page.id, exercises: sessionToExercises(rec, { puste: isPlanSheet(rec) }), niezapisane: !!page.id && ctx.vault.hasUnsaved(rec.id) } : null;
+        },
+        puste: (key) => isPlanSheet(recordOf(pageOf(key))),
+        // Raz na rysowanie kartki: funkcja (ćwiczenie) → plan. Ćwiczenie ze zmienioną nazwą nie jest już ćwiczeniem z planu.
+        plan: (key) => {
+            const rec = recordOf(pageOf(key));
+            if (!isPlanSheet(rec)) return null;
+            const byId = new Map(rec.exercises.map((e) => [e.id, e]));
+            return (ex) => planOnSheet(exerciseAsPlanned(byId.get(ex.id), ex.name), ex.sets);
         },
         // Pierwszy zapis bieżącej strony tworzy sesję klienta (jak „Rozpocznij sesję”), kolejne podmieniają ćwiczenia.
         zapisz: ({ date: key, exercises }) => serial(async () => {
@@ -240,6 +227,27 @@ function renderZeszyt(root, params, ctx) {
     });
 
     const finishBtn = h('button', { type: 'button', class: 'btn tz-wide' }, icon('check'), 'Zakończ trening');
+    // Nad kartką: nazwa treningu (na bieżącej stronie przycisk arkusza „Co dziś robicie?”, gdy klient ma plan) i rozgrzewka z planu.
+    const planName = h('div', { class: 'tz-zeszyt-plan' });
+    const warmBox = h('section', { class: 'card tz-stack tz-sess-warm' });
+    const planHead = h('div', { class: 'tz-stack tz-tight' }, planName, warmBox);
+    let headFor;
+    // Plan, z którego arkusz proponuje treningi: ten z kartki albo aktywny plan klienta.
+    const planFor = (rec) => (rec?.planId && ctx.vault.get(rec.planId)) || activePlan(ctx.vault.list('plan', client.id), today);
+    const paintPlanHead = (key) => {
+        const rec = recordOf(pageOf(key));
+        const on = isPlanSheet(rec);
+        const from = key === currentKey() && (!rec || rec.status === 'w_toku') ? planFor(rec) : null;
+        planHead.hidden = !on && !from;
+        const id = on ? `${rec.planId}:${rec.workoutId}:${rec.date}` : '';
+        if (planHead.hidden || headFor === `${id}|${!!from}`) return;
+        headFor = `${id}|${!!from}`;
+        const src = on ? ctx.vault.get(rec.planId) : null;
+        const label = on ? { name: rec.workoutName, week: rec.week, weeks: src?.weeks } : {};
+        planName.replaceChildren(from ? workoutPickButton(label, changeWorkout)
+            : h('p', { class: 'sub' }, [label.name, label.week ? `tydz. ${label.week}${label.weeks ? ` z ${label.weeks}` : ''}` : null].filter(Boolean).join(' · ')));
+        paintWarmup(warmBox, id, src ? (src.workouts || []).find((w) => w.id === rec.workoutId) : null, { open: false });
+    };
     const sheetBox = h('div', { class: 'nb-klient' });
     const kartka = utworzKartke(sheetBox, zrodlo, {
         sygnal: ctx.viewSignal(root),
@@ -247,7 +255,8 @@ function renderZeszyt(root, params, ctx) {
         sledzDzis: false,
         idp: 'nbk',
         dodatekNaglowka: clockBox,
-        poZmianieDnia: (key) => { finishBtn.hidden = key !== currentKey(); },
+        nadKartka: planHead,
+        poZmianieDnia: (key) => { finishBtn.hidden = key !== currentKey(); paintPlanHead(key); },
     });
     ctx.onCardioTimes(root, () => kartka.odbierzCzasy());
     // Kartka i czas zapisane w sejfie; błąd (np. baza odmówiła zapisu) wychodzi na zewnątrz: „Zakończ trening” zostaje
@@ -318,10 +327,62 @@ function renderZeszyt(root, params, ctx) {
         finishBtn.disabled = false;
         if (!root.isConnected) return;
         if (!currentId) { ctx.toast('Kartka jest pusta. Wpisz pierwszą serię albo czas cardio.'); return; }
+        // Trening z planu bez żadnej wpisanej serii (np. sama zmiana ćwiczeń): nie ma czego kończyć.
+        const rec = ctx.vault.get(currentId);
+        const sum = sessionSummary(rec);
+        if (isPlanSheet(rec) && rec.status === 'w_toku' && !sum.sets && !sum.cardioSec) {
+            const drop = await ctx.confirm({ title: 'Odrzucić ten trening?', text: 'Nie ma w nim żadnej wpisanej serii.', okLabel: 'Odrzuć', danger: true });
+            if (!drop || !root.isConnected) return;
+            try {
+                await serial(() => ctx.vault.remove(rec.id));
+            } catch (e) {
+                console.error('[Strefa trenera] odrzucenie treningu:', e && e.message);
+                ctx.toast('Nie udało się odrzucić treningu. Spróbuj jeszcze raz.');
+                return;
+            }
+            leave();
+            leave = () => {};
+            ctx.show('client', { id: client.id });
+            return;
+        }
         leave();
         leave = () => {};
         ctx.show('zeszyt-koniec', { clientId: client.id, sessionId: currentId });
     });
+
+    async function changeWorkout() {
+        const rec = recordOf(pageOf(currentKey()));
+        const from = planFor(rec);
+        if (!from) return;
+        const picked = await pickWorkout(ctx, { plan: from, workoutId: rec?.workoutId ?? null });
+        if (!picked || !root.isConnected) return;
+        const failed = (e, text) => {
+            console.error('[Strefa trenera] zmiana treningu:', e && e.message);
+            if (root.isConnected) ctx.toast(text);
+        };
+        await kartka.czekaj();
+        try {
+            await saveAll(); // pytanie ma znać także to, co wpisano przed chwilą
+        } catch (e) { failed(e, SAVE_FAILED); return; }
+        if (!root.isConnected) return;
+        const saved = currentId ? ctx.vault.get(currentId) : null;
+        if (saved || kartka.zlyCzas()) {
+            const sum = saved ? sessionSummary(saved) : {};
+            if (!(await confirmReplace(ctx, { sets: sum.sets, cardio: !!sum.cardioSec })) || !root.isConnected) return;
+        }
+        if (saved) {
+            try {
+                await serial(async () => {
+                    await ctx.vault.remove(saved.id);
+                    handedOver = true; // spóźniony zapis kartki nie wskrzesi usuniętego treningu
+                });
+            } catch (e) { failed(e, 'Nie udało się zmienić treningu. Spróbuj jeszcze raz.'); return; }
+            porzucCzasySesji([saved]);
+        }
+        leave();
+        leave = () => {};
+        if (root.isConnected) await openPicked(ctx, { clientId: client.id, plan: from, week: rec?.week || weekIndexFor(from, today) + 1, workoutId: picked.workoutId });
+    }
 
     root.append(h('div', { class: 'tz-stack' }, sheetBox, h('div', { class: 'tz-row' }, finishBtn)));
     kartka.otworzDzien(currentKey());
@@ -340,6 +401,8 @@ function renderKoniec(root, params, ctx) {
         return;
     }
     const sum = sessionSummary(session);
+    // Trening z planu: plan już jest, więc zostaje samo „Zakończ i zapisz”.
+    const fromPlan = isPlanSheet(session);
     const plan = activePlan(ctx.vault.list('plan', client.id), today);
     // „Dodaj do planu”: baza to aktualny zapisany plan (przegląd W3); nazwa nowego treningu i limit liczone z niego.
     const addable = plan && canAddWorkout(plan) ? plan : null;
@@ -349,8 +412,8 @@ function renderKoniec(root, params, ctx) {
     const [, m, d] = String(session.date).split('-').map(Number);
     const options = [
         { id: 'zapisz', title: 'Tylko zapisz', sub: 'Trafi do historii i Postępów.' },
-        planable ? { id: 'nowy', title: 'Zapisz jako nowy plan', sub: `Plan „Plan z ${d}.${m}”, 1 trening, ćwiczenia z seriami i ciężarami.${cardioNote}` } : null,
-        planable && addable ? { id: 'dodaj', title: `Dodaj do planu „${addable.name}”`, sub: `Jako nowy ${newWorkout(addable).name}.${cardioNote}` } : null,
+        planable && !fromPlan ? { id: 'nowy', title: 'Zapisz jako nowy plan', sub: `Plan „Plan z ${d}.${m}”, 1 trening, ćwiczenia z seriami i ciężarami.${cardioNote}` } : null,
+        planable && !fromPlan && addable ? { id: 'dodaj', title: `Dodaj do planu „${addable.name}”`, sub: `Jako nowy ${newWorkout(addable).name}.${cardioNote}` } : null,
     ].filter(Boolean);
     let choice = 'zapisz';
     let weeks = 4;
@@ -449,16 +512,18 @@ function renderKoniec(root, params, ctx) {
     root.append(h('div', { class: 'tz-stack' },
         h('section', { class: 'card tz-stack' },
             h('h2', { class: 'hd' }, 'Zakończ trening'),
-            h('p', { class: 'sub' }, `Zeszyt · ${shortName(client)}`),
+            h('p', { class: 'sub' }, ['Zeszyt', shortName(client), fromPlan ? session.workoutName : null].filter(Boolean).join(' · ')),
             h('div', { class: `tz-zk-sum${sum.cardioSec ? ' tz-zk-sum4' : ''}` },
                 h('div', {}, h('b', {}, `${sum.minutes} min`), h('span', {}, 'czas')),
                 h('div', {}, h('b', {}, String(sum.exercises)), h('span', {}, plural(sum.exercises, 'ćwiczenie', 'ćwiczenia', 'ćwiczeń').replace(/^\S+ /, ''))),
                 h('div', {}, h('b', {}, String(sum.sets)), h('span', {}, plural(sum.sets, 'seria', 'serie', 'serii').replace(/^\S+ /, ''))),
                 sum.cardioSec ? h('div', {}, h('b', {}, formatCzas(sum.cardioSec)), h('span', {}, 'cardio')) : null)),
         h('section', { class: 'card tz-stack' },
-            h('h3', { class: 'hd tz-set-hd', id: 'tz-zk-co' }, 'Co zrobić z tym treningiem?'),
-            h('div', { class: 'tz-stack tz-tight', role: 'radiogroup', 'aria-labelledby': 'tz-zk-co' }, radios),
-            weeksBox,
+            fromPlan ? h('p', { class: 'sub' }, 'Trafi do historii i Postępów.') : [
+                h('h3', { class: 'hd tz-set-hd', id: 'tz-zk-co' }, 'Co zrobić z tym treningiem?'),
+                h('div', { class: 'tz-stack tz-tight', role: 'radiogroup', 'aria-labelledby': 'tz-zk-co' }, radios),
+                weeksBox,
+            ],
             save)));
 }
 

@@ -118,6 +118,11 @@ function renderMeasurements(root, params, ctx) {
         });
         const save = h('button', { type: 'button', class: 'btn' }, icon('check'), 'Zapisz pomiar');
         save.addEventListener('click', async () => {
+            // Zdjęcie wybrane przed chwilą jeszcze się zmniejsza. Wyjście w tym czasie zapisuje szkic i kończy zapis pomiaru.
+            save.disabled = true;
+            await photosPicker.ready();
+            save.disabled = false;
+            if (!root.isConnected || !save.isConnected) return;
             const res = validateMeasurement(raw, fields);
             // Same zdjęcia, bez liczb, też są pomiarem.
             if (!res.ok && photosPicker.count() && Object.keys(res.errors).every((k) => k === '_form')) {

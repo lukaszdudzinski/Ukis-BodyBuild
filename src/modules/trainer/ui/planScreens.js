@@ -2,10 +2,12 @@
 // podpis kafelka „Plan” w karcie klienta i jedno miejsce, które ustawia plan jako aktywny (rozstrzygnięcie C16).
 // Dane planu trafiają do DOM wyłącznie przez h() jako węzły tekstowe.
 import { h, icon } from './dom.js';
-import { goalLabel } from '../trainerModel.js';
+import { openSheet } from './sheet.js';
+import { goalLabel, plural } from '../trainerModel.js';
+import { isAssisted } from '../../../data/exerciseTraits.js';
 import {
-    DAYS, MUSCLE_GROUPS, activePlan, mesoWeek, planGroup, planEndDate, plansOverlap, parseDate, toIso,
-    weekValues, weekHasKg, copyWeek, plannedSetsByGroup, planSettings, formatWeekLine,
+    DAYS, activePlan, mesoWeek, planGroup, planEndDate, plansOverlap, parseDate, toIso,
+    weekValues, weekHasKg, copyWeek, COUNT_GROUPS, plannedSetItems, sumSets, planSettings, formatWeekLine,
 } from '../trainerPlan.js';
 import { planStartButton } from './sessionScreen.js';
 import { planImportButton } from './planImportButton.js';
@@ -151,13 +153,14 @@ function copyWeekDialog(ctx, plan, fromIdx) {
                 if (weekHasKg(weekValues(ex, fromIdx))) withKg.push({ ex, w });
             }
         }
-        const picked = new Set(withKg.map(({ ex }) => ex.id));
+        // Maszyna z odciążeniem: więcej kg to łatwiej, więc progresja „+ kg” domyślnie jej nie obejmuje.
+        const picked = new Set(withKg.filter(({ ex }) => !isAssisted(ex.name)).map(({ ex }) => ex.id));
         const kgList = withKg.length
             ? withKg.map(({ ex, w }) => {
-                const cb = h('input', { type: 'checkbox', checked: true });
+                const cb = h('input', { type: 'checkbox', checked: picked.has(ex.id) });
                 cb.addEventListener('change', () => { if (cb.checked) picked.add(ex.id); else picked.delete(ex.id); });
                 return h('label', { class: 'tz-check' }, cb,
-                    h('span', { class: 'tz-stack tz-tight' }, h('span', {}, ex.name), h('span', { class: 'mut' }, w.name)));
+                    h('span', { class: 'tz-stack tz-tight' }, h('span', {}, ex.name), h('span', { class: 'mut' }, isAssisted(ex.name) ? `${w.name} · więcej kg ułatwia` : w.name)));
             })
             : h('p', { class: 'mut' }, 'W tym tygodniu żadne ćwiczenie nie ma ciężaru.');
         const kgBox = h('fieldset', { class: 'tz-stack tz-tight tz-copy-kg' },
@@ -230,12 +233,37 @@ function workoutView(ctx, plan, w, weekIdx) {
         planStartButton(ctx, plan, w, weekIdx + 1));
 }
 
+const setsText = (n) => plural(n, 'seria', 'serie', 'serii');
+
+// Arkusz pod żetonem: co znaczy „nogi 15 / 10”, skąd ta liczba i gdzie zmienić limit.
+async function explainCount(ctx, { group, n, limit, items, planned }) {
+    const name = group.label[0].toUpperCase() + group.label.slice(1);
+    const go = await openSheet(ctx, {
+        label: `${name}: serie w tygodniu`, title: `${name}: ${setsText(n)} w tygodniu`,
+        build: (body, close) => body.append(
+            h('p', { class: 'sub' }, n > limit
+                ? `To o ${n - limit} więcej niż Twój limit: ${limit} na grupę w tygodniu. To tylko ostrzeżenie, niczego nie blokuje.`
+                : `Mieści się w Twoim limicie: ${limit} na grupę w tygodniu.`),
+            h('p', { class: 'sub' }, planned ? 'Z planu na ten tydzień:' : 'Z zakończonych treningów w tym tygodniu, bez serii rozgrzewkowych:'),
+            h('ul', { class: 'sub tz-limit-list' }, items.map((it) => h('li', {},
+                `${planned ? it.workout : formatDateWords(it.workout, { year: false })} · ${it.name}: ${setsText(it.sets)}${it.times > 1 ? ` (${it.times} dni)` : ''}`))),
+            group.id === 'nogi' || group.id === 'lydki' ? h('p', { class: 'mut' }, 'Łydki liczymy osobno od nóg.') : null,
+            h('button', { type: 'button', class: 'ghost', onclick: () => close(true) }, icon('settings'), 'Zmień limit')),
+    });
+    if (!go) return;
+    await ctx.show('settings');
+    document.querySelector('#trainer-zone [data-ustawienie="plan"]')?.scrollIntoView({ block: 'start' });
+}
+
 // Żeton serii roboczych na grupę, „nogi 11 / 10” (plan i postępy). Ponad limit: kolor i ikona, bez blokady.
-export function groupCountChips(byGroup, limit) {
-    return MUSCLE_GROUPS.filter((g) => byGroup[g.id] > 0).map((g) => {
+// Dotknięcie wyjaśnia liczbę i limit (UBB-105). items: plannedSetItems albo weeklySetItems.
+export function groupCountChips(ctx, items, limit, { planned = true } = {}) {
+    const byGroup = sumSets(items);
+    return COUNT_GROUPS.filter((g) => byGroup[g.id] > 0).map((g) => {
         const n = byGroup[g.id];
         const over = n > limit;
-        return h('span', { class: `tz-count${over ? ' tz-over' : ''}` },
+        return h('button', { type: 'button', class: `tz-count${over ? ' tz-over' : ''}`, 'aria-haspopup': 'dialog',
+            onclick: () => explainCount(ctx, { group: g, n, limit, items: items[g.id].filter((it) => it.sets > 0), planned }) },
             over ? icon('alert') : null,
             `${g.label} ${n} / ${limit}`,
             over ? h('span', { class: 'tz-sr' }, ', ponad limit') : null);
@@ -341,7 +369,7 @@ function renderPlan(root, params, ctx) {
             type: 'button', class: `chip tz-week${k === weekIdx ? ' chipon' : ''}`, 'aria-pressed': String(k === weekIdx), dataset: { week: String(k) },
             onclick: () => { weekIdx = k; params.week = k + 1; paintWeek(); },
         }, `Tydz. ${k + 1}`));
-        const counts = groupCountChips(plannedSetsByGroup(plan, weekIdx), weeklySetsLimit);
+        const counts = groupCountChips(ctx, plannedSetItems(plan, weekIdx), weeklySetsLimit);
         weekBox.replaceChildren(
             h('section', { class: 'card tz-stack' },
                 h('div', { class: 'tz-between' }, h('h3', { class: 'hd tz-set-hd' }, `Tydzień ${weekIdx + 1}`), copy),
