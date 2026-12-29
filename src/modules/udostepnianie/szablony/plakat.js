@@ -42,6 +42,7 @@ export default {
         ctx.fillRect(0, 0, w, h);
         ctx.globalCompositeOperation = 'source-over';
 
+        ctx.translate(0, rozmiar.gora);
         const dy = format === 'relacja' ? 330 : 0;
         logo(ctx, k, obrazy.logo, 72, format === 'relacja' ? 250 : 64);
 

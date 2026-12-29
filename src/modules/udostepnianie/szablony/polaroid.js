@@ -53,6 +53,7 @@ export default {
         const x = relacja ? rozmiar.w / 2 : 72;
         const zPigulka = !!t.pigulka;
         tlo(ctx, rozmiar, k);
+        ctx.translate(0, rozmiar.gora);
 
         const duze = relacja ? 210 : 190;
         const nad = dopasuj(ctx, t.nad, 936, { rozmiar: relacja ? 46 : 42, lh: 1.3, kolor: k.drugi, wyrownanie }, { min: 32, wierszy: 2 });

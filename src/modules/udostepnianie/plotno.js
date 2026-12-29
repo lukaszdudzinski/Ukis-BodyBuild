@@ -1,9 +1,12 @@
 // Wspólne elementy obrazków do udostępnienia: tło z kratką i poświatą, logo, polaroid, taśma, pigułka, napisy.
 // Wymiary są w pikselach obrazka (szerokość 1080), kolory z tokenów motywu, bo canvas nie rozumie var().
 
+// Post ma proporcje 3:4, takie jak kafelek Instagrama: węższy kafelek ucina boki obrazka 4:5. `gora` odsuwa treść od
+// górnego brzegu, tło zostaje na całości. W poście mieści się ona dzięki temu także w 4:5, a w relacji zaczyna się pod
+// nazwą profilu i kończy nad polem wiadomości.
 export const FORMATY = {
-    post: { w: 1080, h: 1350 },
-    relacja: { w: 1080, h: 1920 },
+    post: { w: 1080, h: 1440, gora: 45 },
+    relacja: { w: 1080, h: 1920, gora: 50 },
 };
 
 export function kolory(el = document.documentElement) {

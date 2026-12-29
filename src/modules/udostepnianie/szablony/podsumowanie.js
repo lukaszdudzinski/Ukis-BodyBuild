@@ -75,6 +75,7 @@ export default {
         const f = relacja ? 1.12 : 1; // w relacji zdjęcia są większe
         const yZ = relacja ? 556 : 372;
         tlo(ctx, rozmiar, k);
+        ctx.translate(0, rozmiar.gora);
         logo(ctx, k, obrazy.logo, 72, relacja ? 250 : 64);
         napisy(ctx, dopasuj(ctx, dane.tytul, 936, { kroj: 'barlow', rozmiar: 130, lh: 1.02, kolor: k.tekst }, { min: 80 }), 72, yT);
 

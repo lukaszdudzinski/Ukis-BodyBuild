@@ -12,7 +12,7 @@ const PRAWY = 968;
 function uloz(ctx, k, pozycje, s, jedenWiersz = false) {
     let y = 0;
     const lista = pozycje.map((p, i) => {
-        const nazwa = dopasuj(ctx, p.nazwa, i ? PRAWY - LEWY : 540, { kroj: 'barlow', rozmiar: 56 * s, lh: 1.1, kolor: k.tekst }, { min: Math.max(28, 38 * s) });
+        const nazwa = dopasuj(ctx, p.nazwa, i ? PRAWY - LEWY : 540, { kroj: 'barlow', rozmiar: 56 * s, lh: 1.1, kolor: k.tekst }, { min: i ? Math.max(28, 38 * s) : 28 });
         const styl = { rozmiar: 35 * s, lh: 1.35, kolor: k.tekst };
         const [odstep, wys] = [16 * s, 58 * s];
         const poz = { nr: p.nr, nazwa, y, ramki: [], styl, wys, s };
@@ -64,6 +64,7 @@ export default {
             ? { logo: 250, tytul: 382, pod: 504, kartka: 590, wys: 860, foto: 306, liczby: 1490 }
             : { logo: 64, tytul: 196, pod: 318, kartka: 404, wys: 742, foto: 120, liczby: 1210 };
         tlo(ctx, rozmiar, k);
+        ctx.translate(0, rozmiar.gora);
         logo(ctx, k, obrazy.logo, 72, u.logo);
         const tytul = dopasuj(ctx, dane.tytul, 620, { kroj: 'barlow', rozmiar: 112, lh: 1.02, kolor: k.tekst }, { min: 54, wierszy: 2, wysokosc: 122 });
         napisy(ctx, tytul, 72, u.pod - 8 - tytul.wys);
@@ -97,7 +98,7 @@ export default {
         }
         if (reszta) napis(ctx, iJeszcze(reszta), LEWY, y0 + lista.at(-1).koniec + 18 * s, { rozmiar: 30, kolor: k.drugi });
 
-        polaroid(ctx, k, zdjecia[0] || obrazy.silownia, { x: 746, y: u.foto, w: 300, h: 236, podpis: 'zrobione', kadr: KADR, obrot: 6, stopka: 70 });
+        polaroid(ctx, k, zdjecia[0] || obrazy.silownia, { x: 730, y: u.foto, w: 300, h: 236, podpis: 'zrobione', kadr: KADR, obrot: 6, stopka: 70 });
         rzadLiczb(ctx, k, dane.liczby, u.liczby);
     },
 };

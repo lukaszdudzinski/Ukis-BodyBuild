@@ -8,6 +8,10 @@ import { obrazek } from './rysuj.js';
 import { pasujace } from './szablony/index.js';
 
 const FORMATY = [{ id: 'post', nazwa: 'Post' }, { id: 'relacja', nazwa: 'Relacja' }];
+const PODPOWIEDZ = {
+    post: 'Na profil. Do relacji albo rolki wybierz Relację, bo Instagram utnie boki.',
+    relacja: 'Do relacji i rolki. Na profil wybierz Post.',
+};
 const FOKUS = 'button:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -101,7 +105,7 @@ export function otworzUdostepnianie({ tytul, opcje = null, etykietaOpcji = '', t
             wiele ? `<label class="z-lab" for="ud-opcja">${esc(etykietaOpcji)}</label><select id="ud-opcja" class="z-in">${opcje.map((o, i) => `<option value="${i}"${i === st.opcja ? ' selected' : ''}>${esc(o.etykieta)}</option>`).join('')}</select>` : '',
             trainings ? okresHtml() : '',
             szablony.length > 1 ? zakladki('szablon', 'Szablon', szablony, st.szablon.id) : '',
-            d ? zakladki('format', 'Format', FORMATY, st.format) : '',
+            d ? `${zakladki('format', 'Format', FORMATY, st.format)}<p class="ud-uwaga">${PODPOWIEDZ[st.format]}</p>` : '',
             d ? zdjeciaHtml(st.szablon.zdjec) : '',
         ].join('');
         pole.multiple = !!d && st.szablon.zdjec > 1;

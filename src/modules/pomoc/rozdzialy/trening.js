@@ -221,7 +221,7 @@ export default {
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij jednego z tych przycisków. Otworzy się arkusz z podglądem obrazka.', obraz: { plik: 'trening-13-udostepnij.webp', opis: 'Arkusz Udostępnij trening z podglądem obrazka, wyborem szablonu i formatu, przyciskiem Dodaj zdjęcie i zaznaczonym przyciskiem Udostępnij', podpis: 'Arkusz udostępniania' } },
                     { tekst: 'Wybierz wygląd: **Kartka**, **Polaroid** albo **Plakat**. Widać tylko te, które pasują do tego, co udostępniasz.' },
-                    { tekst: 'Wybierz **Post** (obrazek na profil) albo **Relacja** (na cały ekran telefonu).' },
+                    { tekst: 'Wybierz **Post** (obrazek na profil) albo **Relacja** (na cały ekran telefonu, także do rolki). W Instagramie wybierz to samo, bo inaczej utnie boki obrazka.' },
                     { tekst: 'Jeśli chcesz, dotknij **Dodaj zdjęcie** i wybierz własne. W podsumowaniu zmieszczą się trzy. Bez zdjęcia obrazek ma tło z siłowni.' },
                     { tekst: 'Dotknij **Udostępnij** i wybierz aplikację w oknie telefonu. Gdy telefon nie ma takiego okna, zobaczysz przycisk **Pobierz obrazek**.' }
                 ] },
