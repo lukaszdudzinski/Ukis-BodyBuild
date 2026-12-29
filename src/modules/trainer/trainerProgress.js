@@ -20,12 +20,13 @@ export function estimate1RM(kg, reps) {
 }
 
 // Ciężar roboczy w sesji: najcięższa odhaczona seria `normal` z kg > 0, przy remisie więcej powtórzeń.
-// Maszyna z odciążeniem: najlepsza jest seria z najmniejszą pomocą, także 0 kg (bez pomocy).
+// Maszyna z odciążeniem: najlepsza jest seria z najmniejszą pomocą. Zeszyt zapisuje pusty ciężar jako 0 kg, więc 0 znaczy
+// tu „nie wpisano” i serii nie liczymy (decyzja właściciela 29.12.2026).
 export function bestSet(sessionExercise) {
     let best = null;
     const less = !!sessionExercise && isAssisted(sessionExercise.name);
     for (const set of (sessionExercise && sessionExercise.sets) || []) {
-        if (!isWorkingSet(set) || !(isPositive(set.kg) || (less && set.kg === 0))) continue;
+        if (!isWorkingSet(set) || !isPositive(set.kg)) continue;
         const reps = Number.isInteger(set.reps) ? set.reps : 0;
         if (!best || (less ? set.kg < best.kg : set.kg > best.kg) || (set.kg === best.kg && reps > best.reps)) best = { kg: set.kg, reps };
     }

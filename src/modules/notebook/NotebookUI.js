@@ -37,9 +37,13 @@ export const NotebookUI = {
         zdarzenia = new AbortController();
         kartka = utworzKartke(el, zrodloDziennik, { sygnal: zdarzenia.signal });
         kartka.odbierzCzasy();
+        let bylZeszyt = false;
         document.addEventListener('tabChanged', (e) => {
             kartka.zamknijUstawienia();
-            if (e.detail && e.detail.tab === TAB) kartka.wejdz();
+            const zeszyt = !!e.detail && e.detail.tab === TAB;
+            if (zeszyt) kartka.wejdz();
+            else if (bylZeszyt) kartka.flush().then(() => window.AchievementsSystem?.sprawdzHistorie());
+            bylZeszyt = zeszyt;
         }, { signal: zdarzenia.signal });
     },
 

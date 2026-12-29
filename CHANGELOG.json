@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.29.04",
+    "date": "2026-12-29",
+    "changes": [
+      "🏅 Treningi z Zeszytu też dają odznaki, także te wcześniejsze. Zobaczysz je po wyjściu z Zeszytu albo w Profilu.",
+      "💪 Podciąganie na maszynie: seria bez wpisanych kilogramów nie liczy się w Postępach klienta, więc nie udaje podciągania bez pomocy."
+    ]
+  },
+  {
     "version": "v2026.12.29.03",
     "date": "2026-12-29",
     "changes": [

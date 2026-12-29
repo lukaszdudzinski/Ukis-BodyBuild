@@ -66,8 +66,13 @@ export const SettingsUI = {
             new MutationObserver(() => SettingsUI.odswiezKarte()).observe(banner, { childList: true });
         }
         document.addEventListener('nickUpdated', () => SettingsUI.odswiezKarte());
+        document.addEventListener('odznakaZdobyta', () => {
+            SettingsUI.renderBadges();
+            SettingsUI.odswiezKarte();
+        });
         document.addEventListener('tabChanged', (e) => {
             if (!e.detail || e.detail.tab !== 'settings-panel') return;
+            window.AchievementsSystem?.sprawdzHistorie();
             SettingsUI.renderBadges();
             SettingsUI.odswiezKarte();
         });

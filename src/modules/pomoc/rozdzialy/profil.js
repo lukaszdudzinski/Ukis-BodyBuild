@@ -67,7 +67,7 @@ export default {
                     { tekst: 'Dotknij wiersza **Odznaki**, żeby zobaczyć wszystkie medale. Zdobyte są kolorowe, pozostałe szare. Pod **Żelazną Wolą** i **Dyscypliną** widać, ile już masz, np. „3 z 5 treningów”.' },
                     { tekst: 'Dotknij **Pochwal się odznakami**, żeby zrobić obrazek ze wszystkimi zdobytymi odznakami albo z jedną wybraną.', obraz: { plik: 'profil-03-odznaki.webp', opis: 'Rozwinięta sekcja Odznaki w Profilu z medalami zdobytymi (kolorowe) i do zdobycia (szare) oraz zaznaczonym przyciskiem Pochwal się odznakami', podpis: 'Odznaki w Profilu' } }
                 ] },
-                { typ: 'akapit', tekst: 'Odznaki przyznają się po zakończeniu treningu w zakładce **Trening**:' },
+                { typ: 'akapit', tekst: 'Odznaki przyznają się po zakończeniu treningu w zakładce **Trening**, a za treningi z **Zeszytu** po wyjściu z Zeszytu albo po wejściu do Profilu:' },
                 { typ: 'lista', punkty: [
                     '**Klub 100**: co najmniej 100 kg w jednej serii dowolnego ćwiczenia;',
                     '**Król Objętości**: ponad 10 000 kg na jednym treningu;',

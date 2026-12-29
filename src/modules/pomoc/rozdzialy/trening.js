@@ -230,7 +230,7 @@ export default {
         }
     ],
     pytania: [
-        { p: 'Jak wpisywać ciężar przy podciąganiu na maszynie z odciążeniem?', o: 'Wpisz kilogramy ustawione na stosie. Ten ciężar pomaga, więcej kilogramów znaczy łatwiej. Dlatego aplikacja nie liczy tu rekordów, a w tonażu odejmuje odciążenie od Twojej wagi. Postęp to coraz mniejsze odciążenie.' },
+        { p: 'Jak wpisywać ciężar przy podciąganiu na maszynie z odciążeniem?', o: 'Wpisz kilogramy ustawione na stosie. Ten ciężar pomaga, więcej kilogramów znaczy łatwiej. Dlatego aplikacja nie liczy tu rekordów, a w tonażu odejmuje odciążenie od Twojej wagi. Postęp to coraz mniejsze odciążenie. Seria bez wpisanych kilogramów nie liczy się do Postępów klienta. Gdy podciągasz się bez pomocy maszyny, wybierz zwykłe **Podciąganie**.' },
         {
             p: 'Zapisałem trening w złym dniu. Jak go przenieść?',
             o: 'Treningu nie da się przestawić na inny dzień. Wybierz właściwy dzień w kalendarzu, dotknij **Skopiuj**, rozwiń trening i dotknij **Skopiuj do tego dnia**. Skopiują się ćwiczenia i serie, ale nie czas ani dane z zegarka. Potem w złym dniu dotknij **Usuń**. Na liście do skopiowania jest 5 ostatnich treningów, bez kartek Zeszytu.'

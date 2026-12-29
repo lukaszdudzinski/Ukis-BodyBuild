@@ -48,19 +48,19 @@ export function splaszcz(exercises) {
 }
 
 // Najlepsza seria sesji: najwyższy szacowany 1RM (Epley), przy ciężarze ciała najwięcej powtórzeń.
-// Maszyna z odciążeniem: najlepsza jest seria z najmniejszą pomocą.
+// Maszyna z odciążeniem: najlepsza jest seria z najmniejszą pomocą, a seria bez wpisanych kilogramów jest ostatnia.
 function najlepszaSeria(sets, odciazenie = false) {
     let best = null;
     for (const s of Array.isArray(sets) ? sets : []) {
         const reps = Number(s && s.reps);
         const weight = Number(s && s.weight) || 0;
         if (!Number.isFinite(reps) || reps <= 0) continue;
-        const wynik = weight > 0 ? (odciazenie ? -weight : weight * (1 + reps / 30)) : 0;
+        const wynik = weight > 0 ? (odciazenie ? -weight : weight * (1 + reps / 30)) : odciazenie ? -Infinity : 0;
         if (!best || wynik > best.wynik || (wynik === best.wynik && reps > best.reps)) best = { weight, reps, wynik, ...(odciazenie ? { odciazenie } : {}) };
     }
     return best;
 }
-export const opisSerii = (s) => (s.odciazenie && s.weight > 0 ? `${s.reps} powt. z odciążeniem ${liczba(s.weight)} kg (mniej = lepiej)` : s.weight > 0 ? `${s.reps} × ${liczba(s.weight)} kg` : `${s.reps} powt. (ciężar ciała)`);
+export const opisSerii = (s) => (s.odciazenie && s.weight > 0 ? `${s.reps} powt. z odciążeniem ${liczba(s.weight)} kg (mniej = lepiej)` : s.weight > 0 ? `${s.reps} × ${liczba(s.weight)} kg` : `${s.reps} powt. (${s.odciazenie ? 'odciążenia nie wpisano' : 'ciężar ciała'})`);
 
 function treningi(trainings, now) {
     const od = dzienPrzed(now, EDWARD_DNI_TRENINGI - 1);

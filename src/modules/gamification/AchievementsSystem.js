@@ -31,6 +31,7 @@ export const AchievementsSystem = {
             earned.push(id);
             localStorage.setItem('uki_achievements', JSON.stringify(earned));
             AchievementsSystem.showNotification(AchievementsSystem.achievementsDef[id]);
+            document.dispatchEvent(new CustomEvent('odznakaZdobyta'));
         }
     },
 
@@ -68,7 +69,18 @@ export const AchievementsSystem = {
     checkPostTrainingAchievements: async (sessionData) => {
         try {
             AchievementsSystem._sprawdzSesje(sessionData);
+        } catch (e) {
+            console.warn('Odznaki: nie udało się sprawdzić', e);
+        }
+        await AchievementsSystem.sprawdzHistorie();
+    },
+
+    // Cała historia, także kartki z Zeszytu: Zeszyt zapisuje się w trakcie pisania i nie ma „Zakończ”, więc odznaki
+    // sprawdzamy po wyjściu z niego i po wejściu do Profilu, a nie po każdej cyfrze.
+    sprawdzHistorie: async () => {
+        try {
             const historia = window.DatabaseManager ? await window.DatabaseManager.getTrainings() : [];
+            historia.forEach(AchievementsSystem._sprawdzSesje);
             odznakiZHistorii(historia).forEach(AchievementsSystem.earnAchievement);
         } catch (e) {
             console.warn('Odznaki: nie udało się sprawdzić', e);
@@ -88,7 +100,7 @@ export const AchievementsSystem = {
                         const w = liftedKg(ex.name, parseFloat(set.weight)); // odciążenie nie jest podniesionym ciężarem
                         const r = parseInt(set.reps) || 0;
                         totalVolume += (w * r);
-                        if (w > maxWeight) maxWeight = w;
+                        if (r > 0 && w > maxWeight) maxWeight = w; // sam ciężar bez powtórzeń to jeszcze nie seria
                     });
                 }
             });
