@@ -1,0 +1,276 @@
+/* wyglad: zar */
+/* ============================================================
+   EKRAN „ODZNAKI” (#odznaki-panel), medale i okienko nowej odznaki (UBB-109, UBB-113)
+   ============================================================ */
+
+/* Medal z plików (medaleObrazy.js): szerokość daje rodzic, dodatki skalują się razem z nim. */
+.medal {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    container-type: inline-size;
+    filter: drop-shadow(0 5px 8px rgba(0,0,0,.55));
+}
+
+.medal img,
+.medal svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+
+.medal-szary {
+    filter: grayscale(1) brightness(.55) contrast(.85);
+}
+
+.medal-liczba,
+.medal-tabliczka {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    color: rgba(255,255,255,1);
+    font-family: var(--ukis-font-display);
+    font-style: italic;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+.medal-liczba {
+    top: 49.5%;
+    font-size: 18cqw;
+}
+
+.medal-tabliczka {
+    top: 88.5%;
+    min-width: 28cqw;
+    padding: 2.6cqw 6cqw 3cqw;
+    border: 1.8cqw solid var(--ukis-medal-zloto);
+    border-radius: 5cqw;
+    background: var(--ukis-medal-tabliczka);
+    box-sizing: border-box;
+    font-size: 10.5cqw;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+.medal-tabliczka[data-ramka="srebro"] { border-color: var(--ukis-medal-srebro); }
+.medal-tabliczka[data-ramka="braz"] { border-color: var(--ukis-medal-braz); }
+
+#odznaki-panel {
+    color: var(--ukis-text);
+    font-family: var(--ukis-font);
+}
+
+.z-odznaki {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 560px;
+    margin: 0 auto;
+    padding-bottom: 110px; /* miejsce na pływający przycisk Edwarda */
+}
+
+#odznaki-panel .z-head-center { padding: 0 0 4px; }
+#odznaki-panel .z-hd { text-shadow: none; }
+
+.odz-miesiac { padding: 16px; }
+
+.odz-miesiac-gora {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 8px;
+}
+
+.odz-miesiac-gora > div { min-width: 0; }
+.odz-miesiac-gora h3 { margin: 0 0 4px; font-size: 24px; line-height: 1.15; }
+.odz-miesiac-gora p { margin: 0; }
+
+.odz-miesiac-medal {
+    flex: none;
+    width: 118px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+}
+
+.odz-pasek {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 6px 12px;
+    margin-top: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+}
+
+.odz-pasek strong { font: italic 700 17px/1.2 var(--ukis-font-display); }
+
+.odz-tor {
+    grid-column: 1 / -1;
+    height: 9px;
+    border-radius: var(--ukis-radius-full);
+    background: rgba(255,255,255,.16);
+    overflow: hidden;
+}
+
+.odz-tor i,
+.profil-odznaka-pasek i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--ukis-color-primary);
+}
+
+.odz-zasada { margin: 12px 0 0; font-size: 13px; line-height: 1.45; }
+.odz-zmien { display: block; margin-top: 12px; font-size: 14px; font-weight: 600; }
+.odz-zmien select { width: 100%; margin-top: 6px; }
+
+#odznaki-panel .odz-sekcja {
+    margin: 10px 0 0;
+    font: italic 700 20px/1.2 var(--ukis-font-display);
+    color: var(--ukis-text);
+    text-shadow: none;
+}
+
+.profil-odznaki {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px 10px;
+}
+
+.profil-odznaka {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ukis-radius-md);
+    background: none;
+    color: var(--ukis-text);
+    font: inherit;
+    text-align: center;
+    cursor: pointer;
+}
+
+.profil-odznaka-medal { width: 100%; max-width: 130px; }
+.profil-odznaka-tyt { margin-top: 6px; font: italic 700 16px/1.15 var(--ukis-font-display); overflow-wrap: anywhere; }
+.profil-odznaka-opis { margin-top: 3px; color: var(--ukis-text-secondary); font-size: 12px; line-height: 1.35; }
+.profil-odznaka-postep { font-size: 12px; line-height: 1.3; }
+
+.profil-odznaka-pasek {
+    width: 82%;
+    height: 6px;
+    margin: 8px 0 5px;
+    border-radius: var(--ukis-radius-full);
+    background: rgba(255,255,255,.14);
+    overflow: hidden;
+}
+
+/* ---------- Arkusz medalu ---------- */
+.odz-arkusz {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    text-align: center;
+}
+
+.odz-arkusz > .medal { width: min(62%, 240px); flex: none; }
+.odz-arkusz h2 { margin: 6px 0 0; font-size: 30px; line-height: 1.1; outline: none; }
+.odz-arkusz p { margin: 0; }
+.odz-arkusz > .z-btn,
+.odz-arkusz > .z-ghost,
+.odz-arkusz-paski { width: 100%; box-sizing: border-box; }
+.odz-arkusz-paski { padding: 4px 16px 16px; }
+.odz-zamknij { position: absolute; top: 14px; right: 14px; }
+
+/* Powiadomienie o nowej odznace (AchievementsSystem), nad dolnym paskiem i paskiem aktualizacji, jak .z-toast. */
+.odznaka-nowa {
+    position: fixed;
+    left: 50%;
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px) + var(--ukis-banner-space, 0px));
+    z-index: 1990; /* pod arkuszami i oknami (2000) */
+    width: max-content;
+    max-width: calc(100% - 32px);
+    border: 1px solid var(--ukis-accent-line);
+    border-radius: var(--ukis-radius-lg);
+    background: var(--ukis-sheet-bg);
+    color: var(--ukis-text);
+    box-shadow: 0 12px 32px rgba(0,0,0,.6);
+    box-sizing: border-box;
+    transform: translateX(-50%);
+    animation: odznaka-wjazd .5s ease-out;
+    transition: opacity .4s;
+}
+
+.odznaka-nowa > button {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 20px 12px 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.odznaka-nowa-link {
+    margin-top: 4px;
+    color: var(--ukis-color-accent);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.odznaka-nowa.odznaka-znika {
+    opacity: 0;
+}
+
+.odznaka-nowa-medal .medal {
+    display: block;
+    width: 84px;
+    animation: odznaka-medal .7s .15s cubic-bezier(.2,1.6,.4,1) backwards;
+}
+
+.odznaka-nowa-tekst {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.odznaka-nowa-tekst .z-hd {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+}
+
+.odznaka-nowa-opis {
+    color: var(--ukis-text-secondary);
+    font-size: 13px;
+    line-height: 1.35;
+}
+
+@keyframes odznaka-wjazd {
+    from { opacity: 0; transform: translate(-50%, 24px); }
+}
+
+@keyframes odznaka-medal {
+    from { opacity: 0; transform: scale(.4) rotate(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .odznaka-nowa,
+    .odznaka-nowa-medal .medal { animation: none; }
+}

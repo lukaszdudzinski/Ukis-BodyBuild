@@ -6,10 +6,7 @@ import { sprawdzDostep, zapomnijDostep } from '../ai/porownanie.js';
 import { renderPorownanie } from './PorownanieUI.js';
 import { DatabaseManager } from '../db/DatabaseManager.js';
 import { MediaManager } from '../db/MediaManager.js';
-import { medal } from '../gamification/medale.js';
-import { postepOdznak } from '../gamification/odznakiModel.js';
-import { daneOdznak } from '../udostepnianie/dane.js';
-import { otworzUdostepnianie } from '../udostepnianie/arkusz.js';
+import { czytajWyzwania } from '../gamification/Wyzwania.js';
 import { isTrainerEnabled, setTrainerEnabled, getTrainerLicense } from '../trainer/trainerAccess.js';
 import { applyDefaultAvatar, loadAvatarChoice, saveAvatarChoice, avatarDataUri, resolveGender } from './defaultAvatar.js';
 import { Wyglad, ZDARZENIE as WYGLAD_ZMIENIONY } from '../wyglad/tlo.js';
@@ -57,7 +54,6 @@ export const SettingsUI = {
         SettingsUI.initProfile();
         SettingsUI.initDietSettings();
 
-        SettingsUI.renderBadges();
         SettingsUI.odswiezKarte();
 
         // Plakietka PRO i wersja idą za stanem z PremiumUI (np. po odblokowaniu PRO z paska w Profilu).
@@ -67,13 +63,11 @@ export const SettingsUI = {
         }
         document.addEventListener('nickUpdated', () => SettingsUI.odswiezKarte());
         document.addEventListener('odznakaZdobyta', () => {
-            SettingsUI.renderBadges();
             SettingsUI.odswiezKarte();
         });
         document.addEventListener('tabChanged', (e) => {
             if (!e.detail || e.detail.tab !== 'settings-panel') return;
             window.AchievementsSystem?.sprawdzHistorie();
-            SettingsUI.renderBadges();
             SettingsUI.odswiezKarte();
         });
     },
@@ -115,10 +109,10 @@ export const SettingsUI = {
         const staz = krotkiStaz(localStorage.getItem('trainingExperience') || DOMYSLNY_STAZ);
         const ach = window.AchievementsSystem;
         const defs = ach ? ach.achievementsDef : {};
-        const zdobyte = ach ? ach.getEarnedAchievements().filter((id) => defs[id]).length : 0;
+        const zdobyte = ach ? ach.getEarnedAchievements().filter((id) => defs[id]).length + Object.values(czytajWyzwania()).filter((w) => w.stopien).length : 0;
         ustaw('profile-karta-meta', `Staż ${staz} · ${zdobyte} ${odznakiSlowo(zdobyte)}`);
         ustaw('profile-staz-val', staz);
-        ustaw('profile-odznaki-val', `${zdobyte} z ${Object.keys(defs).length}`);
+        ustaw('profile-odznaki-val', `${zdobyte} ${odznakiSlowo(zdobyte)}`);
 
         const przyp = localStorage.getItem('uki-bodybuild-reminder') || '30';
         ustaw('profile-przypomnienie-val', przyp === '0' ? 'Wyłączone' : `Co ${przyp} dni`);
@@ -196,51 +190,6 @@ export const SettingsUI = {
         const box = document.getElementById('profile-przelaczniki') || panel.querySelector('.settings-container') || panel;
         box.appendChild(card);
         showName();
-    },
-
-    // Medale odznak: niezdobyte są szare, a „Żelazna Wola” i „Dyscyplina” pokazują postęp z historii treningów.
-    renderBadges: async () => {
-        const container = document.getElementById('settings-badges-container');
-        const ach = window.AchievementsSystem;
-        if (!container || !ach) return;
-        const zdobyte = ach.getEarnedAchievements();
-        const rysuj = (postep = {}) => {
-            container.innerHTML = Object.values(ach.achievementsDef).map((def) => {
-                const ma = zdobyte.includes(def.id);
-                const p = !ma && postep[def.id];
-                return `
-                <div class="profil-odznaka${ma ? ' z-on' : ''}" data-odznaka="${def.id}">
-                    <span class="profil-odznaka-medal">${medal(def.id)}</span>
-                    <strong class="profil-odznaka-tyt">${esc(def.title)}</strong>
-                    <span class="profil-odznaka-opis">${esc(def.description)}</span>
-                    <span class="z-sr">${ma ? 'Zdobyta' : 'Jeszcze niezdobyta'}</span>
-                    ${p ? `<span class="profil-odznaka-pasek" aria-hidden="true"><i data-procent="${Math.round((p.ile / p.cel) * 100)}"></i></span><span class="profil-odznaka-postep">${p.opis}</span>` : ''}
-                </div>`;
-            }).join('');
-            container.querySelectorAll('[data-procent]').forEach((i) => { i.style.width = `${i.dataset.procent}%`; });
-        };
-        rysuj();
-        try {
-            rysuj(postepOdznak(await DatabaseManager.getTrainings(), localDateStr()));
-        } catch (e) {
-            console.warn('Odznaki: brak postępu', e); // medale już widać
-        }
-    },
-
-    shareBadges: () => {
-        const ach = window.AchievementsSystem;
-        if (!ach) return;
-        const zdobyte = Object.values(ach.achievementsDef).filter((def) => ach.getEarnedAchievements().includes(def.id));
-        if (!zdobyte.length) {
-            alert("Nie masz jeszcze żadnej odznaki! Zrób trening i wróć tutaj.");
-            return;
-        }
-        const pojedyncze = zdobyte.map((def) => ({ etykieta: def.title, dane: daneOdznak([def]) }));
-        otworzUdostepnianie({
-            tytul: 'Udostępnij odznaki',
-            etykietaOpcji: 'Odznaka',
-            opcje: zdobyte.length > 1 ? [{ etykieta: `Wszystkie zdobyte (${zdobyte.length})`, dane: daneOdznak(zdobyte) }, ...pojedyncze] : pojedyncze,
-        });
     },
 
     initDietSettings: () => {

@@ -40,6 +40,11 @@
     --ukis-chart-1-end: #a30400;
     --ukis-chart-2: #ff9a3c;
     --ukis-chart-3: #c9c1bf;
+    /* medale (img/medale): te same we wszystkich motywach, jak kolory ramek na rysunkach */
+    --ukis-medal-zloto: #cda348;
+    --ukis-medal-srebro: #c9ced8;
+    --ukis-medal-braz: #c98a5e;
+    --ukis-medal-tabliczka: #12151b;
     /* obrazki do udostępnienia (zgłoszenie 99): poświaty jako r,g,b, bo krycie dobiera szablon */
     --ukis-share-glow-1: 255,30,30;
     --ukis-share-glow-2: 179,0,0;

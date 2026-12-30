@@ -17,8 +17,8 @@ export const SECTIONS = [
 
 export const MODES = ['pelna', 'tylko-trener', 'wybrane'];
 
-// Karty, które zostają w trybie „Tylko Strefa trenera” (Wygląd otwiera się z Profilu).
-export const TRAINER_ONLY_TABS = ['trainer-zone', 'settings-panel', 'wyglad-panel', 'diagnostics-dashboard'];
+// Karty, które zostają w trybie „Tylko Strefa trenera” (Wygląd i Odznaki otwierają się z Profilu).
+export const TRAINER_ONLY_TABS = ['trainer-zone', 'settings-panel', 'wyglad-panel', 'odznaki-panel', 'diagnostics-dashboard'];
 
 const allSections = (value) => Object.fromEntries(SECTIONS.map((s) => [s.id, value]));
 

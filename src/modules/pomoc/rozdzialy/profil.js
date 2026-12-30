@@ -38,7 +38,7 @@ export default {
             id: 'awatar-nick',
             tytul: 'Awatar, nick i staż treningowy',
             bloki: [
-                { typ: 'akapit', tekst: 'Rozwijane wiersze na liście (**Zdjęcie i sylwetka awatara**, **Nick**, **Staż treningowy**, **Odznaki**, **Przypomnienie o pomiarach**) otwierają się na miejscu i zapisują zmiany od razu, bez przycisku „Zapisz”. Osobno działają **Wygląd: motyw i tapeta** (otwiera ekran Wygląd) oraz **Cel kaloryczny** (otwiera okno z przyciskiem **Zapisz ustawienia**).' },
+                { typ: 'akapit', tekst: 'Rozwijane wiersze na liście (**Zdjęcie i sylwetka awatara**, **Nick**, **Staż treningowy**, **Przypomnienie o pomiarach**) otwierają się na miejscu i zapisują zmiany od razu, bez przycisku „Zapisz”. Osobno działają **Odznaki** (otwiera ekran Odznaki), **Wygląd: motyw i tapeta** (otwiera ekran Wygląd) oraz **Cel kaloryczny** (otwiera okno z przyciskiem **Zapisz ustawienia**).' },
                 { typ: 'akapit', tekst: '**Zmień zdjęcie albo sylwetkę awatara:**' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij wiersza **Zdjęcie i sylwetka awatara**, żeby go rozwinąć.' },
@@ -59,21 +59,35 @@ export default {
             ]
         },
         {
-            id: 'odznaki-pomiary-cel',
-            tytul: 'Odznaki, pomiary i cel kaloryczny',
+            id: 'odznaki',
+            tytul: 'Odznaki i wyzwania miesiąca',
             bloki: [
-                { typ: 'akapit', tekst: '**Obejrzyj i udostępnij odznaki:**' },
                 { typ: 'kroki', kroki: [
-                    { tekst: 'Dotknij wiersza **Odznaki**, żeby zobaczyć wszystkie medale. Zdobyte są kolorowe, pozostałe szare. Pod **Żelazną Wolą** i **Dyscypliną** widać, ile już masz, np. „3 z 5 treningów”.' },
-                    { tekst: 'Dotknij **Pochwal się odznakami**, żeby zrobić obrazek ze wszystkimi zdobytymi odznakami albo z jedną wybraną.', obraz: { plik: 'profil-03-odznaki.webp', opis: 'Rozwinięta sekcja Odznaki w Profilu z medalami zdobytymi (kolorowe) i do zdobycia (szare) oraz zaznaczonym przyciskiem Pochwal się odznakami', podpis: 'Odznaki w Profilu' } }
+                    { tekst: 'W Profilu dotknij wiersza **Odznaki**. Zdobyte medale są kolorowe, pozostałe szare.', obraz: { plik: 'profil-03-odznaki.webp', opis: 'Ekran Odznaki z kartą wyzwań miesiąca, dwoma paskami postępu i medalami', podpis: 'Ekran Odznaki' } },
+                    { tekst: 'Dotknij medalu, żeby zobaczyć, za co jest i kiedy został zdobyty.' },
+                    { tekst: 'Dotknij **Pochwal się odznaką**, żeby zrobić obrazek na post albo relację. **Pochwal się odznakami** na dole ekranu robi obrazek ze wszystkimi osiągnięciami naraz.' }
                 ] },
-                { typ: 'akapit', tekst: 'Odznaki przyznają się po zakończeniu treningu w zakładce **Trening**, a za treningi z **Zeszytu** po wyjściu z Zeszytu albo po wejściu do Profilu:' },
+                { typ: 'akapit', tekst: '**Wyzwania miesiąca.** Co miesiąc czeka jeden medal i dwa wyzwania. Jedno wykonane daje srebrny medal, oba złoty:' },
+                { typ: 'lista', punkty: [
+                    '**Treningi w miesiącu**: od 8 do 20. Liczba zależy od tego, ile było treningów w ostatnich trzech miesiącach;',
+                    '**Maszyna miesiąca**: cardio przez 6 dni w miesiącu, po 10, 15 albo 20 minut. Na SkiErgu i schodach zawsze 10 minut. Minuty z jednego dnia sumują się.'
+                ] },
+                { typ: 'akapit', tekst: 'Nie masz tej maszyny? Wybierz inną z listy pod paskami. Cel nie zmienia się w trakcie miesiąca, a zdobyty medal zostaje na zawsze. Liczą się treningi z zakładki **Trening** i z **Zeszytu**, w których jest wynik: powtórzenia albo czas cardio.' },
+                { typ: 'akapit', tekst: '**Osiągnięcia:**' },
                 { typ: 'lista', punkty: [
                     '**Klub 100**: co najmniej 100 kg w jednej serii dowolnego ćwiczenia;',
                     '**Król Objętości**: ponad 10 000 kg na jednym treningu;',
                     '**Dyscyplina**: treningi przez 3 dni pod rząd;',
                     '**Żelazna Wola**: 5 treningów w jednym tygodniu, od poniedziałku do niedzieli.'
                 ] },
+                { typ: 'akapit', tekst: '**Rekordy cardio** pokazują najdłuższą sesję na każdej maszynie, od 10 minut. Gdy pobijesz rekord, liczba na medalu rośnie.' },
+                { typ: 'akapit', tekst: 'Nowa odznaka pokazuje się w okienku na dole ekranu po zakończeniu treningu, a za treningi z **Zeszytu** po wyjściu z Zeszytu albo po wejściu do Profilu. Dotknij okienka, żeby od razu ją otworzyć.' }
+            ]
+        },
+        {
+            id: 'odznaki-pomiary-cel',
+            tytul: 'Pomiary i cel kaloryczny',
+            bloki: [
                 { typ: 'akapit', tekst: '**Ustaw odstęp pomiarów:**' },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij wiersza **Przypomnienie o pomiarach**.' },

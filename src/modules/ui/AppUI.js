@@ -6,7 +6,7 @@ import { pokazJesliTrzeba as komunikatKlasyczny } from "../wyglad/komunikatKlasy
 import { pokazKarteNowegoAdresu } from "./nowyAdres.js";
 import { pokazInfoAiJesliTrzeba } from "../ai/aiBezplatne.js";
 
-export const APP_VERSION = 'v2026.12.29.05'; // Faza 6.2: Katalog z podziałem na partie i Fixy UI
+export const APP_VERSION = 'v2026.12.30.01'; // Faza 6.2: Katalog z podziałem na partie i Fixy UI
 
 // Obsługa błędów globalnych — zdefiniowana w main.js (klucz: uki_error_logs)
 
@@ -196,10 +196,11 @@ export const AppUI = {
         function switchTab(tabId) {
             // Aktywny przycisk paska dolnego: klasa .active i aria-current="page" (styl pigułki w components.css)
             // Ekran bez własnego przycisku podświetla przycisk, z którego się do niego wchodzi:
-            // kreator szablonów → Trening, Wygląd → Profil, ekrany z kafelków Menu → Menu.
+            // kreator szablonów → Trening, Wygląd i Odznaki → Profil, ekrany z kafelków Menu → Menu.
             const NAV_RODZIC = {
                 'template-builder-dashboard': 'training-dashboard',
                 'wyglad-panel': 'settings-panel',
+                'odznaki-panel': 'settings-panel',
                 'help-screen': 'settings-panel',
                 'analytics-dashboard': 'welcome-screen',
                 'history-dashboard': 'welcome-screen',

@@ -72,6 +72,7 @@
         'uki_schedule_exceptions',
         'uki_custom_exercises',
         'uki_achievements',
+        'ukis.bodybuild.wyzwania',
         'uki_active_training_draft',
         'uki_last_ai_analysis',
         'uki_last_backup_date',

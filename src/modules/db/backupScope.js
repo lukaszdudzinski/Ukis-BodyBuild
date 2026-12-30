@@ -33,6 +33,7 @@ export const LOCAL_KEYS = [
   'ukis.bodybuild.zeszyt.ustawienia',
   'uki_custom_exercises',
   'uki_achievements',
+  'ukis.bodybuild.wyzwania',
   'uki-bodybuild-reminder',
   'uki-experimental-numpad',
   'uki_backup_frequency',

@@ -216,7 +216,7 @@ export default {
                     '**Trening**: Historia, rozwinięty trening, przycisk **Udostępnij**;',
                     '**Rekord**: Raport Progresu, zakładka **Siła**, przycisk **Udostępnij rekordy**;',
                     '**Podsumowanie** miesiąca, kwartału, półrocza albo roku: Raport Progresu, zakładka **Siła**, przycisk **Udostępnij podsumowanie**;',
-                    '**Odznaki**: Profil, wiersz **Odznaki**, przycisk **Pochwal się odznakami**.'
+                    '**Odznaki**: Profil, wiersz **Odznaki**, dotknij medalu i wybierz **Pochwal się odznaką**.'
                 ] },
                 { typ: 'kroki', kroki: [
                     { tekst: 'Dotknij jednego z tych przycisków. Otworzy się arkusz z podglądem obrazka.', obraz: { plik: 'trening-13-udostepnij.webp', opis: 'Arkusz Udostępnij trening z podglądem obrazka, wyborem szablonu i formatu, przyciskiem Dodaj zdjęcie i zaznaczonym przyciskiem Udostępnij', podpis: 'Arkusz udostępniania' } },

@@ -23,6 +23,8 @@ const umiePliki = (plik) => {
     try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [plik] })); } catch (e) { return false; }
 };
 
+const zwolnijObrazy = ({ logo, medale }) => [logo, ...medale].forEach(zwolnij);
+
 let otwarty = null;
 
 // tytul: nagłówek arkusza. Co udostępniamy, jedno z:
@@ -142,11 +144,11 @@ export function otworzUdostepnianie({ tytul, opcje = null, etykietaOpcji = '', t
         pokazStan();
         if (!d) return;
         try {
-            const klucz = (d.medale || []).join();
+            const klucz = JSON.stringify(d.medale || []);
             if (aplikacja?.klucz !== klucz) {
                 const obrazy = await obrazyAplikacji(d.medale);
-                if (nr !== przebieg) { zwolnij(obrazy.logo); return; }
-                if (aplikacja) zwolnij(aplikacja.obrazy.logo);
+                if (nr !== przebieg) { zwolnijObrazy(obrazy); return; }
+                if (aplikacja) zwolnijObrazy(aplikacja.obrazy);
                 aplikacja = { klucz, obrazy };
             }
             const blob = await obrazek({ szablon: st.szablon, format: st.format, dane: d, obrazy: aplikacja.obrazy, zdjecia: st.zdjecia });
@@ -241,7 +243,7 @@ export function otworzUdostepnianie({ tytul, opcje = null, etykietaOpcji = '', t
         zaslona.remove();
         if (adres) URL.revokeObjectURL(adres);
         st.zdjecia.forEach(zwolnij);
-        if (aplikacja) zwolnij(aplikacja.obrazy.logo);
+        if (aplikacja) zwolnijObrazy(aplikacja.obrazy);
         if (wroc?.isConnected) wroc.focus?.();
     }
 

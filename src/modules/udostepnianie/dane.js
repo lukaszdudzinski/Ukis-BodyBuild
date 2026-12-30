@@ -306,16 +306,18 @@ export function danePodsumowania(trainings, okres, dzis) {
 
 // ---------- odznaki ----------
 
-// lista: [{ id, title, description }]. Jedna odznaka albo cała kolekcja.
+// lista: [{ id, title, description, medal?, napisy? }]. Jedna odznaka albo cała kolekcja. `medal` to opis rysunku
+// (medaleObrazy.js), bez niego rysunek wynika z id; `napisy` { nad, glowny, dodatek } zastępują domyślne.
 export function daneOdznak(lista) {
     const jedna = lista.length === 1;
     return {
         typ: 'odznaki',
-        medale: lista.map((o) => o.id),
+        medale: lista.map((o) => o.medal || o.id),
         nad: jedna ? 'Zdobyta odznaka' : 'Moja kolekcja',
         glowny: jedna ? lista[0].title : zLiczba(lista.length, ['odznaka', 'odznaki', 'odznak']),
         dodatek: jedna ? lista[0].description : null,
         nazwy: lista.map((o) => o.title),
+        ...(jedna && lista[0].napisy),
     };
 }
 

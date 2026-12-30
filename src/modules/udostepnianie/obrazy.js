@@ -1,6 +1,6 @@
 // Obrazy do rysowania: pliki aplikacji (logo, siłownia, medale) i zdjęcia użytkownika.
 // Obraz: { zrodlo, szer, wys, wlasne }. Zdjęcia użytkownika żyją tylko w pamięci otwartego arkusza: bez zapisu i wysyłania.
-import { medal } from '../gamification/medale.js';
+import { medalCanvas } from '../gamification/medaleObrazy.js';
 import { wczytajZdjecie } from '../body/kadrowanie.js';
 
 const DLUZSZY_BOK = 1920; // tyle potrzebuje Plakat w relacji; większe zdjęcie tylko zajmuje pamięć telefonu
@@ -59,7 +59,7 @@ export async function obrazyAplikacji(medale = []) {
     const [logo, silownia, ...m] = await Promise.all([
         zAdresu('./img/logo.png').then((o) => zmniejsz(o.zrodlo, o.szer, o.wys, 256)).catch(() => null),
         zAdresu('./img/gym_background_bw.jpg').catch(() => null),
-        ...medale.map((id) => zAdresu(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(medal(id, { rozmiar: 800 }))}`)),
+        ...medale.map(async (m) => ({ zrodlo: await medalCanvas(m, 800), szer: 800, wys: 800 })),
     ]);
     return { logo, silownia: silownia || puste(), medale: m };
 }

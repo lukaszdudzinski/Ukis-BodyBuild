@@ -1,5 +1,13 @@
 [
   {
+    "version": "v2026.12.30.01",
+    "date": "2026-12-30",
+    "changes": [
+      "🏅 Nowe Odznaki w Profilu: co miesiąc dwa wyzwania z medalem, srebrnym za jedno i złotym za oba. Liczba treningów dopasowuje się do Ciebie, a maszynę miesiąca możesz zmienić. Do tego rekordy najdłuższej sesji na każdej maszynie.",
+      "👆 Dotknij medalu, żeby zobaczyć, za co jest, i pochwal się nim na Instagramie. Okienko z nową odznaką też można dotknąć."
+    ]
+  },
+  {
     "version": "v2026.12.29.05",
     "date": "2026-12-29",
     "changes": [

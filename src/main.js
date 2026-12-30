@@ -24,6 +24,7 @@ import { applyDefaultAvatar } from './modules/ui/defaultAvatar.js';
 import { zastosujWyglad } from './modules/wyglad/tlo.js';
 import { sledzKlawiature } from './modules/wyglad/klawiatura.js';
 import { WygladUI } from './modules/wyglad/WygladUI.js';
+import { OdznakiUI } from './modules/ui/odznakiScreen.js';
 import { PomocUI } from './modules/pomoc/PomocUI.js';
 import { pokazRegulaminJesliTrzeba } from './modules/ui/regulamin.js';
 import { initWstecz } from './modules/ui/wstecz.js';
@@ -95,6 +96,10 @@ const initApp = () => {
 
     // Ekran „Wygląd” (wejście z Profilu).
     WygladUI.init();
+
+    // Ekran „Odznaki” (wejście z Profilu i z okienka nowej odznaki).
+    window.OdznakiUI = OdznakiUI;
+    OdznakiUI.init();
 
     // Ekran „Pomoc” (wejście z Profilu i z banera limitu PWA).
     PomocUI.init();

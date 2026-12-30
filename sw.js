@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ukis-bodybuild-v2026.12.29.05'; // deployed: 2026-08-27T00:01
+const CACHE_NAME = 'ukis-bodybuild-v2026.12.30.01'; // deployed: 2026-08-27T00:01
 const OWN_CACHE_PREFIXES = ['ukis-bodybuild-', 'uki-bodybuild-']; // własne cache (także historyczne uki-bodybuild-v2026.8.x); cudze cache w domenie zostają
 // Core assets that MUST be cached immediately
 // Zrzuty pomocy (img/pomoc) celowo NIE są tutaj: pobierane tylko przy wyświetleniu (decyzja właściciela 2026-12-06).
@@ -28,6 +28,19 @@ const CORE_ASSETS = [
     './img/landing/dieta.webp',
     './img/landing/sila.webp',
     './img/landing/sylwetka.webp',
+    './img/medale/bieznia.webp',
+    './img/medale/cardio.webp',
+    './img/medale/ergometr.webp',
+    './img/medale/klub.webp',
+    './img/medale/krol.webp',
+    './img/medale/orbitrek.webp',
+    './img/medale/ramka-braz.webp',
+    './img/medale/ramka-srebro.webp',
+    './img/medale/ramka-zloto.webp',
+    './img/medale/rowerek.webp',
+    './img/medale/schody.webp',
+    './img/medale/skierg.webp',
+    './img/medale/zelazna.webp',
     './manifest.json',
     './src/main.js',
     './src/version_check.js',
@@ -169,6 +182,7 @@ const CORE_ASSETS = [
     './styles/zar/ekrany/edward.css',
     './styles/zar/ekrany/pro.css',
     './styles/zar/ekrany/profil.css',
+    './styles/zar/ekrany/odznaki.css',
     './styles/zar/ekrany/pomoc.css',
     './styles/zar/ekrany/serwis.css',
     './styles/zar/ekrany/powitanie.css',
@@ -207,10 +221,14 @@ const CORE_ASSETS = [
     './src/modules/ui/PremiumUI.js',
     './src/modules/ui/TemplateBuilderUI.js',
     './src/modules/ui/NumpadUI.js',
+    './src/modules/ui/odznakiScreen.js',
     './src/modules/ui/BackupUI.js',
     './src/modules/ui/backupPolicy.js',
     './src/modules/gamification/AchievementsSystem.js',
     './src/modules/gamification/medale.js',
+    './src/modules/gamification/medaleObrazy.js',
+    './src/modules/gamification/Wyzwania.js',
+    './src/modules/gamification/wyzwaniaModel.js',
     './src/modules/gamification/odznakiModel.js',
     './src/modules/diet/DietAIEngine.js',
     './src/modules/diet/kcalGoal.js',

@@ -1,14 +1,16 @@
 import { rozpiszSuperserie } from '../cardio/cardio.js';
 import { liftedKg } from '../../data/exerciseTraits.js';
-import { medal } from './medale.js';
+import { medalHtml } from './medaleObrazy.js';
 import { odznakiZHistorii } from './odznakiModel.js';
+import { medalMiesiaca, nazwaMiesiaca, sprawdzWyzwania } from './Wyzwania.js';
+import { localDateStr } from '../notebook/notebookModel.js';
 
 // Powiadomienia mają jedno miejsce na ekranie, więc kilka odznak naraz pokazujemy po kolei.
 const kolejka = [];
 let pokazywane = false;
 
 export const AchievementsSystem = {
-    // Definicje osiągnięć; rysunek medalu: medal(id) z medale.js.
+    // Definicje osiągnięć; rysunek medalu: medaleObrazy.js.
     achievementsDef: {
         'first_100': { id: 'first_100', title: 'Klub 100', description: '100 kg w dowolnym ćwiczeniu' },
         'iron_will': { id: 'iron_will', title: 'Żelazna Wola', description: '5 treningów w jednym tygodniu' },
@@ -22,7 +24,7 @@ export const AchievementsSystem = {
             const data = localStorage.getItem('uki_achievements');
             if (data) earned = JSON.parse(data);
         } catch(e) {}
-        return earned;
+        return Array.isArray(earned) ? earned : [];
     },
 
     earnAchievement: (id) => {
@@ -41,28 +43,42 @@ export const AchievementsSystem = {
     },
 
     _pokazNastepne: () => {
+        // Otwarty arkusz albo okno ma pierwszeństwo: okienko czeka, żeby nie zasłonić przycisków.
+        if (kolejka.length && [...document.querySelectorAll('[aria-modal="true"]')].some((e) => e.getClientRects().length)) {
+            pokazywane = true;
+            setTimeout(AchievementsSystem._pokazNastepne, 500);
+            return;
+        }
         const achievement = kolejka.shift();
         pokazywane = !!achievement;
         if (!achievement) return;
         const notif = document.createElement('div');
         notif.className = 'odznaka-nowa';
         notif.setAttribute('role', 'status');
-        notif.innerHTML = `
-            <span class="odznaka-nowa-medal">${medal(achievement.id)}</span>
+        notif.innerHTML = `<button type="button">
+            <span class="odznaka-nowa-medal">${medalHtml(achievement.medal || achievement.id)}</span>
             <span class="odznaka-nowa-tekst">
                 <span class="z-mut">Nowa odznaka</span>
                 <strong class="z-hd">${achievement.title}</strong>
                 <span class="odznaka-nowa-opis">${achievement.description}</span>
-            </span>
-        `;
+                <span class="odznaka-nowa-link">Zobacz w Profilu</span>
+            </span></button>`;
         document.body.appendChild(notif);
-        setTimeout(() => {
+        const zniknij = setTimeout(() => {
             notif.classList.add('odznaka-znika');
             setTimeout(() => {
                 notif.remove();
                 AchievementsSystem._pokazNastepne();
             }, 450);
-        }, 4000);
+        }, 5000);
+        notif.querySelector('button').addEventListener('click', () => {
+            if (notif.classList.contains('odznaka-znika')) return;
+            clearTimeout(zniknij);
+            notif.remove();
+            kolejka.length = 0; // pozostałe nowe odznaki widać na otwieranym ekranie
+            pokazywane = false;
+            window.OdznakiUI?.otworz(achievement.id);
+        });
     },
 
     // Po zapisaniu treningu (jest już w historii). Trening jest zapisany, więc żaden błąd stąd nie może przerwać zakończenia.
@@ -78,12 +94,26 @@ export const AchievementsSystem = {
     // Cała historia, także kartki z Zeszytu: Zeszyt zapisuje się w trakcie pisania i nie ma „Zakończ”, więc odznaki
     // sprawdzamy po wyjściu z niego i po wejściu do Profilu, a nie po każdej cyfrze.
     sprawdzHistorie: async () => {
+        let historia = null;
         try {
-            const historia = window.DatabaseManager ? await window.DatabaseManager.getTrainings() : [];
+            historia = window.DatabaseManager ? await window.DatabaseManager.getTrainings() : [];
             historia.forEach(AchievementsSystem._sprawdzSesje);
             odznakiZHistorii(historia).forEach(AchievementsSystem.earnAchievement);
         } catch (e) {
             console.warn('Odznaki: nie udało się sprawdzić', e);
+        }
+        if (!historia) return; // bez odczytu historii cele wyszłyby za niskie
+        try {
+            const nowe = sprawdzWyzwania(historia, localDateStr());
+            nowe.forEach(({ miesiac, stopien, maszyna }) => AchievementsSystem.showNotification({
+                id: `miesiac-${miesiac}`,
+                title: nazwaMiesiaca(miesiac),
+                medal: medalMiesiaca(miesiac, { stopien, maszyna }),
+                description: stopien === 'zloto' ? 'Oba wyzwania miesiąca wykonane' : 'Jedno wyzwanie miesiąca wykonane',
+            }));
+            if (nowe.length) document.dispatchEvent(new CustomEvent('odznakaZdobyta'));
+        } catch (e) {
+            console.warn('Wyzwania: nie udało się sprawdzić', e);
         }
     },
 
@@ -95,8 +125,8 @@ export const AchievementsSystem = {
         if (sessionData && sessionData.exercises) {
             // Serie z superserii liczą się tak samo jak zwykłe.
             rozpiszSuperserie(sessionData.exercises).forEach(ex => {
-                if (ex.sets) {
-                    ex.sets.forEach(set => {
+                if (Array.isArray(ex.sets)) {
+                    ex.sets.filter(Boolean).forEach(set => {
                         const w = liftedKg(ex.name, parseFloat(set.weight)); // odciążenie nie jest podniesionym ciężarem
                         const r = parseInt(set.reps) || 0;
                         totalVolume += (w * r);
